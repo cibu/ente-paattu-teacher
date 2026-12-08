@@ -207,7 +207,7 @@
           </button>
 
           <div id="droneModePopover" class="drone-mode-popover" role="menu">
-            <div class="tools-section-label" data-i18n="tools_drone_mode">തമ്പുരു രീതി</div>
+            <div class="tools-section-label" data-i18n="tools_drone_mode">തമ്പുരു മോഡ്</div>
             <button type="button" class="drone-mode-option active" role="menuitemradio" aria-checked="true" data-drone-mode="sa-only">
               <span data-i18n="drone_sa_only">സ മാത്രം</span>
               <svg class="ic ic-sm drone-opt-check" aria-hidden="true"><use href="#ic-check"/></svg>
@@ -277,7 +277,7 @@
                 <span class="tut-recipe-icon"><svg class="ic" aria-hidden="true"><use href="#ic-catalog"/></svg></span>
                 <span class="tut-recipe-txt">
                   <span class="tut-recipe-name" data-i18n="tut_r_explore_title">4. രാഗങ്ങൾ തിരയാനും വരിശ പഠിക്കാനും</span>
-                  <span class="tut-recipe-desc" data-i18n="tut_r_explore_desc">ഒരൊറ്റ ഇടത്ത് രാഗങ്ങൾ വർഗ്ഗീകരിച്ച് വരിശകൾ കേട്ടു പഠിക്കാം</span>
+                  <span class="tut-recipe-desc" data-i18n="tut_r_explore_desc">ഒരൊറ്റ ഇടത്ത് രാഗങ്ങൾ തിരഞ്ഞ് ഫിൽട്ടർ ചെയ്ത് വരിശകൾ കേട്ടു പഠിക്കാം</span>
                 </span>
               </button>
             </div>
@@ -319,11 +319,11 @@
           <div id="toolsPopover" class="tools-popover" role="menu">
             <button id="btnSelfCalibrate" class="tools-item-btn" type="button" role="menuitem">
               <svg class="ic" aria-hidden="true"><use href="#ic-tune"/></svg>
-              <span id="calibBtnLabel" data-i18n="tools_calibrate">സ്വയം ക്രമീകരണം (സ·പ)</span>
+              <span id="calibBtnLabel" data-i18n="tools_calibrate">കാലിബ്രേഷൻ (സ·പ)</span>
             </button>
             <button id="btnRdExport" class="tools-item-btn" type="button" role="menuitem">
               <svg class="ic" aria-hidden="true"><use href="#ic-download"/></svg>
-              <span data-i18n="tools_export_json">വിശകലന JSON ഡൗൺലോഡ്</span>
+              <span data-i18n="tools_export_json">ഡയഗ്നോസ്റ്റിക് JSON ഡൗൺലോഡ്</span>
             </button>
             <div class="tools-divider web-only-el" role="separator"></div>
             <a id="linkToolsDownloadAndroid" class="tools-item-btn web-only-el" role="menuitem" href="downloads/EntePaattuTeacher.apk" download="EntePaattuTeacher.apk">
@@ -380,7 +380,7 @@
               data-bubble-key="tip_sruthi_auto"
             >
               <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-reset"/></svg>
-              <span data-i18n="sruthi_auto_btn">Auto</span>
+              <span data-i18n="sruthi_auto_btn">ഓട്ടോ</span>
             </button>
           </span>
           <span id="liveContourStatusBadge" class="live-contour-pill" aria-live="polite"></span>
@@ -416,7 +416,7 @@
         <div class="calib-header-row">
           <div class="calib-title">
             <svg class="ic" aria-hidden="true"><use href="#ic-tune"/></svg>
-            <span data-i18n="calib_title">സ·പ സ്വയം ക്രമീകരണ പരിശോധന</span>
+            <span data-i18n="calib_title">സ·പ കാലിബ്രേഷൻ പരിശോധന</span>
           </div>
           <div class="calib-header-right">
             <span id="calibStatusText" class="calib-status-text" data-i18n="calib_ready">തയ്യാറാണ്</span>
@@ -450,7 +450,7 @@
           </div>
           <div id="calibBoxResult" class="calib-step-box">
             <div class="calib-step-top">
-              <span data-i18n="calib_step_ratio">3. പ/സ അനുപാതം</span>
+              <span data-i18n="calib_step_ratio">3. പ/സ റേഷ്യോ</span>
               <span id="calibResultBadge" class="calib-badge" style="color: var(--accent-brass);">0.0 ¢</span>
             </div>
             <div class="calib-metrics">
@@ -493,7 +493,7 @@
             <div class="clock-rot-center">
               <span id="clockRotateBadge" class="clock-rot-badge" data-i18n="clock_rotate_idle_hint">സ തിരിക്കാം</span>
               <button id="btnClockRotateAuto" class="clock-rot-auto-btn" type="button" data-i18n-aria="clock_rotate_auto_aria" hidden>
-                <span data-i18n="clock_rotate_auto">സ്വയം</span>
+                <span data-i18n="clock_rotate_auto">ഓട്ടോ</span>
               </button>
             </div>
             <button id="btnClockRotateRight" class="clock-rot-btn" type="button" data-i18n-aria="clock_rotate_right_aria">
@@ -610,12 +610,12 @@
                 <select id="ragaCatSort" class="compact-select raga-cat-sort" data-i18n-aria="raga_cat_sort_aria">
                   <option value="popular" data-i18n="raga_cat_sort_popular">ജനപ്രിയം</option>
                   <option value="mela" data-i18n="raga_cat_sort_mela">മേളകർത്താ #</option>
-                  <option value="notes" data-i18n="raga_cat_sort_notes">സ്വരസംഖ്യ</option>
+                  <option value="notes" data-i18n="raga_cat_sort_notes">സ്വരങ്ങളുടെ എണ്ണം</option>
                   <option value="name" data-i18n="raga_cat_sort_name">പേര് (അ–ഹ)</option>
                 </select>
                 <button id="btnRagaFacetToggle" class="rd-mini-btn raga-facet-toggle" type="button" aria-expanded="true">
                   <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-filter"/></svg>
-                  <span id="ragaFacetToggleLabel" data-i18n="raga_cat_filters_hide">വർഗ്ഗീകരണം മറയ്ക്കുക</span>
+                  <span id="ragaFacetToggleLabel" data-i18n="raga_cat_filters_hide">ഫിൽട്ടർ മറയ്ക്കുക</span>
                 </button>
               </div>
             </div>
@@ -718,7 +718,7 @@
                   <div id="rdRecentEmptyCard" class="rd-abstain-card">
                     <div>
                       <span class="rd-abstain-title" data-i18n="rd_recent_empty_title">തിരഞ്ഞെടുത്ത രാഗങ്ങൾ ഇതുവരെയില്ല</span>
-                      <span data-i18n="rd_recent_empty_desc">ഇടതുവശത്തെ ഏതെങ്കിലും സാധ്യതയിലോ "രാഗങ്ങൾ" ടാബിലോ ശ്രുതി പട്ടികയിലോ അമർത്തുമ്പോൾ ആ രാഗവും ശ്രുതിയും ഇവിടെ സൂക്ഷിക്കും.</span>
+                      <span data-i18n="rd_recent_empty_desc">ഇടതുവശത്തെ ഏതെങ്കിലും സാധ്യതയിലോ "രാഗങ്ങൾ" ടാബിലോ ശ്രുതി പട്ടികയിലോ അമർത്തുമ്പോൾ ആ രാഗവും ശ്രുതിയും ഇവിടെ സേവ് ചെയ്യും.</span>
                     </div>
                   </div>
                   <div id="rdRecentRows" class="rd-cand-rows"></div>
@@ -731,7 +731,7 @@
               <summary>
                 <span class="rd-pilot-summary-left">
                   <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-chart"/></svg>
-                  <span data-i18n="pilot_summary_title">അളവും പൈലറ്റ് രേഖയും</span>
+                  <span data-i18n="pilot_summary_title">പൈലറ്റ് ലോഗും അളവുകളും</span>
                 </span>
                 <span id="rdPilotSummaryMeta" class="rd-pilot-meta">tap: – · 0</span>
               </summary>
@@ -742,7 +742,7 @@
               </div>
               <div class="rd-pilot-grid">
                 <select id="rdPilotSelect" class="rd-pilot-input" aria-label="Pilot Song Queue">
-                  <option value="" data-i18n="pilot_select_placeholder">പൈലറ്റ് പാട്ട് തിരഞ്ഞെടുക്കൂ…</option>
+                  <option value="" data-i18n="pilot_select_placeholder">പൈലറ്റ് പാട്ട് തിരഞ്ഞെടുക്കൂ (30 പാട്ടുകൾ + 6 കൺട്രോൾ)…</option>
                 </select>
                 <input id="rdPilotTitle" class="rd-pilot-input" type="text" data-i18n-placeholder="pilot_title_placeholder" placeholder="പാട്ടിന്റെ പേര്" aria-label="Song title" />
                 <input id="rdPilotExpected" class="rd-pilot-input" type="text" list="rdRagaDatalist" data-i18n-placeholder="pilot_expected_placeholder" placeholder="പ്രതീക്ഷിക്കുന്ന രാഗം" aria-label="Expected raga" />
@@ -754,7 +754,7 @@
                   <option value="" data-i18n="pilot_judgment_placeholder">ഫലം…</option>
                   <option value="correct_top1" data-i18n="pilot_j_top1">ശരി (#1)</option>
                   <option value="in_top3" data-i18n="pilot_j_top3">പട്ടികയിൽ (#2 മുതൽ #3)</option>
-                  <option value="abstained_ok" data-i18n="pilot_j_abstained">ശരിയായി ഒഴിവാക്കി (Control)</option>
+                  <option value="abstained_ok" data-i18n="pilot_j_abstained">ശരിയായി ഒഴിവാക്കി (കൺട്രോൾ)</option>
                   <option value="wrong" data-i18n="pilot_j_wrong">തെറ്റ്</option>
                   <option value="unsure" data-i18n="pilot_j_unsure">ഉറപ്പില്ല</option>
                 </select>
@@ -762,11 +762,11 @@
               <div class="rd-pilot-actions">
                 <button id="btnRdCopyScorecard" type="button" class="rd-mini-btn">
                   <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-copy"/></svg>
-                  <span data-i18n="pilot_copy_btn">സ്കോർകാർഡ് പകർത്തുക</span>
+                  <span data-i18n="pilot_copy_btn">സ്കോർകാർഡ് കോപ്പി ചെയ്യുക</span>
                 </button>
                 <button id="btnRdSavePilot" type="button" class="rd-mini-btn apply">
                   <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-save"/></svg>
-                  <span data-i18n="pilot_save_btn">സെഷനിൽ സൂക്ഷിക്കുക</span>
+                  <span data-i18n="pilot_save_btn">സെഷനിൽ സേവ് ചെയ്യുക</span>
                 </button>
                 <button id="btnRdExportBundle" type="button" class="rd-mini-btn">
                   <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-download"/></svg>

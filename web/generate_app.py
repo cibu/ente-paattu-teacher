@@ -353,16 +353,16 @@ __APP_BODY_HTML__
 
       const SCALES = [
         { id: 'C',  name: 'C',  kattai: '1 കട്ട',   shortKattai: '1',  freq3: 130.8128, desc: 'പുരുഷ ശബ്ദത്തിനും പുല്ലാങ്കുഴലിനും അനുയോജ്യമായ ഒന്നാം കട്ട ശ്രുതി.', descEn: '1 Kattai (C3), suited for male voices and bamboo flute.' },
-        { id: 'C#', name: 'C♯', kattai: '1½ കട്ട',  shortKattai: '1½', freq3: 138.5913, desc: 'പുരുഷ ശബ്ദത്തിന് അനുയോജ്യമായ ഒന്ന് അര കട്ട ശ്രുതി.', descEn: '1½ Kattai (C♯3), a common male concert sruthi.' },
+        { id: 'C#', name: 'C♯', kattai: '1½ കട്ട',  shortKattai: '1½', freq3: 138.5913, desc: 'പുരുഷ ശബ്ദത്തിന് അനുയോജ്യമായ ഒന്നര കട്ട ശ്രുതി.', descEn: '1½ Kattai (C♯3), a common male concert sruthi.' },
         { id: 'D',  name: 'D',  kattai: '2 കട്ട',   shortKattai: '2',  freq3: 146.8324, desc: 'പുരുഷ ശബ്ദത്തിനും വീണയ്ക്കും സാധാരണയായി ഉപയോഗിക്കുന്ന രണ്ടാം കട്ട ശ്രുതി.', descEn: '2 Kattai (D3), widely used for male vocals and veena.' },
-        { id: 'D#', name: 'D♯', kattai: '2½ കട്ട',  shortKattai: '2½', freq3: 155.5635, desc: 'രണ്ട് അര കട്ട ശ്രുതി (D♯ / E♭).', descEn: '2½ Kattai (D♯3 / E♭3), popular for film and concert vocals.' },
+        { id: 'D#', name: 'D♯', kattai: '2½ കട്ട',  shortKattai: '2½', freq3: 155.5635, desc: 'രണ്ടര കട്ട ശ്രുതി (D♯ / E♭).', descEn: '2½ Kattai (D♯3 / E♭3), popular for film and concert vocals.' },
         { id: 'E',  name: 'E',  kattai: '3 കട്ട',   shortKattai: '3',  freq3: 164.8138, desc: 'വയലിനും ഉയർന്ന പുരുഷ ശബ്ദത്തിനും ഉപയോഗിക്കുന്ന മൂന്നാം കട്ട ശ്രുതി.', descEn: '3 Kattai (E3), suited for violin and higher male voices.' },
-        { id: 'F',  name: 'F',  kattai: '4 കട്ട',   shortKattai: '4',  freq3: 174.6141, desc: 'നാലാം കട്ട ശ്രുതി, ഇടത്തരം ശബ്ദ പരിധിയിലുള്ളവർക്ക് അനുയോജ്യം.', descEn: '4 Kattai (F3), comfortable for mid-range voices.' },
-        { id: 'F#', name: 'F♯', kattai: '4½ കട്ട',  shortKattai: '4½', freq3: 184.9972, desc: 'നാല് അര കട്ട ശ്രുതി, സ്ത്രീകളുടെയും കുട്ടികളുടെയും സംഗീത പഠനത്തിന് വ്യാപകമായി ഉപയോഗിക്കുന്നു.', descEn: '4½ Kattai (F♯3), widely used by female and young learners.' },
+        { id: 'F',  name: 'F',  kattai: '4 കട്ട',   shortKattai: '4',  freq3: 174.6141, desc: 'നാലാം കട്ട ശ്രുതി, ഇടത്തരം ശബ്ദമുള്ളവർക്ക് അനുയോജ്യം.', descEn: '4 Kattai (F3), comfortable for mid-range voices.' },
+        { id: 'F#', name: 'F♯', kattai: '4½ കട്ട',  shortKattai: '4½', freq3: 184.9972, desc: 'നാലര കട്ട ശ്രുതി, സ്ത്രീകളുടെയും കുട്ടികളുടെയും സംഗീത പഠനത്തിന് ഏറ്റവും കൂടുതൽ ഉപയോഗിക്കുന്നു.', descEn: '4½ Kattai (F♯3), widely used by female and young learners.' },
         { id: 'G',  name: 'G',  kattai: '5 കട്ട',   shortKattai: '5',  freq3: 195.9977, desc: 'അഞ്ചാം കട്ട ശ്രുതി (G · 196.0 Hz), കർണ്ണാടക സംഗീത പഠനത്തിന് ഏറ്റവും കൂടുതൽ ഉപയോഗിക്കുന്ന ശ്രുതി.', descEn: '5 Kattai (G3 · 196.0 Hz), the most widely taught Carnatic sruthi.' },
-        { id: 'G#', name: 'G♯', kattai: '5½ കട്ട',  shortKattai: '5½', freq3: 207.6523, desc: 'അഞ്ച് അര കട്ട ശ്രുതി, സ്ത്രീ ശബ്ദത്തിന് വളരെ അനുയോജ്യമായ ശ്രുതി.', descEn: '5½ Kattai (G♯3 / A♭3), very comfortable for female voices.' },
+        { id: 'G#', name: 'G♯', kattai: '5½ കട്ട',  shortKattai: '5½', freq3: 207.6523, desc: 'അഞ്ചര കട്ട ശ്രുതി, സ്ത്രീ ശബ്ദത്തിന് വളരെ അനുയോജ്യമായ ശ്രുതി.', descEn: '5½ Kattai (G♯3 / A♭3), very comfortable for female voices.' },
         { id: 'A',  name: 'A',  kattai: '6 കട്ട',   shortKattai: '6',  freq3: 220.0000, desc: 'ആറാം കട്ട ശ്രുതി (A3 = 220.0 Hz).', descEn: '6 Kattai (A3 = 220.0 Hz).' },
-        { id: 'A#', name: 'A♯', kattai: '6½ കട്ട',  shortKattai: '6½', freq3: 233.0819, desc: 'ആറ് അര കട്ട ശ്രുതി (A♯ / B♭).', descEn: '6½ Kattai (A♯3 / B♭3).' },
+        { id: 'A#', name: 'A♯', kattai: '6½ കട്ട',  shortKattai: '6½', freq3: 233.0819, desc: 'ആറര കട്ട ശ്രുതി (A♯ / B♭).', descEn: '6½ Kattai (A♯3 / B♭3).' },
         { id: 'B',  name: 'B',  kattai: '7 കട്ട',   shortKattai: '7',  freq3: 246.9417, desc: 'ഏഴാം കട്ട ശ്രുതി (B3 = 246.9 Hz).', descEn: '7 Kattai (B3 = 246.9 Hz).' }
       ];
 
@@ -5059,7 +5059,7 @@ __RD_ENGINE_JS__
         const lowN = normBand(rd.thalaLowFlux);
         const highN = normBand(rd.thalaHighFlux);
         if (lowN.rms < 1e-6 && highN.rms < 1e-6) {
-          rd.thalaResult = { id: 'free', name: 'സ്വതന്ത്ര ലയം', shortLabel: 'സ്വതന്ത്ര ലയം', bpm: 0, confidence: 0, dotTypes: [] };
+          rd.thalaResult = { id: 'free', name: 'ഫ്രീ ടെമ്പോ', shortLabel: 'ഫ്രീ ടെമ്പോ', bpm: 0, confidence: 0, dotTypes: [] };
           return rd.thalaResult;
         }
 
@@ -5101,7 +5101,7 @@ __RD_ENGINE_JS__
           zeroEnergy += zOdf[i] * zOdf[i];
         }
         if (zeroEnergy < 1e-6) {
-          rd.thalaResult = { id: 'free', name: 'സ്വതന്ത്ര ലയം', shortLabel: 'സ്വതന്ത്ര ലയം', bpm: 0, confidence: 0, dotTypes: [] };
+          rd.thalaResult = { id: 'free', name: 'ഫ്രീ ടെമ്പോ', shortLabel: 'ഫ്രീ ടെമ്പോ', bpm: 0, confidence: 0, dotTypes: [] };
           return rd.thalaResult;
         }
 
@@ -5161,7 +5161,7 @@ __RD_ENGINE_JS__
 
         cyclePeaks.sort((a, b) => (b.val + 0.35 * b.lowVal) - (a.val + 0.35 * a.lowVal));
         if (cyclePeaks.length === 0 || cyclePeaks[0].val < 0.24 || spikeRateHz < 0.45) {
-          const freeObj = { id: 'free', name: 'സ്വതന്ത്ര ലയം', shortLabel: 'സ്വതന്ത്ര ലയം', bpm: 0, confidence: 0, dotTypes: [] };
+          const freeObj = { id: 'free', name: 'ഫ്രീ ടെമ്പോ', shortLabel: 'ഫ്രീ ടെമ്പോ', bpm: 0, confidence: 0, dotTypes: [] };
           rd.thalaResult = freeObj;
           return freeObj;
         }
@@ -5365,7 +5365,7 @@ __RD_ENGINE_JS__
 
         const ranked = Object.values(bestPerClass).sort((a, b) => b.score - a.score);
         if (ranked.length === 0 || ranked[0].cycPeak < 0.26 || ranked[0].accentCorr < 0.30) {
-          const freeObj = { id: 'free', name: 'സ്വതന്ത്ര ലയം', shortLabel: 'സ്വതന്ത്ര ലയം', bpm: 0, confidence: 0, dotTypes: [] };
+          const freeObj = { id: 'free', name: 'ഫ്രീ ടെമ്പോ', shortLabel: 'ഫ്രീ ടെമ്പോ', bpm: 0, confidence: 0, dotTypes: [] };
           rd.thalaResult = freeObj;
           return freeObj;
         }
@@ -5472,7 +5472,7 @@ __RD_ENGINE_JS__
           { title: 'ശിവകര ഡമരുക ലയമായി (കുടുംബസമേതം)', raga: 'ഷണ്മുഖപ്രിയ' },
           { title: 'ഗോപാംഗനേ ആത്മസഖീ (ഭരതം)', raga: 'ആനന്ദഭൈരവി' }
         ]},
-        { group: 'കൺട്രോൾ പരീക്ഷണങ്ങൾ (6 · പറയാനാവില്ല പ്രതീക്ഷിക്കുന്നു)', items: [
+        { group: 'കൺട്രോൾ ടെസ്റ്റുകൾ (6 · പറയാനാവില്ല വരേണ്ടവ)', items: [
           { title: '[Control 1] ശുദ്ധ സ്വരം / Test tone (440 Hz beep)', raga: '(none - cannot_tell)' },
           { title: '[Control 2] സംസാരം / News anchor or dialogue', raga: '(none - cannot_tell)' },
           { title: '[Control 3] കരോക്കെ / Backing-only instrumental (no vocals)', raga: '(none - cannot_tell)' },

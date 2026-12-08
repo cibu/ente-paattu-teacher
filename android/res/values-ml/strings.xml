@@ -2,9 +2,9 @@
 <resources>
     <string name="app_name">എൻ്റെ പാട്ടുടീച്ചർ</string>
     <string name="notif_channel_name">ആപ്പ് ഓഡിയോ രാഗ പരിശോധന</string>
-    <string name="notif_channel_desc">മറ്റ് ആപ്പുകളിൽ നിന്നുള്ള പാട്ടിന്റെ രാഗവും ശ്രുതിയും താളവും കണ്ടെത്തുമ്പോൾ സജീവം.</string>
+    <string name="notif_channel_desc">മറ്റ് ആപ്പുകളിൽ നിന്നുള്ള പാട്ടിന്റെ രാഗവും ശ്രുതിയും താളവും കണ്ടെത്തുമ്പോൾ പ്രവർത്തിക്കും.</string>
     <string name="notif_capture_title">ആപ്പ് ഓഡിയോ ശ്രദ്ധിക്കുന്നു</string>
     <string name="notif_capture_text">രാഗവും ശ്രുതിയും താളവും തത്സമയം കണ്ടെത്തുന്നു</string>
     <string name="notif_action_stop">നിർത്തുക</string>
-    <string name="share_json_title">വിശകലന JSON പങ്കിടുക</string>
+    <string name="share_json_title">ഡയഗ്നോസ്റ്റിക് JSON ഷെയർ ചെയ്യുക</string>
 </resources>
