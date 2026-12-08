@@ -8,7 +8,8 @@
       //                                  separately as a clue for the tonic (സ).
       //   Stage 2  Swara transcription   The melody contour is cut into held notes (tuning-free),
       //                                  glides and talking stretches are left out, and brief monotone
-      //                                  passing notes are skipped when scoring scale structure.
+      //                                  passing notes are scored raga-aware (kept for ragas that use
+      //                                  them, bridged as glides for ragas that omit them).
       //   Stage 3  Raga grammar models   Every unique scale (merging 9 identical-scale twin groups) gets
       //                                  an exact analytical Markov language model over swara sequences
       //                                  built from its arohanam / avarohanam plus curated sancharas
@@ -119,7 +120,7 @@
         },
         'ആരഭി': {
           weak: 'G N',
-          phrases: "S R M P D S' | S' N D P | P M G R S | D P M G R S | R M P D P M G R | M G R S d s | S' D P M G R S | D S' R' S' D P | R M G R S"
+          phrases: "S R M P D S' | P D S' N D P | D S' R' S' N D P | S' N D P M G R S | S' N D P | P M G R S | D P M G R S | R M P D P M G R | M G R S d s | S' D P M G R S | D S' R' S' D P | S R M G R S | R M G R S"
         },
         'കീരവാണി': {
           phrases: "P D N S' | N D P M G R S | G M P D P M G R | n s R G R S | D N S' R' S' N D P"
@@ -396,8 +397,9 @@
           if (!semitoneMask[s]) continue;
           const oneWay = (posA[s].length === 0) !== (posD[s].length === 0);
           dwell[s] = s === 0 ? 2.2 : (s === 7 ? 1.5 : (isJiva[s] ? 1.25 : 1.0));
-          if (oneWay) dwell[s] *= 0.8;
-          if (isWeak[s]) dwell[s] *= 0.5;
+          // Avoid double-crushing weak one-way swaras (e.g. descending-only G3/N3 in Arabhi)
+          if (isWeak[s]) dwell[s] *= 0.55;
+          else if (oneWay) dwell[s] *= 0.8;
           startW[s] = s === 0 ? 3.0 : (s === 7 ? 2.0 : ((isJiva[s] || isNyasa[s]) ? 1.5 : 1.0));
           if (isWeak[s]) startW[s] *= 0.4;
           startTotal += startW[s];

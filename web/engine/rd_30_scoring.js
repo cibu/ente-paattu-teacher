@@ -9,6 +9,7 @@
       const RD_TUNING_NOTE_SEC = 0.20;     // Notes held at least this long define the tuning of the song
       const RD_DUR_WEIGHT = 0.35;          // Weight of "time spent on each swara" relative to the phrase evidence
       const RD_MEL_BLEND = 0.15;           // Share of windowed 10-cent voiced frames blended into swara durations
+      const RD_PASS_GLIDE_LOGP = -3.5;     // Log-prob of an accidental out-of-scale monotone glide bridge (~3%)
       const RD_BASS_WEIGHT = 14;           // Weight of the bass / drone clue for the tonic (Tab Audio, files)
       const RD_BASS_WEIGHT_MIC = 2;        // ... and for the microphone, where there is usually no accompaniment
       const RD_END_WEIGHT = 8;             // Weight of phrase-final rests (nyasa) on സ and പ
@@ -543,10 +544,11 @@
        *         + phrase-final rest (nyasa) clue on സ and പ        where phrases come to rest
        *         + log P(raga)                                      film-song popularity prior
        *
-       * Brief monotone passing notes are skipped when scoring scale structure so a film-song
-       * chromatic touch (like a quick മ1 between ഗ3 and പ in മോഹനം) does not hand the song to a
-       * 7-swara superset. Weak, noisy, or non-vocal inputs abstain into `cannot_tell` with zero
-       * raga rows instead of guessing.
+       * Brief monotone passing notes are evaluated per raga: ragas whose scale includes the note
+       * (such as descending ഗ3 / നി3 in ആരഭി or നി3 in വസന്ത) score it natively via their phrase
+       * grammar, while ragas that omit it (such as മോഹനം encountering a quick passing മ1 between
+       * ഗ3 and പ) bridge across it with a modest glide probability (`RD_PASS_GLIDE_LOGP`). Weak,
+       * noisy, or non-vocal inputs abstain into `cannot_tell` with zero raga rows instead of guessing.
        */
       function computeRagaDetectorResults() {
         const rd = state.ragaDetect;
@@ -664,10 +666,13 @@
         let distinctPcs = 0;
         for (let p = 0; p < 12; p++) if (fullPc[p] >= 0.02) distinctPcs++;
 
-        // Musical passing-note filter: skip brief (<= 165 ms) strictly monotone bridges between
+        // Candidate passing-note detector: flag brief (<= 165 ms) strictly monotone bridges between
         // two non-adjacent notes when that pitch class is never held long (< 170 ms) and rare (< 5.5%).
-        const corePc = new Float64Array(12);
-        let coreTot = 0;
+        // Rather than erasing these notes globally (which would wipe out brief alpatva swaras like
+        // descending G3/N3 in Arabhi), each candidate raga keeps in-scale passing notes and only
+        // bridges out-of-scale passing notes with an accidental-glide cost (`RD_PASS_GLIDE_LOGP`).
+        let passNoteCount = 0;
+        let passAbsMask = 0;
         for (let i = 0; i < nNotes; i++) {
           let isPass = false;
           if (
@@ -688,13 +693,10 @@
           }
           if (isPass) {
             prep.skipNote[i] = 1;
-          } else {
-            corePc[prep.near[i]] += prep.noteSec[i];
-            coreTot += prep.noteSec[i];
+            passNoteCount++;
+            passAbsMask |= (1 << prep.near[i]);
           }
         }
-        if (coreTot > 0) for (let p = 0; p < 12; p++) corePc[p] /= coreTot;
-        else for (let p = 0; p < 12; p++) corePc[p] = fullPc[p];
 
         // Windowed mel120 (recovers oscillated gamakas; windowed to active song in live mode)
         const toPc = (bin) => ((Math.round((bin - tuningBins) / 10) % 12) + 12) % 12;
@@ -721,9 +723,11 @@
         }
         if (melTot > 0) for (let p = 0; p < 12; p++) melPc[p] /= melTot;
 
+        // Keep fullPc in durPc so every candidate raga is compared on the same duration histogram
+        // without hiding brief alpatva scale notes (such as G3/N3 in Arabhi or N3 in Vasantha).
         const durPc = new Float64Array(12);
         for (let p = 0; p < 12; p++) {
-          durPc[p] = melTot > 0 ? (1 - RD_MEL_BLEND) * corePc[p] + RD_MEL_BLEND * melPc[p] : corePc[p];
+          durPc[p] = melTot > 0 ? (1 - RD_MEL_BLEND) * fullPc[p] + RD_MEL_BLEND * melPc[p] : fullPc[p];
         }
 
         // 3. Windowed bass / drone histogram on the same 12-tone grid
@@ -810,43 +814,48 @@
         const bestTonic = new Int8Array(models.length);
         const rawScoreMat = new Float64Array(models.length * 12).fill(-Infinity);
         const reading = rdNewReading(nNotes);
+        const readingCore = passNoteCount > 0 ? rdNewReading(nNotes) : null;
         const cnt = new Float64Array(2197);
         const idx = new Int32Array(2197);
         const val = new Float32Array(2197);
+        const idxCore = passNoteCount > 0 ? new Int32Array(2197) : null;
+        const valCore = passNoteCount > 0 ? new Float32Array(2197) : null;
 
         for (let ti = 0; ti < tonics.length; ti++) {
           const t = tonics[ti];
           let bassLL = 0;
           if (hasBass) for (let pc = 0; pc < 12; pc++) bassLL += bass12[pc] * RD_LOG_BASS[(pc - t + 12) % 12];
-          rdReadNotes(prep, t, reading, true);
-          let nIdx = 0;
-          let p2 = RD_BOUNDARY;
-          let p1 = RD_BOUNDARY;
-          for (let i = 0; i < reading.len; i++) {
-            const sym = reading.syms[i];
-            const at = (p2 * 13 + p1) * 13 + sym;
-            if (cnt[at] === 0) idx[nIdx++] = at;
-            cnt[at] += 1;
-            if (sym === RD_BOUNDARY) {
-              p2 = RD_BOUNDARY;
-              p1 = RD_BOUNDARY;
-            } else {
-              p2 = p1;
-              p1 = sym;
+          rdReadNotes(prep, t, reading, false);
+          const nIdx = rdCountTrigrams(reading, cnt, idx, val);
+          let nIdxCore = 0;
+          let passRelMask = 0;
+          let coreSkippedCount = 0;
+          if (passNoteCount > 0) {
+            rdReadNotes(prep, t, readingCore, true);
+            nIdxCore = rdCountTrigrams(readingCore, cnt, idxCore, valCore);
+            coreSkippedCount = Math.max(0, reading.len - readingCore.len);
+            for (let pc = 0; pc < 12; pc++) {
+              if (passAbsMask & (1 << pc)) passRelMask |= (1 << ((pc - t + 12) % 12));
             }
           }
-          for (let j = 0; j < nIdx; j++) {
-            val[j] = cnt[idx[j]];
-            cnt[idx[j]] = 0;
-          }
+          // Normalize every model to the same total observation count (`reading.len`) so bridging
+          // an out-of-scale passing note never grants a free token-count reduction.
           const eff = Math.min(reading.len, RD_EVIDENCE_CAP);
           const wSeq = eff / Math.max(1, reading.len);
           const wDur = RD_DUR_WEIGHT * eff;
           for (let m = 0; m < models.length; m++) {
             const model = models[m];
             const logTri = model.logTri;
+            const outPassMask = passRelMask & ~model.familyMask;
             let ll = 0;
-            for (let j = 0; j < nIdx; j++) ll += val[j] * logTri[idx[j]];
+            if (outPassMask === 0) {
+              for (let j = 0; j < nIdx; j++) ll += val[j] * logTri[idx[j]];
+            } else if (outPassMask === passRelMask) {
+              for (let j = 0; j < nIdxCore; j++) ll += valCore[j] * logTri[idxCore[j]];
+              ll += coreSkippedCount * RD_PASS_GLIDE_LOGP;
+            } else {
+              ll = rdScoreMaskedPassingSequence(prep, t, outPassMask, logTri, RD_PASS_GLIDE_LOGP);
+            }
             let ld = 0;
             for (let sw = 0; sw < 12; sw++) ld += durPc[(t + sw) % 12] * model.logDur[sw];
             let endCue = 0;
@@ -1114,6 +1123,67 @@
         if (durTotal > 0) for (let sw = 0; sw < 12; sw++) dur12[sw] /= durTotal;
         out.len = len;
         return out;
+      }
+
+      /** Counts distinct trigrams in `reading` into sparse `(outIdx, outVal)` arrays and clears `cnt`. */
+      function rdCountTrigrams(reading, cnt, outIdx, outVal) {
+        let nIdx = 0;
+        let p2 = RD_BOUNDARY;
+        let p1 = RD_BOUNDARY;
+        for (let i = 0; i < reading.len; i++) {
+          const sym = reading.syms[i];
+          const at = (p2 * 13 + p1) * 13 + sym;
+          if (cnt[at] === 0) outIdx[nIdx++] = at;
+          cnt[at] += 1;
+          if (sym === RD_BOUNDARY) {
+            p2 = RD_BOUNDARY;
+            p1 = RD_BOUNDARY;
+          } else {
+            p2 = p1;
+            p1 = sym;
+          }
+        }
+        for (let j = 0; j < nIdx; j++) {
+          outVal[j] = cnt[outIdx[j]];
+          cnt[outIdx[j]] = 0;
+        }
+        return nIdx;
+      }
+
+      /**
+       * Scores a swara sequence when only a subset of candidate passing notes are out of scale for a
+       * raga (e.g. ശാമ includes ആരഭി's brief descending ഗ3 but omits നി3). Keeps in-scale passing notes
+       * in the trigram chain and bridges each out-of-scale passing note with `passLogP`.
+       */
+      function rdScoreMaskedPassingSequence(prep, tonic, outPassMask, logTri, passLogP) {
+        let ll = 0;
+        let skipped = 0;
+        let prev = -1;
+        let p2 = RD_BOUNDARY;
+        let p1 = RD_BOUNDARY;
+        let len = 0;
+        for (let i = 0; i < prep.n; i++) {
+          const sw = (prep.near[i] - tonic + 12) % 12;
+          if (prep.skipNote[i] && (outPassMask & (1 << sw))) {
+            skipped++;
+            continue;
+          }
+          if (prep.newPhrase[i] && len > 0) {
+            ll += logTri[(p2 * 13 + p1) * 13 + RD_BOUNDARY];
+            p2 = RD_BOUNDARY;
+            p1 = RD_BOUNDARY;
+            prev = -1;
+            len++;
+          }
+          if (sw !== prev) {
+            ll += logTri[(p2 * 13 + p1) * 13 + sw];
+            p2 = p1;
+            p1 = sw;
+            prev = sw;
+            len++;
+          }
+        }
+        return ll + skipped * passLogP;
       }
 
       /** Lists the curated sancharas of a raga that were actually heard, most frequent first. */
