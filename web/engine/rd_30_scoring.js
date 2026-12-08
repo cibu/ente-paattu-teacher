@@ -81,9 +81,80 @@
         rd.chroma12Absolute = null;
         rd.chroma12Relative = null;
         rd.viewSyncedToSelection = false;
+        rd.rotationFilterActive = false;
+        rd.rotationTopNotes = [];
+        rd.rotationTopMask = 0;
+        rd.rotationMatchCount = 0;
         rd.candidates = [];
         rd.allCandidates = [];
         rd.verdict = rdEmptyVerdict('listening');
+      }
+
+      /**
+       * Extracts the top frequent notes (at most 7) from a 12-semitone absolute pitch-class
+       * distribution rotated so `tonicPc` sits at 0 (Sa). Keeps pitch classes that carry a
+       * meaningful share (>= max(4%, 10% of the peak note)), padding up to 3 when fewer clear
+       * the threshold, and caps strictly at 7 notes.
+       */
+      function rdExtractTopFrequentNotes(absPc12, tonicPc) {
+        if (!absPc12 || absPc12.length !== 12) return { notes: [], mask: 0 };
+        const t = ((Number(tonicPc) || 0) % 12 + 12) % 12;
+        const pairs = [];
+        let maxShare = 0;
+        for (let sw = 0; sw < 12; sw++) {
+          const share = absPc12[(t + sw) % 12] || 0;
+          if (share > maxShare) maxShare = share;
+          if (share > 0) pairs.push({ sw, share });
+        }
+        if (maxShare <= 0) return { notes: [], mask: 0 };
+        pairs.sort((a, b) => b.share - a.share);
+        const thr = Math.max(0.04, maxShare * 0.10);
+        const picked = [];
+        for (let i = 0; i < pairs.length && picked.length < 7; i++) {
+          if (pairs[i].share >= thr) picked.push(pairs[i].sw);
+        }
+        if (picked.length < 3) {
+          for (let i = 0; i < pairs.length && picked.length < 3; i++) {
+            if (pairs[i].share >= 0.015 && !picked.includes(pairs[i].sw)) {
+              picked.push(pairs[i].sw);
+            }
+          }
+        }
+        picked.sort((a, b) => a - b);
+        let mask = 0;
+        for (let i = 0; i < picked.length; i++) mask |= (1 << picked[i]);
+        return { notes: picked, mask };
+      }
+
+      /**
+       * Checks whether `model` matches the top frequent notes (`<= 7`) relative to `tonicPc`:
+       *   1. Every top frequent note belongs to the raga's scale (`topMask ⊆ familyMask`), OR
+       *   2. Every swara of the raga is among the top frequent notes (`familyMask ⊆ topMask`)
+       *      with at most one minor stray note (< 10% share) and >= 85% of top-note energy inside
+       *      the raga (rescues 5- or 6-note ragas when a brief gamaka bleed appears in real singing).
+       */
+      function rdModelMatchesTopNotes(model, topMask, durPc, tonicPc) {
+        if (!topMask) return true;
+        const rMask = model.familyMask;
+        if ((topMask & ~rMask) === 0) return true;
+        if ((rMask & ~topMask) === 0) {
+          let strayCount = 0;
+          let strayShare = 0;
+          let topEnergy = 0;
+          let coveredEnergy = 0;
+          for (let sw = 0; sw < 12; sw++) {
+            if (topMask & (1 << sw)) {
+              const sh = durPc[(tonicPc + sw) % 12] || 0;
+              topEnergy += sh;
+              if (rMask & (1 << sw)) coveredEnergy += sh;
+              else { strayCount++; strayShare += sh; }
+            }
+          }
+          if (strayCount === 1 && strayShare < 0.10 && topEnergy > 0 && (coveredEnergy / topEnergy) >= 0.85) {
+            return true;
+          }
+        }
+        return false;
       }
 
       /**
@@ -501,6 +572,9 @@
           rd.detectedTonicPc = null;
           rd.chroma12Absolute = null;
           rd.chroma12Relative = null;
+          rd.rotationTopNotes = [];
+          rd.rotationTopMask = 0;
+          rd.rotationMatchCount = 0;
           rd.verdict = rdEmptyVerdict('listening');
           return [];
         }
@@ -673,12 +747,63 @@
         const wBass = hasBass ? (rd.sourceMode === 'mic' ? RD_BASS_WEIGHT_MIC : RD_BASS_WEIGHT) : 0;
         const hasEnd = endTot >= 0.8;
 
-        // 4. Score every raga in the selected pool ('film50' or 'all') at every candidate tonic
+        // 4. Score every raga in the selected pool ('film50' or 'all') at every candidate tonic.
+        //    When the user rotates the Swara Clock distribution manually (`rotationFilterActive`),
+        //    restrict candidates to ragas containing all top frequent notes (<= 7) relative to the selected Sa.
         const allModels = rdGetRagaModels();
         const pool = rd.ragaPool === 'film50' ? 'film50' : 'all';
-        const models = pool === 'film50' ? allModels.filter(m => m.inFilm50) : allModels;
+        const poolModels = pool === 'film50' ? allModels.filter(m => m.inFilm50) : allModels;
         const isLocked = rd.srutiLock !== 'auto' && Number.isInteger(Number(rd.srutiLock));
-        const tonics = isLocked ? [Number(rd.srutiLock)] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+        const rotationRestricted = !!(rd.rotationFilterActive && isLocked);
+        const lockedTonic = isLocked ? (((Number(rd.srutiLock) % 12) + 12) % 12) : 0;
+        let models = poolModels;
+        let topNotesInfo = { notes: [], mask: 0 };
+        if (rotationRestricted) {
+          topNotesInfo = rdExtractTopFrequentNotes(durPc, lockedTonic);
+          rd.rotationTopNotes = topNotesInfo.notes;
+          rd.rotationTopMask = topNotesInfo.mask;
+          if (topNotesInfo.mask) {
+            models = poolModels.filter(m => rdModelMatchesTopNotes(m, topNotesInfo.mask, durPc, lockedTonic));
+          }
+          rd.rotationMatchCount = models.length;
+          if (models.length === 0) {
+            const anyInAll = topNotesInfo.mask
+              ? allModels.some(m => rdModelMatchesTopNotes(m, topNotesInfo.mask, durPc, lockedTonic))
+              : false;
+            const noMatchReason = (pool === 'film50' && anyInAll) ? 'out_of_pool' : 'rotation_no_match';
+            const rel12 = new Array(12);
+            for (let sw = 0; sw < 12; sw++) rel12[sw] = fullPc[(lockedTonic + sw) % 12];
+            rd.allCandidates = [];
+            rd.candidates = [];
+            rd.detectedTonicPc = lockedTonic;
+            rd.chroma12Absolute = Array.from(fullPc);
+            rd.chroma12Relative = rel12;
+            rd.verdict = {
+              state: 'cannot_tell',
+              reason: noMatchReason,
+              tonicPc: lockedTonic,
+              familyMask: topNotesInfo.mask,
+              familySwaras: rdFormatSwaraMask(topNotesInfo.mask),
+              famMass: 0,
+              famMargin: 0,
+              inScaleShare: 0,
+              distinctPcs,
+              vocalQuality: Math.round(vocalQuality * 1000) / 1000,
+              rotationPeers: [],
+              candidates: [],
+              rotationRestricted: true,
+              topNotes: topNotesInfo.notes,
+              topMask: topNotesInfo.mask,
+              rotationMatchCount: 0
+            };
+            return [];
+          }
+        } else {
+          rd.rotationTopNotes = [];
+          rd.rotationTopMask = 0;
+          rd.rotationMatchCount = 0;
+        }
+        const tonics = isLocked ? [lockedTonic] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
         const bestScore = new Float64Array(models.length).fill(-Infinity);
         const bestTonic = new Int8Array(models.length);
         const rawScoreMat = new Float64Array(models.length * 12).fill(-Infinity);
@@ -739,7 +864,7 @@
         const rankScore = new Float64Array(models.length).fill(-Infinity);
         const rankTonic = new Int8Array(models.length);
         const dtLiveSec = Math.max(0.05, (rd.totalFrames - (rd.liveLastFrame || 0)) * frameSec);
-        if (rd.sourceMode !== 'file') {
+        if (rd.sourceMode !== 'file' && !rotationRestricted) {
           if (!rd.liveSmooth || rd.liveSmooth.length !== rawScoreMat.length || dtLiveSec >= 12) {
             rd.liveSmooth = Float64Array.from(rawScoreMat);
           } else {
@@ -774,7 +899,7 @@
         order.sort((x, y) => rankScore[y] - rankScore[x]);
 
         // Live #1 hysteresis: require a clear lead (>= 6.0) or 5.0 s sustained lead before flipping #1
-        if (rd.sourceMode !== 'file' && order.length >= 2) {
+        if (rd.sourceMode !== 'file' && !rotationRestricted && order.length >= 2) {
           const candKey = `${models[order[0]].raga.name}@${rankTonic[order[0]]}`;
           if (!rd.liveWinnerKey || dtLiveSec >= 12) {
             rd.liveWinnerKey = candKey;
@@ -887,15 +1012,16 @@
           stateStr = 'cannot_tell';
           reason = 'too_few_swaras';
         } else if (
-          (rd.vocalQualityCount >= 40 && vocalQuality < 0.34)
-          || (rd.inputStereo && rd.totalFrames >= 1000 && vocalQuality < 0.72 && vocalDensity < 0.30)
+          !rotationRestricted &&
+          ((rd.vocalQualityCount >= 40 && vocalQuality < 0.34)
+          || (rd.inputStereo && rd.totalFrames >= 1000 && vocalQuality < 0.72 && vocalDensity < 0.30))
         ) {
           stateStr = 'cannot_tell';
           reason = 'non_vocal';
-        } else if (inScaleShare < (pool === 'film50' && nNotes >= 25 ? 0.74 : 0.68)) {
+        } else if (inScaleShare < (rotationRestricted ? 0.55 : (pool === 'film50' && nNotes >= 25 ? 0.74 : 0.68))) {
           stateStr = 'cannot_tell';
-          reason = pool === 'film50' ? 'out_of_pool' : 'poor_fit';
-        } else if (nNotes >= 25 && famMargin < 0.25 && inScaleShare < 0.82) {
+          reason = rotationRestricted ? 'rotation_no_match' : (pool === 'film50' ? 'out_of_pool' : 'poor_fit');
+        } else if (!rotationRestricted && nNotes >= 25 && famMargin < 0.25 && inScaleShare < 0.82) {
           stateStr = 'cannot_tell';
           reason = 'uncertain';
         }
@@ -914,15 +1040,19 @@
           state: stateStr,
           reason,
           tonicPc: top0 ? top0.tonicPc : null,
-          familyMask: top0 ? top0.entry.familyMask : 0,
-          familySwaras: top0 ? top0.entry.familySwarasText : '',
+          familyMask: rotationRestricted ? topNotesInfo.mask : (top0 ? top0.entry.familyMask : 0),
+          familySwaras: rotationRestricted ? rdFormatSwaraMask(topNotesInfo.mask, top0 && top0.entry && top0.entry.swaraBySemitone) : (top0 ? top0.entry.familySwarasText : ''),
           famMass: Math.round(famMass * 1000) / 1000,
           famMargin: Math.round(famMargin * 100) / 100,
           inScaleShare: Math.round(inScaleShare * 1000) / 1000,
           distinctPcs,
           vocalQuality: Math.round(vocalQuality * 1000) / 1000,
           rotationPeers: rotationPeers.map(c => ({ raga: c.raga.name, tonic: c.scaleObj.id, tonicPc: c.tonicPc })),
-          candidates: shown
+          candidates: shown,
+          rotationRestricted,
+          topNotes: topNotesInfo.notes,
+          topMask: topNotesInfo.mask,
+          rotationMatchCount: rotationRestricted ? models.length : 0
         };
 
         // 8. Capture 30 s / 60 s / 90 s pilot checkpoints automatically

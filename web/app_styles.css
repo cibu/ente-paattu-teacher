@@ -38,6 +38,10 @@
       --off-terra-fill-text: #FFFFFF;
       --off-terra-soft: rgba(180, 48, 37, 0.11);
 
+      --accent-plum: #6E2D7D;
+      --accent-plum-soft: rgba(110, 45, 125, 0.11);
+      --accent-plum-border: rgba(110, 45, 125, 0.34);
+
       --border-hairline: rgba(56, 40, 26, 0.11);
       --border-strong: rgba(56, 40, 26, 0.22);
 
@@ -89,6 +93,10 @@
       --off-terra-fill: #C73E32;
       --off-terra-fill-text: #FFFFFF;
       --off-terra-soft: rgba(242, 124, 110, 0.16);
+
+      --accent-plum: #E1B8F4;
+      --accent-plum-soft: rgba(225, 184, 244, 0.14);
+      --accent-plum-border: rgba(225, 184, 244, 0.42);
 
       --border-hairline: rgba(242, 224, 202, 0.09);
       --border-strong: rgba(242, 224, 202, 0.19);
@@ -596,6 +604,74 @@
       text-align: center;
       font-size: 0.82rem;
       color: var(--text-muted);
+    }
+
+    .raga-pop-footer {
+      padding: 7px 10px;
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .raga-pop-explorer-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--accent-teal-border);
+      background: var(--accent-teal-soft);
+      color: var(--accent-teal);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .raga-pop-explorer-btn:hover {
+      background: var(--accent-teal-fill);
+      color: var(--accent-teal-fill-text);
+      border-color: var(--accent-teal-fill);
+    }
+
+    .raga-opt-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .raga-mini-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      line-height: 1.35;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-recessed);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .raga-mini-tag.tag-sym {
+      background: var(--bg-surface);
+      border-color: var(--accent-plum-border);
+      color: var(--accent-plum);
+    }
+
+    .raga-mini-tag.tag-diff {
+      background: var(--bg-surface);
+      border-color: var(--accent-teal-border);
+      color: var(--accent-teal);
+    }
+
+    .raga-mini-tag.tag-vakra {
+      background: var(--bg-surface);
+      border-color: var(--accent-brass-border);
+      color: var(--accent-brass);
     }
 
     /* Header Action Controls */
@@ -1357,7 +1433,7 @@
       right: 4px;
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: flex-start;
       gap: 8px;
       pointer-events: none;
       font-size: 0.8rem;
@@ -1365,20 +1441,149 @@
       line-height: 1.3;
     }
 
-    .clock-caption-raga,
+    .clock-caption-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      max-width: 46%;
+      min-width: 0;
+    }
+
+    .clock-caption-raga {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-primary);
+    }
+
+    .clock-caption-axis {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-plum-soft);
+      border: 1px solid var(--accent-plum-border);
+      color: var(--accent-plum);
+      font-size: 0.66rem;
+      font-weight: 700;
+      line-height: 1.35;
+      white-space: nowrap;
+      cursor: help;
+    }
+
+    .clock-caption-axis[hidden] {
+      display: none;
+    }
+
     .clock-caption-sruthi {
       max-width: 42%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-
-    .clock-caption-raga {
-      color: var(--text-primary);
-    }
-
-    .clock-caption-sruthi {
       color: var(--text-secondary);
+    }
+
+    /* Ragam Identifying Mode Rotation Bar (sits cleanly beneath the dial in Detective mode) */
+    .clock-rotate-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 5px 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+    }
+
+    body[data-pane="detective"] .clock-rotate-bar {
+      display: flex;
+    }
+
+    .clock-rot-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 32px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .clock-rot-btn:hover {
+      background: var(--accent-teal-soft);
+      border-color: var(--accent-teal-border);
+      color: var(--accent-teal);
+    }
+
+    .clock-rot-btn:active {
+      transform: scale(0.97);
+    }
+
+    .clock-rot-sub {
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--accent-teal);
+    }
+
+    .clock-rot-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .clock-rot-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .clock-rot-badge.is-active {
+      color: var(--accent-teal);
+      font-weight: 700;
+    }
+
+    .clock-rot-auto-btn {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--accent-brass-border);
+      background: var(--accent-brass-soft);
+      color: var(--accent-brass);
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .clock-rot-auto-btn:hover {
+      background: var(--accent-brass-fill);
+      color: var(--accent-brass-fill-text);
+      border-color: var(--accent-brass-fill);
+    }
+
+    .clock-rot-auto-btn[hidden] {
+      display: none;
     }
 
     /* Right Well: Segmented Practice | Song Detective */
@@ -1438,6 +1643,10 @@
       box-shadow: var(--shadow-card);
     }
 
+    .pane-mode-btn[data-pane="ragas"].active {
+      color: var(--accent-plum);
+    }
+
     .pane-mode-btn[data-pane="detective"].active {
       color: var(--accent-teal);
     }
@@ -1466,6 +1675,438 @@
     .pane-body.active,
     .raga-detector-drawer.open {
       display: flex;
+    }
+
+    /* =========================================================================
+       RIGHT PANE MODE 1B: GRANTHAPPURA-STYLE RAGA CLASSIFIER & EXPLORER
+       ========================================================================= */
+    .raga-explorer-pane {
+      gap: 8px;
+    }
+
+    .raga-cat-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .raga-cat-search-box {
+      flex: 1 1 175px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+    }
+
+    .raga-cat-search-box .ic {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .raga-cat-search-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .raga-cat-search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .raga-cat-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .raga-cat-scope {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      gap: 2px;
+    }
+
+    .raga-scope-btn {
+      height: 28px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .raga-scope-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .raga-scope-btn.active {
+      background: var(--bg-card);
+      color: var(--accent-brass);
+      font-weight: 700;
+      box-shadow: var(--shadow-card);
+    }
+
+    .compact-select.raga-cat-sort {
+      height: 32px;
+      padding: 0 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      font-size: 0.75rem;
+      color: var(--text-primary);
+    }
+
+    .raga-facet-toggle {
+      height: 32px;
+    }
+
+    .raga-facet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .raga-facet-grid.is-collapsed {
+      display: none;
+    }
+
+    .raga-facet-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 8px 9px 9px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .raga-facet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: help;
+    }
+
+    .raga-facet-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .raga-facet-hint {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Granthappura-style proportional mosaic ribbon */
+    .raga-mosaic-ribbon {
+      display: flex;
+      width: 100%;
+      height: 8px;
+      border-radius: 5px;
+      overflow: hidden;
+      gap: 2px;
+      background: var(--bg-recessed);
+    }
+
+    .raga-mosaic-seg {
+      border: none;
+      padding: 0;
+      height: 100%;
+      min-width: 6px;
+      cursor: pointer;
+      opacity: 0.85;
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .raga-mosaic-seg:hover,
+    .raga-mosaic-seg.is-hovered {
+      opacity: 1;
+      transform: scaleY(1.18);
+    }
+
+    .raga-mosaic-seg.is-selected {
+      opacity: 1;
+      box-shadow: inset 0 0 0 1.5px var(--text-primary);
+    }
+
+    .raga-mosaic-seg.is-excluded {
+      opacity: 0.28;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 3px,
+        rgba(0, 0, 0, 0.35) 3px,
+        rgba(0, 0, 0, 0.35) 5px
+      );
+    }
+
+    .raga-mosaic-seg.is-dimmed {
+      opacity: 0.32;
+    }
+
+    /* 3-State Multi-Select Facet Tiles */
+    .raga-facet-tiles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .raga-facet-tile {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.25;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .raga-facet-tile:hover,
+    .raga-facet-tile.is-hovered {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+
+    .raga-facet-tile.is-selected {
+      background: var(--accent-brass-soft);
+      border-color: var(--accent-brass);
+      color: var(--accent-brass);
+      font-weight: 700;
+    }
+
+    .raga-facet-tile.is-excluded {
+      background: var(--bg-card);
+      border-color: var(--off-terra);
+      color: var(--off-terra);
+      box-shadow: inset 0 0 0 1px var(--off-terra-soft);
+    }
+
+    .raga-facet-tile.is-excluded .raga-tile-lbl {
+      text-decoration: line-through;
+    }
+
+    .raga-facet-tile.is-zero {
+      opacity: 0.56;
+    }
+
+    .raga-tile-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .raga-tile-state {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      min-width: 9px;
+      text-align: center;
+    }
+
+    .raga-tile-val {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .raga-facet-tile.is-selected .raga-tile-val {
+      color: var(--accent-brass);
+    }
+
+    .raga-facet-tile.is-excluded .raga-tile-val {
+      color: var(--off-terra);
+    }
+
+    .raga-cat-summary {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 28px;
+      padding: 3px 2px;
+    }
+
+    .raga-cat-count {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .raga-cat-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .raga-cat-3state-note {
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    .raga-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--accent-brass-border);
+      background: var(--bg-card);
+      color: var(--accent-brass);
+      font-size: 0.71rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .raga-filter-chip.is-excluded {
+      border-color: var(--off-terra);
+      background: var(--bg-card);
+      color: var(--off-terra);
+    }
+
+    .raga-cat-clear-btn {
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .raga-cat-clear-btn:hover {
+      border-color: var(--off-terra);
+      color: var(--off-terra);
+    }
+
+    .raga-cat-clear-btn[hidden] {
+      display: none;
+    }
+
+    .raga-cat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: clamp(210px, 34dvh, 330px);
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+    }
+
+    .raga-cat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .raga-cat-row:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .raga-cat-row.active {
+      background: var(--accent-brass-soft);
+      border-color: var(--accent-brass);
+    }
+
+    .raga-cat-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .raga-cat-row-title {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .raga-cat-row-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .raga-cat-row.active .raga-cat-row-name {
+      color: var(--accent-brass);
+    }
+
+    .raga-cat-row-mela {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .raga-cat-row-badges {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .raga-cat-row-swaras {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* =========================================================================
@@ -2593,6 +3234,32 @@
       .android-dl-sep,
       .android-dl-sub {
         display: none;
+      }
+      .pane-mode-btn {
+        padding: 0 8px;
+        font-size: 0.74rem;
+        gap: 4px;
+      }
+      .raga-facet-grid {
+        grid-template-columns: 1fr;
+      }
+      .clock-rot-btn {
+        height: 36px;
+        padding: 0 8px;
+      }
+      .clock-rot-lbl {
+        display: none;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .raga-facet-tile {
+        min-height: 34px;
+        padding: 6px 10px;
+      }
+      .clock-rot-btn {
+        min-height: 40px;
+        min-width: 44px;
       }
     }
 

@@ -96,6 +96,28 @@
         <rect x="6" y="2.5" width="12" height="19" rx="2.5"/>
         <path d="M10 18h4"/>
       </symbol>
+      <symbol id="ic-rotate-ccw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+        <path d="M3 3v5h5"/>
+      </symbol>
+      <symbol id="ic-rotate-cw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/>
+        <path d="M21 3v5h-5"/>
+      </symbol>
+      <symbol id="ic-catalog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="4" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+      </symbol>
+      <symbol id="ic-symmetry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v18" stroke-dasharray="2.5 2.5"/>
+        <path d="M8 7L4 12l4 5"/>
+        <path d="M16 7l4 5-4 5"/>
+      </symbol>
+      <symbol id="ic-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 6h16M7 12h10M10 18h4"/>
+      </symbol>
     </defs>
   </svg>
 
@@ -174,6 +196,13 @@
             </div>
 
             <div id="ragaComboList" class="raga-pop-list" role="listbox"></div>
+
+            <div class="raga-pop-footer">
+              <button id="btnRagaOpenExplorer" class="raga-pop-explorer-btn" type="button">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
+                <span data-i18n="raga_open_explorer">വർഗ്ഗീകരിച്ച് തിരയുക →</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -413,19 +442,46 @@
             <canvas id="swaraClockCanvas"></canvas>
             <!-- Raga (left) and sruthi (right) the dial is showing, in its empty top corners -->
             <div class="clock-caption">
-              <span id="clockCaptionRaga" class="clock-caption-raga"></span>
+              <div class="clock-caption-left">
+                <span id="clockCaptionRaga" class="clock-caption-raga"></span>
+                <span id="clockCaptionAxis" class="clock-caption-axis" hidden></span>
+              </div>
               <span id="clockCaptionSruthi" class="clock-caption-sruthi"></span>
             </div>
           </div>
+
+          <!-- Ragam Identifying Mode Rotation UI: Rotate detected note distribution left (Sa ↑) or right (Sa ↓) -->
+          <div id="clockRotateBar" class="clock-rotate-bar" role="group" aria-label="Rotate Swara Clock Distribution">
+            <button id="btnClockRotateLeft" class="clock-rot-btn" type="button" data-bubble-key="tip_clock_rotate_left">
+              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-rotate-ccw"/></svg>
+              <span class="clock-rot-lbl" data-i18n="clock_rotate_left">ഇടത്തോട്ട്</span>
+              <span class="clock-rot-sub" data-i18n="clock_rotate_sa_up">സ ↑</span>
+            </button>
+            <div class="clock-rot-center">
+              <span id="clockRotateBadge" class="clock-rot-badge" data-i18n="clock_rotate_idle_hint">ശ്രുതി തിരിച്ച് സ ക്രമീകരിക്കാം</span>
+              <button id="btnClockRotateAuto" class="clock-rot-auto-btn" type="button" data-bubble-key="tip_clock_rotate_auto" hidden>
+                <span data-i18n="clock_rotate_auto">സ്വയം</span>
+              </button>
+            </div>
+            <button id="btnClockRotateRight" class="clock-rot-btn" type="button" data-bubble-key="tip_clock_rotate_right">
+              <span class="clock-rot-sub" data-i18n="clock_rotate_sa_down">സ ↓</span>
+              <span class="clock-rot-lbl" data-i18n="clock_rotate_right">വലത്തോട്ട്</span>
+              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-rotate-cw"/></svg>
+            </button>
+          </div>
         </section>
 
-        <!-- RIGHT WELL: Dual-Mode Segmented Panel (Practice | Song Detective) -->
-        <section class="right-pane-well" aria-label="Practice and Song Detective">
+        <!-- RIGHT WELL: Segmented Panel (Practice | Ragas Classifier | Song Detective) -->
+        <section class="right-pane-well" aria-label="Practice, Raga Classifier, and Song Detective">
           <div class="pane-header">
             <div class="pane-mode-switch" role="tablist">
               <button id="btnPanePractice" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" data-pane="practice">
                 <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-practice"/></svg>
                 <span data-i18n="mode_practice">വരിശകൾ</span>
+              </button>
+              <button id="btnPaneRagas" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="ragas">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
+                <span data-i18n="mode_ragas">രാഗങ്ങൾ</span>
               </button>
               <button id="btnPaneDetective" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="detective">
                 <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-detective"/></svg>
@@ -491,6 +547,61 @@
 
             <div id="swaraRibbon" class="swara-ribbon" role="list" aria-label="Swara Note Cards">
               <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- PANE 1B: Granthappura-Style Raga Classifier & Explorer -->
+          <div id="paneRagas" class="pane-body raga-explorer-pane" role="tabpanel">
+            <div class="raga-cat-toolbar">
+              <div class="raga-cat-search-box">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-search"/></svg>
+                <input
+                  id="ragaCatSearch"
+                  class="raga-cat-search-input"
+                  type="search"
+                  autocomplete="off"
+                  data-i18n-placeholder="raga_cat_search_placeholder"
+                  placeholder="രാഗം തിരയുക (മലയാളം / English / #1..72)..."
+                  aria-label="Filter Ragas"
+                />
+                <button id="btnClearRagaCatSearch" class="raga-pop-clear-btn" type="button" aria-label="Clear Search">
+                  <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-close"/></svg>
+                </button>
+              </div>
+              <div class="raga-cat-controls">
+                <div class="raga-cat-scope" role="group" aria-label="Raga Scope">
+                  <button type="button" class="raga-scope-btn active" data-raga-scope="all" data-i18n="raga_cat_scope_all">എല്ലാം (234)</button>
+                  <button type="button" class="raga-scope-btn" data-raga-scope="popular" data-i18n="raga_cat_scope_popular">ജനപ്രിയം</button>
+                  <button type="button" class="raga-scope-btn" data-raga-scope="melakarta" data-i18n="raga_cat_scope_melakarta">മേളകർത്താ (72)</button>
+                </div>
+                <select id="ragaCatSort" class="compact-select raga-cat-sort" data-i18n-aria="raga_cat_sort_aria">
+                  <option value="popular" data-i18n="raga_cat_sort_popular">ജനപ്രിയം</option>
+                  <option value="mela" data-i18n="raga_cat_sort_mela">മേളകർത്താ #</option>
+                  <option value="notes" data-i18n="raga_cat_sort_notes">സ്വരസംഖ്യ</option>
+                  <option value="name" data-i18n="raga_cat_sort_name">പേര് (അ–ഹ)</option>
+                </select>
+                <button id="btnRagaFacetToggle" class="rd-mini-btn raga-facet-toggle" type="button" aria-expanded="true">
+                  <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-filter"/></svg>
+                  <span id="ragaFacetToggleLabel" data-i18n="raga_cat_filters_hide">വർഗ്ഗീകരണം മറയ്ക്കുക</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 4-Dimension Interactive 3-State Mosaic Facets (Granthappura Listing Style) -->
+            <div id="ragaFacetGrid" class="raga-facet-grid" aria-label="Raga Classifications">
+              <!-- Populated dynamically by JS -->
+            </div>
+
+            <!-- Zero-Jitter Summary & Active Filter Chips Bar -->
+            <div id="ragaCatSummaryBar" class="raga-cat-summary">
+              <span id="ragaCatCount" class="raga-cat-count">234 / 234</span>
+              <div id="ragaCatChips" class="raga-cat-chips"></div>
+              <button id="btnRagaCatClearAll" class="raga-cat-clear-btn" type="button" data-i18n="raga_cat_clear_all" hidden>എല്ലാം മായ്ക്കുക</button>
+            </div>
+
+            <!-- Scrollable Classified Raga Listing -->
+            <div id="ragaCatList" class="raga-cat-list" role="listbox" aria-label="Classified Ragas">
+              <!-- Populated dynamically by JS -->
             </div>
           </div>
 

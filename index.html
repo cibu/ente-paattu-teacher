@@ -52,6 +52,10 @@
       --off-terra-fill-text: #FFFFFF;
       --off-terra-soft: rgba(180, 48, 37, 0.11);
 
+      --accent-plum: #6E2D7D;
+      --accent-plum-soft: rgba(110, 45, 125, 0.11);
+      --accent-plum-border: rgba(110, 45, 125, 0.34);
+
       --border-hairline: rgba(56, 40, 26, 0.11);
       --border-strong: rgba(56, 40, 26, 0.22);
 
@@ -103,6 +107,10 @@
       --off-terra-fill: #C73E32;
       --off-terra-fill-text: #FFFFFF;
       --off-terra-soft: rgba(242, 124, 110, 0.16);
+
+      --accent-plum: #E1B8F4;
+      --accent-plum-soft: rgba(225, 184, 244, 0.14);
+      --accent-plum-border: rgba(225, 184, 244, 0.42);
 
       --border-hairline: rgba(242, 224, 202, 0.09);
       --border-strong: rgba(242, 224, 202, 0.19);
@@ -610,6 +618,74 @@
       text-align: center;
       font-size: 0.82rem;
       color: var(--text-muted);
+    }
+
+    .raga-pop-footer {
+      padding: 7px 10px;
+      border-top: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .raga-pop-explorer-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--accent-teal-border);
+      background: var(--accent-teal-soft);
+      color: var(--accent-teal);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .raga-pop-explorer-btn:hover {
+      background: var(--accent-teal-fill);
+      color: var(--accent-teal-fill-text);
+      border-color: var(--accent-teal-fill);
+    }
+
+    .raga-opt-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .raga-mini-tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      line-height: 1.35;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-recessed);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .raga-mini-tag.tag-sym {
+      background: var(--bg-surface);
+      border-color: var(--accent-plum-border);
+      color: var(--accent-plum);
+    }
+
+    .raga-mini-tag.tag-diff {
+      background: var(--bg-surface);
+      border-color: var(--accent-teal-border);
+      color: var(--accent-teal);
+    }
+
+    .raga-mini-tag.tag-vakra {
+      background: var(--bg-surface);
+      border-color: var(--accent-brass-border);
+      color: var(--accent-brass);
     }
 
     /* Header Action Controls */
@@ -1371,7 +1447,7 @@
       right: 4px;
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: flex-start;
       gap: 8px;
       pointer-events: none;
       font-size: 0.8rem;
@@ -1379,20 +1455,149 @@
       line-height: 1.3;
     }
 
-    .clock-caption-raga,
+    .clock-caption-left {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      max-width: 46%;
+      min-width: 0;
+    }
+
+    .clock-caption-raga {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--text-primary);
+    }
+
+    .clock-caption-axis {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-plum-soft);
+      border: 1px solid var(--accent-plum-border);
+      color: var(--accent-plum);
+      font-size: 0.66rem;
+      font-weight: 700;
+      line-height: 1.35;
+      white-space: nowrap;
+      cursor: help;
+    }
+
+    .clock-caption-axis[hidden] {
+      display: none;
+    }
+
     .clock-caption-sruthi {
       max-width: 42%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-    }
-
-    .clock-caption-raga {
-      color: var(--text-primary);
-    }
-
-    .clock-caption-sruthi {
       color: var(--text-secondary);
+    }
+
+    /* Ragam Identifying Mode Rotation Bar (sits cleanly beneath the dial in Detective mode) */
+    .clock-rotate-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 5px 6px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+    }
+
+    body[data-pane="detective"] .clock-rotate-bar {
+      display: flex;
+    }
+
+    .clock-rot-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 32px;
+      padding: 0 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .clock-rot-btn:hover {
+      background: var(--accent-teal-soft);
+      border-color: var(--accent-teal-border);
+      color: var(--accent-teal);
+    }
+
+    .clock-rot-btn:active {
+      transform: scale(0.97);
+    }
+
+    .clock-rot-sub {
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--accent-teal);
+    }
+
+    .clock-rot-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .clock-rot-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .clock-rot-badge.is-active {
+      color: var(--accent-teal);
+      font-weight: 700;
+    }
+
+    .clock-rot-auto-btn {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--accent-brass-border);
+      background: var(--accent-brass-soft);
+      color: var(--accent-brass);
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .clock-rot-auto-btn:hover {
+      background: var(--accent-brass-fill);
+      color: var(--accent-brass-fill-text);
+      border-color: var(--accent-brass-fill);
+    }
+
+    .clock-rot-auto-btn[hidden] {
+      display: none;
     }
 
     /* Right Well: Segmented Practice | Song Detective */
@@ -1452,6 +1657,10 @@
       box-shadow: var(--shadow-card);
     }
 
+    .pane-mode-btn[data-pane="ragas"].active {
+      color: var(--accent-plum);
+    }
+
     .pane-mode-btn[data-pane="detective"].active {
       color: var(--accent-teal);
     }
@@ -1480,6 +1689,438 @@
     .pane-body.active,
     .raga-detector-drawer.open {
       display: flex;
+    }
+
+    /* =========================================================================
+       RIGHT PANE MODE 1B: GRANTHAPPURA-STYLE RAGA CLASSIFIER & EXPLORER
+       ========================================================================= */
+    .raga-explorer-pane {
+      gap: 8px;
+    }
+
+    .raga-cat-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .raga-cat-search-box {
+      flex: 1 1 175px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 9px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+    }
+
+    .raga-cat-search-box .ic {
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .raga-cat-search-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      outline: none;
+    }
+
+    .raga-cat-search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .raga-cat-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .raga-cat-scope {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      gap: 2px;
+    }
+
+    .raga-scope-btn {
+      height: 28px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .raga-scope-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .raga-scope-btn.active {
+      background: var(--bg-card);
+      color: var(--accent-brass);
+      font-weight: 700;
+      box-shadow: var(--shadow-card);
+    }
+
+    .compact-select.raga-cat-sort {
+      height: 32px;
+      padding: 0 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      font-size: 0.75rem;
+      color: var(--text-primary);
+    }
+
+    .raga-facet-toggle {
+      height: 32px;
+    }
+
+    .raga-facet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .raga-facet-grid.is-collapsed {
+      display: none;
+    }
+
+    .raga-facet-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 8px 9px 9px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .raga-facet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: help;
+    }
+
+    .raga-facet-title {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .raga-facet-hint {
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Granthappura-style proportional mosaic ribbon */
+    .raga-mosaic-ribbon {
+      display: flex;
+      width: 100%;
+      height: 8px;
+      border-radius: 5px;
+      overflow: hidden;
+      gap: 2px;
+      background: var(--bg-recessed);
+    }
+
+    .raga-mosaic-seg {
+      border: none;
+      padding: 0;
+      height: 100%;
+      min-width: 6px;
+      cursor: pointer;
+      opacity: 0.85;
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .raga-mosaic-seg:hover,
+    .raga-mosaic-seg.is-hovered {
+      opacity: 1;
+      transform: scaleY(1.18);
+    }
+
+    .raga-mosaic-seg.is-selected {
+      opacity: 1;
+      box-shadow: inset 0 0 0 1.5px var(--text-primary);
+    }
+
+    .raga-mosaic-seg.is-excluded {
+      opacity: 0.28;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent,
+        transparent 3px,
+        rgba(0, 0, 0, 0.35) 3px,
+        rgba(0, 0, 0, 0.35) 5px
+      );
+    }
+
+    .raga-mosaic-seg.is-dimmed {
+      opacity: 0.32;
+    }
+
+    /* 3-State Multi-Select Facet Tiles */
+    .raga-facet-tiles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .raga-facet-tile {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      line-height: 1.25;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .raga-facet-tile:hover,
+    .raga-facet-tile.is-hovered {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+
+    .raga-facet-tile.is-selected {
+      background: var(--accent-brass-soft);
+      border-color: var(--accent-brass);
+      color: var(--accent-brass);
+      font-weight: 700;
+    }
+
+    .raga-facet-tile.is-excluded {
+      background: var(--bg-card);
+      border-color: var(--off-terra);
+      color: var(--off-terra);
+      box-shadow: inset 0 0 0 1px var(--off-terra-soft);
+    }
+
+    .raga-facet-tile.is-excluded .raga-tile-lbl {
+      text-decoration: line-through;
+    }
+
+    .raga-facet-tile.is-zero {
+      opacity: 0.56;
+    }
+
+    .raga-tile-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .raga-tile-state {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      min-width: 9px;
+      text-align: center;
+    }
+
+    .raga-tile-val {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .raga-facet-tile.is-selected .raga-tile-val {
+      color: var(--accent-brass);
+    }
+
+    .raga-facet-tile.is-excluded .raga-tile-val {
+      color: var(--off-terra);
+    }
+
+    .raga-cat-summary {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 28px;
+      padding: 3px 2px;
+    }
+
+    .raga-cat-count {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .raga-cat-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .raga-cat-3state-note {
+      font-size: 0.71rem;
+      color: var(--text-muted);
+    }
+
+    .raga-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--accent-brass-border);
+      background: var(--bg-card);
+      color: var(--accent-brass);
+      font-size: 0.71rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .raga-filter-chip.is-excluded {
+      border-color: var(--off-terra);
+      background: var(--bg-card);
+      color: var(--off-terra);
+    }
+
+    .raga-cat-clear-btn {
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .raga-cat-clear-btn:hover {
+      border-color: var(--off-terra);
+      color: var(--off-terra);
+    }
+
+    .raga-cat-clear-btn[hidden] {
+      display: none;
+    }
+
+    .raga-cat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: clamp(210px, 34dvh, 330px);
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: thin;
+    }
+
+    .raga-cat-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .raga-cat-row:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .raga-cat-row.active {
+      background: var(--accent-brass-soft);
+      border-color: var(--accent-brass);
+    }
+
+    .raga-cat-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .raga-cat-row-title {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .raga-cat-row-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .raga-cat-row.active .raga-cat-row-name {
+      color: var(--accent-brass);
+    }
+
+    .raga-cat-row-mela {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .raga-cat-row-badges {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .raga-cat-row-swaras {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* =========================================================================
@@ -2608,6 +3249,32 @@
       .android-dl-sub {
         display: none;
       }
+      .pane-mode-btn {
+        padding: 0 8px;
+        font-size: 0.74rem;
+        gap: 4px;
+      }
+      .raga-facet-grid {
+        grid-template-columns: 1fr;
+      }
+      .clock-rot-btn {
+        height: 36px;
+        padding: 0 8px;
+      }
+      .clock-rot-lbl {
+        display: none;
+      }
+    }
+
+    @media (pointer: coarse) {
+      .raga-facet-tile {
+        min-height: 34px;
+        padding: 6px 10px;
+      }
+      .clock-rot-btn {
+        min-height: 40px;
+        min-width: 44px;
+      }
     }
 
     /* Web-Only Footer & Android APK Download Link */
@@ -2815,6 +3482,28 @@
         <rect x="6" y="2.5" width="12" height="19" rx="2.5"/>
         <path d="M10 18h4"/>
       </symbol>
+      <symbol id="ic-rotate-ccw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+        <path d="M3 3v5h5"/>
+      </symbol>
+      <symbol id="ic-rotate-cw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/>
+        <path d="M21 3v5h-5"/>
+      </symbol>
+      <symbol id="ic-catalog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="4" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+      </symbol>
+      <symbol id="ic-symmetry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v18" stroke-dasharray="2.5 2.5"/>
+        <path d="M8 7L4 12l4 5"/>
+        <path d="M16 7l4 5-4 5"/>
+      </symbol>
+      <symbol id="ic-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 6h16M7 12h10M10 18h4"/>
+      </symbol>
     </defs>
   </svg>
 
@@ -2893,6 +3582,13 @@
             </div>
 
             <div id="ragaComboList" class="raga-pop-list" role="listbox"></div>
+
+            <div class="raga-pop-footer">
+              <button id="btnRagaOpenExplorer" class="raga-pop-explorer-btn" type="button">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
+                <span data-i18n="raga_open_explorer">വർഗ്ഗീകരിച്ച് തിരയുക →</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -3132,19 +3828,46 @@
             <canvas id="swaraClockCanvas"></canvas>
             <!-- Raga (left) and sruthi (right) the dial is showing, in its empty top corners -->
             <div class="clock-caption">
-              <span id="clockCaptionRaga" class="clock-caption-raga"></span>
+              <div class="clock-caption-left">
+                <span id="clockCaptionRaga" class="clock-caption-raga"></span>
+                <span id="clockCaptionAxis" class="clock-caption-axis" hidden></span>
+              </div>
               <span id="clockCaptionSruthi" class="clock-caption-sruthi"></span>
             </div>
           </div>
+
+          <!-- Ragam Identifying Mode Rotation UI: Rotate detected note distribution left (Sa ↑) or right (Sa ↓) -->
+          <div id="clockRotateBar" class="clock-rotate-bar" role="group" aria-label="Rotate Swara Clock Distribution">
+            <button id="btnClockRotateLeft" class="clock-rot-btn" type="button" data-bubble-key="tip_clock_rotate_left">
+              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-rotate-ccw"/></svg>
+              <span class="clock-rot-lbl" data-i18n="clock_rotate_left">ഇടത്തോട്ട്</span>
+              <span class="clock-rot-sub" data-i18n="clock_rotate_sa_up">സ ↑</span>
+            </button>
+            <div class="clock-rot-center">
+              <span id="clockRotateBadge" class="clock-rot-badge" data-i18n="clock_rotate_idle_hint">ശ്രുതി തിരിച്ച് സ ക്രമീകരിക്കാം</span>
+              <button id="btnClockRotateAuto" class="clock-rot-auto-btn" type="button" data-bubble-key="tip_clock_rotate_auto" hidden>
+                <span data-i18n="clock_rotate_auto">സ്വയം</span>
+              </button>
+            </div>
+            <button id="btnClockRotateRight" class="clock-rot-btn" type="button" data-bubble-key="tip_clock_rotate_right">
+              <span class="clock-rot-sub" data-i18n="clock_rotate_sa_down">സ ↓</span>
+              <span class="clock-rot-lbl" data-i18n="clock_rotate_right">വലത്തോട്ട്</span>
+              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-rotate-cw"/></svg>
+            </button>
+          </div>
         </section>
 
-        <!-- RIGHT WELL: Dual-Mode Segmented Panel (Practice | Song Detective) -->
-        <section class="right-pane-well" aria-label="Practice and Song Detective">
+        <!-- RIGHT WELL: Segmented Panel (Practice | Ragas Classifier | Song Detective) -->
+        <section class="right-pane-well" aria-label="Practice, Raga Classifier, and Song Detective">
           <div class="pane-header">
             <div class="pane-mode-switch" role="tablist">
               <button id="btnPanePractice" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" data-pane="practice">
                 <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-practice"/></svg>
                 <span data-i18n="mode_practice">വരിശകൾ</span>
+              </button>
+              <button id="btnPaneRagas" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="ragas">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
+                <span data-i18n="mode_ragas">രാഗങ്ങൾ</span>
               </button>
               <button id="btnPaneDetective" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="detective">
                 <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-detective"/></svg>
@@ -3210,6 +3933,61 @@
 
             <div id="swaraRibbon" class="swara-ribbon" role="list" aria-label="Swara Note Cards">
               <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- PANE 1B: Granthappura-Style Raga Classifier & Explorer -->
+          <div id="paneRagas" class="pane-body raga-explorer-pane" role="tabpanel">
+            <div class="raga-cat-toolbar">
+              <div class="raga-cat-search-box">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-search"/></svg>
+                <input
+                  id="ragaCatSearch"
+                  class="raga-cat-search-input"
+                  type="search"
+                  autocomplete="off"
+                  data-i18n-placeholder="raga_cat_search_placeholder"
+                  placeholder="രാഗം തിരയുക (മലയാളം / English / #1..72)..."
+                  aria-label="Filter Ragas"
+                />
+                <button id="btnClearRagaCatSearch" class="raga-pop-clear-btn" type="button" aria-label="Clear Search">
+                  <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-close"/></svg>
+                </button>
+              </div>
+              <div class="raga-cat-controls">
+                <div class="raga-cat-scope" role="group" aria-label="Raga Scope">
+                  <button type="button" class="raga-scope-btn active" data-raga-scope="all" data-i18n="raga_cat_scope_all">എല്ലാം (234)</button>
+                  <button type="button" class="raga-scope-btn" data-raga-scope="popular" data-i18n="raga_cat_scope_popular">ജനപ്രിയം</button>
+                  <button type="button" class="raga-scope-btn" data-raga-scope="melakarta" data-i18n="raga_cat_scope_melakarta">മേളകർത്താ (72)</button>
+                </div>
+                <select id="ragaCatSort" class="compact-select raga-cat-sort" data-i18n-aria="raga_cat_sort_aria">
+                  <option value="popular" data-i18n="raga_cat_sort_popular">ജനപ്രിയം</option>
+                  <option value="mela" data-i18n="raga_cat_sort_mela">മേളകർത്താ #</option>
+                  <option value="notes" data-i18n="raga_cat_sort_notes">സ്വരസംഖ്യ</option>
+                  <option value="name" data-i18n="raga_cat_sort_name">പേര് (അ–ഹ)</option>
+                </select>
+                <button id="btnRagaFacetToggle" class="rd-mini-btn raga-facet-toggle" type="button" aria-expanded="true">
+                  <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-filter"/></svg>
+                  <span id="ragaFacetToggleLabel" data-i18n="raga_cat_filters_hide">വർഗ്ഗീകരണം മറയ്ക്കുക</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 4-Dimension Interactive 3-State Mosaic Facets (Granthappura Listing Style) -->
+            <div id="ragaFacetGrid" class="raga-facet-grid" aria-label="Raga Classifications">
+              <!-- Populated dynamically by JS -->
+            </div>
+
+            <!-- Zero-Jitter Summary & Active Filter Chips Bar -->
+            <div id="ragaCatSummaryBar" class="raga-cat-summary">
+              <span id="ragaCatCount" class="raga-cat-count">234 / 234</span>
+              <div id="ragaCatChips" class="raga-cat-chips"></div>
+              <button id="btnRagaCatClearAll" class="raga-cat-clear-btn" type="button" data-i18n="raga_cat_clear_all" hidden>എല്ലാം മായ്ക്കുക</button>
+            </div>
+
+            <!-- Scrollable Classified Raga Listing -->
+            <div id="ragaCatList" class="raga-cat-list" role="listbox" aria-label="Classified Ragas">
+              <!-- Populated dynamically by JS -->
             </div>
           </div>
 
@@ -3443,7 +4221,7 @@
       // =========================================================================
       // 0. BILINGUAL I18N CATALOG & HELPERS (Malayalam default / English)
       // =========================================================================
-      const I18N = {"ml": {"doc_title": "എൻ്റെ പാട്ടുടീച്ചർ · കർണ്ണാടക സംഗീത പരിശീലന സഹായി", "doc_desc": "എൻ്റെ പാട്ടുടീച്ചർ: കർണ്ണാടക സംഗീത രാഗങ്ങളിലെ സ്വരങ്ങളും (സ, രി, ഗ, മ, പ, ധ, നി) ശ്രുതിയും താളവും പരിശീലിക്കാനും പാട്ടുകളിലെ രാഗം തിരിച്ചറിയാനുമുള്ള സംഗീത സഹായി.", "brand_name": "എൻ്റെ പാട്ടുടീച്ചർ", "helper_default": "സഹായി", "raga_picker_aria": "രാഗം തിരഞ്ഞെടുക്കുക", "raga_search_placeholder": "രാഗം തിരയുക (മലയാളം / English / #1..72)...", "raga_tab_popular": "ജനപ്രിയം", "raga_tab_melakarta": "മേളകർത്താ (72)", "raga_tab_all": "എല്ലാം (234)", "raga_lineage_mela": "മേളകർത്താ #{num}", "raga_lineage_parent": "മാതൃ മേളകർത്താ #{num}: {name}", "raga_lineage_switch_hint": "മാറുക", "raga_janyas_heading": "ജന്യ രാഗങ്ങൾ ({count})", "raga_janyas_none": "ഈ മേളകർത്താ രാഗത്തിന് ജനപ്രിയ ജന്യ രാഗങ്ങൾ പട്ടികയിൽ ഇല്ല", "raga_no_matches": "യോജിക്കുന്ന രാഗങ്ങൾ കണ്ടെത്തിയില്ല", "raga_mela_badge": "മേള #{num}", "raga_janya_of": "ജന്യം · #{num} {name}", "raga_janya_plain": "ജന്യ രാഗം", "raga_arohanam": "ആരോഹണം", "raga_avarohanam": "അവരോഹണം", "raga_other_melakartas": "മറ്റ് മേളകർത്താ രാഗങ്ങൾ", "mic_listen": "മൈക്ക്", "mic_listening": "നിർത്തുക", "tab_audio": "ടാബ് ഓഡിയോ", "tab_stop": "ടാബ് നിർത്തുക", "app_audio": "ആപ്പ് ഓഡിയോ", "app_stop": "ആപ്പ് നിർത്തുക", "tab_audio_short": "ടാബ്", "app_audio_short": "ആപ്പ്", "tab_stop_short": "നിർത്തുക", "rd_source_app": "ആപ്പ് ഓഡിയോ സജീവം (മറ്റ് ആപ്പുകൾ)", "rd_status_app": "ആപ്പ് · {sec}s · {n} {unit}", "rd_status_starting": "ആരംഭിക്കുന്നു…", "rd_err_android_min": "ആപ്പ് ഓഡിയോ പിടിക്കാൻ Android 10 അല്ലെങ്കിൽ അതിനുമുകളിലുള്ള പതിപ്പ് വേണം", "rd_err_android_denied": "ആപ്പ് ഓഡിയോ അനുമതി നൽകിയില്ല", "tip_app_eyebrow": "ആപ്പ് ഓഡിയോ", "tip_app_title": "ഫോണിൽ പ്ലേ ചെയ്യുന്ന മറ്റ് ആപ്പുകളിൽ നിന്ന് നേരിട്ട് കേൾക്കുക", "tip_app_html": "YouTube, Chrome, അല്ലെങ്കിൽ സംഗീത ആപ്പുകളിൽ പ്ലേ ചെയ്യുന്ന പാട്ടിന്റെ ശബ്ദം ഫോണിനുള്ളിൽ നിന്ന് നേരിട്ട് കേട്ട് <strong>രാഗവും ശ്രുതിയും താളവും</strong> കണ്ടെത്തുന്നു (അനുമതി പോപ്പ്-അപ്പ് അംഗീകരിക്കുക).", "tambura_off": "തമ്പുരു", "tambura_on": "തമ്പുരു: On", "tambura_mode_aria": "തമ്പുരു രീതി തിരഞ്ഞെടുക്കുക", "lang_toggle_aria": "ഭാഷ മാറ്റുക (മലയാളം / English)", "theme_toggle_aria": "വെളിച്ചം / ഇരുട്ട് തീം മാറ്റുക", "tools_btn_aria": "കൂടുതൽ ഉപകരണങ്ങൾ", "tools_heading": "ഉപകരണങ്ങൾ", "tools_drone_mode": "തമ്പുരു രീതി", "drone_sa_only": "സ മാത്രം", "drone_pa_sa": "പ · സ", "drone_ma_sa": "മ · സ", "tools_calibrate": "സ്വയം ക്രമീകരണം (സ·പ)", "tools_calibrate_running": "സ·പ പരിശോധിക്കുന്നു…", "tools_calibrate_done": "സ·പ ക്രമീകരിച്ചു", "tools_export_json": "വിശകലന JSON ഡൗൺലോഡ്", "tools_android_app": "ആൻഡ്രോയിഡ് ആപ്പ് (APK)", "android_download_btn": "ആൻഡ്രോയിഡ് ആപ്പ് (APK) ഡൗൺലോഡ്", "android_download_note": "ഓഫ്‌ലൈൻ · മറ്റു ആപ്പുകളിലെ പാട്ടും തിരിച്ചറിയാം", "https_notice_label": "മൈക്രോഫോൺ സൂചന:", "https_notice_body": "മൈക്രോഫോൺ പ്രവർത്തിക്കാൻ ബ്രൗസറിന് HTTPS ആവശ്യമായി വരാം.", "android_mic_notice_body": "മൈക്രോഫോൺ പ്രവർത്തിക്കാൻ Android Settings-ൽ Ente Paattu Teacher-ന് Microphone അനുമതി നൽകുക.", "https_switch_btn": "HTTPS-ലേക്ക് മാറുക", "sruthi_down_aria": "അര കട്ട താഴ്ത്തുക", "sruthi_up_aria": "അര കട്ട ഉയർത്തുക", "sruthi_grid_aria": "12 ശ്രുതികൾ", "kattai_unit": "കട്ട", "kattai_short": "കട്ട", "sruthi_locked_badge": "ശ്രുതി: {scale}", "sruthi_auto_btn": "Auto", "sruthi_auto_title": "സ്വയം ശ്രുതി കണ്ടെത്തലിലേക്ക് (Auto) മടങ്ങുക", "workspace_aria": "സ്വര ചക്രവും പരിശീലനവും രാഗം കണ്ടെത്തലും", "mode_practice": "വരിശകൾ", "mode_detective": "രാഗം & താളം", "accuracy_fmt": "ശ്രുതി കൃത്യത: {pct}% ശുദ്ധം", "accuracy_empty": "ശ്രുതി കൃത്യത: –", "clock_aro": "ആരോഹണം", "clock_ava": "അവരോഹണം", "clock_kattai_fmt": "{k} കട്ട", "varisai_label": "വരിശ:", "play_sequence": "കേൾക്കുക", "stop_sequence": "നിർത്തുക", "instrument_label": "നാദം:", "speed_label": "വേഗത:", "speed_down_aria": "വേഗത കുറയ്ക്കുക", "speed_up_aria": "വേഗത കൂട്ടുക", "varisai_grp_aro_ava": "ആരോഹണം & അവരോഹണം", "varisai_aro_ava_name": "ആരോഹണം & അവരോഹണം", "varisai_grp_sarali": "സരള വരിശ", "varisai_sarali_n": "സരള വരിശ {n}", "varisai_grp_janta": "ജണ്ഡ വരിശ", "varisai_janta_n": "ജണ്ഡ വരിശ {n}", "varisai_grp_vakra": "വക്ര വരിശ", "varisai_vakra_n": "വക്ര വരിശ {n}", "inst_harmonium": "ഹാർമോണിയം", "inst_piano": "പിയാനോ", "inst_violin": "വയലിൻ", "inst_guitar": "ഗിറ്റാർ", "inst_flute": "പുല്ലാങ്കുഴൽ", "inst_veena": "വീണ", "inst_vocal_male": "പുരുഷ ശബ്ദം", "inst_vocal_female": "സ്ത്രീ ശബ്ദം", "rd_title": "രാഗവും ശ്രുതിയും താളവും", "rd_state_sure": "ഉറപ്പ്", "rd_state_possibilities": "സാധ്യതകൾ", "rd_state_cannot_tell": "പറയാനാവില്ല", "rd_status_ready": "തയ്യാറാണ്", "rd_status_tab": "ടാബ് · {sec}s · {n} {unit}", "rd_status_mic": "മൈക്ക് · {sec}s · {n} {unit}", "rd_status_file": "ഫയൽ · {sec}s · {n} {unit}", "rd_status_stopped": "നിർത്തി · {sec}s · {n} {unit}", "swara_unit_one": "സ്വരം", "swara_unit_other": "സ്വരങ്ങൾ", "rd_source_idle": "മുകളിലെ മൈക്ക് അല്ലെങ്കിൽ ടാബ് ഓഡിയോ അമർത്തുക", "rd_source_idle_app": "മുകളിലെ മൈക്ക് അല്ലെങ്കിൽ ആപ്പ് ഓഡിയോ അമർത്തുക", "rd_source_tab": "ടാബ് ഓഡിയോ സജീവം (YouTube)", "rd_source_mic": "മൈക്ക് സജീവം (സ്വരങ്ങളും രാഗവും താളവും)", "rd_source_mic_drone": "മൈക്ക് സജീവം (തമ്പുരു ഓൺ · പാടിത്തുടങ്ങൂ)", "rd_source_file": "ഓഡിയോ ഫയൽ വിശകലനം", "rd_pool_film50": "പ്രധാന 60", "rd_pool_all": "എല്ലാം (223)", "rd_reset_btn": "മായ്ക്കുക", "rd_tonic_label": "ശ്രുതി:", "rd_preview_sa": "സ", "rd_thala_label": "താളം:", "rd_thala_measuring": "അളക്കുന്നു…", "thala_adi": "ആദി താളം (4+2+2)", "thala_rupaka": "രൂപക താളം (3 / 6)", "thala_misra_chapu": "മിശ്ര ചാപ്പ് (3+2+2)", "thala_khanda_chapu": "ഖണ്ഡ ചാപ്പ് (2+3)", "thala_free": "സ്വതന്ത്ര ലയം", "rd_chroma_title": "സ്വര വിതരണം: {scale} ({kattai}){raga}", "rd_family_label": "സ്വരക്കൂട്ടം:", "rd_hint_grahabhedam": "ഗ്രഹഭേദ സാധ്യത · വരിയിൽ അമർത്തി സ കേട്ടും സ്വരചക്രം നോക്കിയും ഉറപ്പാക്കൂ", "rd_hint_possibilities": "സാധ്യതകൾ · വരിയിൽ അമർത്തി സ കേട്ടും സ്വരചക്രം നോക്കിയും ഒത്തുനോക്കാം", "rd_col_deduced": "കണ്ടെത്തിയ സാധ്യതകൾ", "rd_col_recent": "മുമ്പ് തിരഞ്ഞെടുത്തവ", "rd_clear_recent": "മായ്ക്കുക", "rd_row_title": "ഈ രാഗവും ശ്രുതിയും തിരഞ്ഞെടുത്ത് സ കേൾക്കുക", "rd_recent_del_aria": "ഈ വരി നീക്കം ചെയ്യുക", "rd_recent_empty_title": "തിരഞ്ഞെടുത്ത രാഗങ്ങൾ ഇതുവരെയില്ല", "rd_recent_empty_desc": "ഇടതുവശത്തെ ഏതെങ്കിലും സാധ്യതയിലോ മുകളിലെ രാഗം/ശ്രുതി പട്ടികയിലോ അമർത്തുമ്പോൾ ആ രാഗവും ശ്രുതിയും ഇവിടെ സൂക്ഷിക്കും.", "rd_try_all_btn": "എല്ലാം (223) പരീക്ഷിക്കൂ", "rd_abstain_few_title": "പറയാനാവില്ല · സ്വരങ്ങൾ കുറവാണ്", "rd_abstain_few_desc": "ഇതുവരെ 3-ൽ താഴെ സ്വരങ്ങൾ മാത്രമേ കേട്ടുള്ളൂ. പാട്ടിന്റെ പല്ലവി കേൾപ്പിക്കുക.", "rd_abstain_nonvocal_title": "പറയാനാവില്ല · വ്യക്തമായ ഗാനം കിട്ടിയില്ല", "rd_abstain_nonvocal_desc": "പശ്ചാത്തല സംഗീതം അല്ലെങ്കിൽ താളവാദ്യം മാത്രമായി തോന്നുന്നു. വോക്കൽ തുടങ്ങുന്ന പല്ലവി ഭാഗം കേൾപ്പിക്കുക.", "rd_abstain_pool_title": "പറയാനാവില്ല · പ്രധാന 60 രാഗങ്ങളിൽ യോജിക്കുന്നില്ല", "rd_abstain_pool_desc": "കേട്ട സ്വരങ്ങൾ പ്രധാന 60 രാഗങ്ങളിൽ ഒതുങ്ങുന്നില്ല. അപൂർവ്വ രാഗമാണെങ്കിൽ \"എല്ലാം (223)\" പരീക്ഷിക്കാം.", "rd_abstain_poor_title": "പറയാനാവില്ല · സ്വരങ്ങൾ വ്യക്തമായി യോജിക്കുന്നില്ല", "rd_abstain_poor_desc": "കേട്ട സ്വരങ്ങൾ ഒരൊറ്റ രാഗവുമായി വ്യക്തമായി യോജിക്കുന്നില്ല (രാഗമാലികയോ കനത്ത പശ്ചാത്തല സംഗീതമോ ആകാം).", "rd_abstain_listening_title": "പറയാനാവില്ല · പാട്ട് ശ്രദ്ധിക്കുന്നു…", "rd_abstain_listening_desc": "വോക്കൽ ട്രാക്കിലെ സ്വരങ്ങൾ ശേഖരിക്കുന്നു. പല്ലവി മുതൽ 30 മുതൽ 60 സെക്കൻഡ് വരെ കേൾപ്പിക്കുമ്പോൾ സാധ്യതകൾ തെളിയും.", "rd_abstain_ready_title": "പറയാനാവില്ല · കേൾക്കാൻ തയ്യാറാണ്", "rd_abstain_ready_desc": "പാട്ടിന്റെ പല്ലവി മുതൽ 30 മുതൽ 60 സെക്കൻഡ് വരെ കേൾപ്പിക്കുക (മൈക്ക് അല്ലെങ്കിൽ ടാബ് ഓഡിയോ). സ്വരങ്ങൾ വ്യക്തമാകുമ്പോൾ 3 സാധ്യതകൾ വരെ ഇവിടെ തെളിയും.", "rd_abstain_ready_desc_app": "പാട്ടിന്റെ പല്ലവി മുതൽ 30 മുതൽ 60 സെക്കൻഡ് വരെ കേൾപ്പിക്കുക (മൈക്ക് അല്ലെങ്കിൽ ആപ്പ് ഓഡിയോ). സ്വരങ്ങൾ വ്യക്തമാകുമ്പോൾ 3 സാധ്യതകൾ വരെ ഇവിടെ തെളിയും.", "rd_sub_mela": "മേള #{num}", "rd_sub_janya": "ജന്യം · {parent} #{num}", "rd_sub_janya_plain": "ജന്യ രാഗം", "rd_sub_swaras": "{matched}/{total} സ്വരങ്ങൾ", "rd_sub_grahabhedam": "ഗ്രഹഭേദം", "rd_sub_anya": "അന്യ: {swaras}", "rd_err_no_tab_audio": "ഈ ബ്രൗസറിൽ ടാബ് ഓഡിയോ പിന്തുണയില്ല", "rd_err_no_audio_track": "ഓഡിയോ ഇല്ല · \"Share tab audio\" ടിക്ക് ചെയ്യുക", "pilot_summary_title": "അളവും പൈലറ്റ് രേഖയും", "pilot_summary_meta": "tap: {tap} ({pct}) · {count} സൂക്ഷിച്ചു", "pilot_track_empty": "വോക്കൽ ട്രാക്ക് –", "pilot_track_stats": "വോക്കൽ {vocal}% · താളവാദ്യം {drum}% നീക്കി · ഗ്ലൈഡ് {glide}%{talk}", "pilot_track_talk": " · സംസാരം {sec}s നീക്കി", "pilot_health": "tap: {tap} · പ്രോസസ്സ്: {pct}{resets}", "pilot_resets": " · പുനഃസജ്ജീകരണം: {n}", "pilot_select_placeholder": "പൈലറ്റ് പാട്ട് തിരഞ്ഞെടുക്കൂ (30 പാട്ടുകൾ + 6 കൺട്രോൾ)…", "pilot_group_songs": "പൈലറ്റ് (30 മലയാളം സിനിമാ ഗാനങ്ങൾ)", "pilot_group_controls": "കൺട്രോൾ പരീക്ഷണങ്ങൾ (6 · പറയാനാവില്ല പ്രതീക്ഷിക്കുന്നു)", "pilot_title_placeholder": "പാട്ടിന്റെ പേര്", "pilot_expected_placeholder": "പ്രതീക്ഷിക്കുന്ന രാഗം", "pilot_ear_placeholder": "ചെവികൊണ്ട് നോക്കിയ ശ്രുതി", "pilot_judgment_placeholder": "ഫലം…", "pilot_j_top1": "ശരി (#1)", "pilot_j_top3": "പട്ടികയിൽ (#2 മുതൽ #3)", "pilot_j_abstained": "ശരിയായി ഒഴിവാക്കി (Control)", "pilot_j_wrong": "തെറ്റ്", "pilot_j_unsure": "ഉറപ്പില്ല", "pilot_copy_btn": "സ്കോർകാർഡ് പകർത്തുക", "pilot_save_btn": "സെഷനിൽ സൂക്ഷിക്കുക", "pilot_bundle_btn": "എല്ലാം ഡൗൺലോഡ് (JSON)", "pilot_clear_btn": "സെഷൻ മായ്ക്കുക", "pilot_toast_copied": "സ്കോർകാർഡ് പകർത്തി", "pilot_toast_saved": "സൂക്ഷിച്ചു ({n} പാട്ടുകൾ)", "pilot_toast_quota": "സ്റ്റോറേജ് നിറഞ്ഞു · JSON ഡൗൺലോഡ് ചെയ്യൂ", "pilot_toast_need_song": "ആദ്യം ഒരു പാട്ട് സൂക്ഷിക്കൂ", "pilot_toast_downloaded": "{n} പാട്ടുകൾ ഡൗൺലോഡ് ചെയ്തു", "pilot_toast_empty": "സെഷൻ ശൂന്യമാണ്", "pilot_confirm_clear": "സൂക്ഷിച്ച {n} പൈലറ്റ് പാട്ടുകൾ മായ്ക്കണോ?", "pilot_toast_cleared": "സെഷൻ മായ്ച്ചു", "calib_title": "സ·പ സ്വയം ക്രമീകരണ പരിശോധന", "calib_ready": "തയ്യാറാണ്", "calib_checking": "സ·പ ആവൃത്തി പരിശോധിക്കുന്നു…", "calib_verified": "സ·പ ആവൃത്തി ഉറപ്പുവരുത്തി", "calib_step_sa": "1. സ (ഷഡ്ജം)", "calib_step_pa": "2. പ (പഞ്ചമം)", "calib_step_ratio": "3. പ/സ അനുപാതം", "calib_waiting": "കാത്തിരിക്കുന്നു", "calib_listening": "കേൾക്കുന്നു…", "calib_expected": "പ്രതീക്ഷിക്കുന്നത്: {hz} Hz", "calib_measured_empty": "അളന്നത്: – Hz", "calib_measured_wait": "അളന്നത്: കാത്തിരിക്കുന്നു…", "calib_measured_listen": "അളന്നത്: കേൾക്കുന്നു…", "calib_measured_val": "അളന്നത്: {hz} Hz ({err}¢)", "calib_ratio_text": "പ / സ അനുപാതം: {ratio} (3 : 2)", "calib_offset_text": "തിരുത്തൽ: {offset}¢", "calib_offset_applied": "തിരുത്തൽ: {offset}¢ ക്രമീകരിച്ചു", "calib_badge_play_sa": "സ കേൾപ്പിക്കുന്നു", "calib_badge_ok_sa": "സ ശരി", "calib_badge_play_pa": "പ കേൾപ്പിക്കുന്നു", "calib_badge_ok_pa": "പ ശരി", "tip_scale_eyebrow": "ആധാര ശ്രുതി · {kattai}", "tip_scale_title": "ശ്രുതി: {name} ({kattai}) · സ = {hz} Hz", "tip_scale_body": "{desc}<ul><li><strong>മന്ദ്ര സ്ഥായി സ:</strong> {low} Hz</li><li><strong>മധ്യ സ്ഥായി സ:</strong> {mid} Hz</li><li><strong>താര സ്ഥായി സ:</strong> {high} Hz</li></ul>", "tip_swara_eyebrow": "സ്വരസ്ഥാനം {idx} · {inst}", "tip_swara_title": "{variant} · {fullName}", "tip_swara_body": "<strong>{scale} ({kattai})</strong> ശ്രുതിയിൽ <em>{fullName}</em> = <strong>{hz} Hz</strong> (അനുപാതം: <code>{ratio}</code>).<br/><em>മൗസ് വെക്കുമ്പോഴോ അമർത്തുമ്പോഴോ ഈ സ്വരം ({inst}) തുടർച്ചയായി കേൾക്കാം.</em>", "tip_raga_trigger_eyebrow": "തിരഞ്ഞെടുത്ത രാഗം", "tip_raga_trigger_title": "{name}", "tip_raga_trigger_mela": "<li><strong>മേളകർത്താ:</strong> #{num} {name}</li>", "tip_raga_trigger_janya": "<li><strong>മാതൃ മേളകർത്താ:</strong> #{num} {name}</li>", "tip_raga_trigger_body": "<ul>{lineage}<li><strong>ആരോഹണം:</strong> {aro}</li><li><strong>അവരോഹണം:</strong> {ava}</li></ul>", "tip_mic_eyebrow": "മൈക്രോഫോൺ", "tip_mic_title": "മൈക്കിലൂടെ കേൾക്കുക (സ്വരങ്ങളും രാഗവും താളവും)", "tip_mic_html": "തിരഞ്ഞെടുത്ത <strong>ശ്രുതിയിലെ സ്വരങ്ങളും പിച്ച് കൃത്യതയും</strong> തത്സമയം കാണാനും, അതേസമയം <strong>രാഗവും ശ്രുതിയും താളവും</strong> കണ്ടെത്താനും സാധിക്കും.", "tip_tab_eyebrow": "ടാബ് ഓഡിയോ", "tip_tab_title": "YouTube / സംഗീത ടാബിൽ നിന്ന് നേരിട്ട് കേൾക്കുക", "tip_tab_html": "മറ്റൊരു Chrome ടാബിൽ പ്ലേ ചെയ്യുന്ന പാട്ടിന്റെ സ്റ്റീരിയോ ശബ്ദം മുറിയിലെ ശബ്ദമില്ലാതെ നേരിട്ട് കേട്ട് <strong>രാഗവും ശ്രുതിയും താളവും</strong> തത്സമയം കണ്ടെത്തുന്നു (പോപ്പ്-അപ്പിൽ <strong>Share tab audio</strong> ടിക്ക് ചെയ്യുക).", "tip_drone_eyebrow": "ആധാര ശ്രുതി", "tip_drone_title": "തമ്പുരു ശ്രുതി (On / Off)", "tip_drone_html": "തിരഞ്ഞെടുത്ത ശ്രുതിയിൽ തമ്പുരു ഓൺ അല്ലെങ്കിൽ ഓഫ് ചെയ്യുന്നു. മൈക്ക് ഓണായിരിക്കുമ്പോൾ നിങ്ങൾ പാടിത്തുടങ്ങിയാൽ <strong>1 സെക്കൻഡിന് ശേഷം</strong> തമ്പുരു തനിയെ ഓഫാകും.", "tip_drone_mode_eyebrow": "തമ്പുരു രീതി", "tip_drone_mode_title": "ശ്രുതി രീതി തിരഞ്ഞെടുക്കുക (സ / പ·സ / മ·സ)", "tip_drone_mode_html": "<strong>സ മാത്രം:</strong> മദ്ധ്യസ്ഥായി ഷഡ്ജം മാത്രം.<br/><strong>പ · സ:</strong> പഞ്ചമവും ഷഡ്ജവും ചേർന്ന തമ്പുരു.<br/><strong>മ · സ:</strong> പഞ്ചമം ഇല്ലാത്ത രാഗങ്ങൾക്ക് (ഹിന്ദോളം, ശ്രീരഞ്ജിനി പോലുള്ളവ) ശുദ്ധ മധ്യമവും ഷഡ്ജവും.", "tip_lang_eyebrow": "ഭാഷ · Language", "tip_lang_title": "മലയാളം / English മാറ്റുക", "tip_lang_html": "ആപ്പിലെ എല്ലാ പേരുകളും രാഗങ്ങളും സ്വരങ്ങളും <strong>മലയാളത്തിനും ഇംഗ്ലീഷിനും</strong> ഇടയിൽ ഉടൻ മാറ്റാം.", "tip_theme_eyebrow": "തീം", "tip_theme_title": "വെളിച്ചം / ഇരുട്ട് തീം മാറ്റുക", "tip_theme_html": "ഇളം (Ivory) തീമും ഇരുണ്ട (Rosewood) തീമും തമ്മിൽ ഉടൻ മാറുന്നു.", "tip_tools_eyebrow": "കൂടുതൽ ഉപകരണങ്ങൾ", "tip_tools_title": "സ്വയം ക്രമീകരണവും വിശകലന JSON-ഉം", "tip_tools_html": "<strong>സ·പ സ്വയം ക്രമീകരണം</strong> നടത്താനും വിശകലന <strong>JSON ഡൗൺലോഡ്</strong> ചെയ്യാനും ഇവിടെ ക്ലിക്ക് ചെയ്യുക.", "tip_sruthi_down_eyebrow": "ശ്രുതി താഴ്ത്തുക", "tip_sruthi_down_title": "അര കട്ട താഴ്ത്തുക (-1 സെമിടോൺ)", "tip_sruthi_down_html": "ആധാര ശ്രുതി (സ) അര കട്ട താഴേക്ക് മാറ്റുന്നു.", "tip_sruthi_up_eyebrow": "ശ്രുതി ഉയർത്തുക", "tip_sruthi_up_title": "അര കട്ട ഉയർത്തുക (+1 സെമിടോൺ)", "tip_sruthi_up_html": "ആധാര ശ്രുതി (സ) അര കട്ട മുകളിലേക്ക് മാറ്റുന്നു.", "tip_sruthi_auto_eyebrow": "സ്വയം ശ്രുതി", "tip_sruthi_auto_title": "ശ്രുതി പൂട്ട് തുറന്ന് Auto-ലേക്ക് മടങ്ങുക", "tip_sruthi_auto_html": "നിങ്ങൾ തിരഞ്ഞെടുത്ത ശ്രുതിയിൽ പൂട്ടിയിരുന്ന രാഗം കണ്ടെത്തൽ വീണ്ടും സ്വയം (Auto) ശ്രുതി കണ്ടെത്തലിലേക്ക് മാറ്റുന്നു.", "tip_rd_state_eyebrow": "നിഗമന നില", "tip_rd_state_title": "പറയാനാവില്ല · സാധ്യതകൾ", "tip_rd_state_html": "<strong>പറയാനാവില്ല:</strong> മതിയായ ഗാനം ഇല്ലാത്തപ്പോഴോ സ്വരങ്ങൾ വ്യക്തമല്ലാത്തപ്പോഴോ തെറ്റായ രാഗം കാണിക്കില്ല.<br/><strong>സാധ്യതകൾ:</strong> ഏറ്റവും യോജിക്കുന്ന 3 രാഗങ്ങൾ വരെ കാണിക്കുന്നു. ഏതെങ്കിലും വരിയിൽ അമർത്തി <strong>സ</strong> കേട്ട് ചെവികൊണ്ട് ഉറപ്പാക്കാം.", "tip_rd_pool_eyebrow": "രാഗ പട്ടിക", "tip_rd_pool_title": "പ്രധാന 60 അല്ലെങ്കിൽ എല്ലാം (223)", "tip_rd_pool_html": "<strong>പ്രധാന 60:</strong> മലയാളം സിനിമാ ഗാനങ്ങളിൽ ~87% വരുന്ന 60 പ്രധാന രാഗങ്ങളിൽ തിരയുന്നു.<br/><strong>എല്ലാം (223):</strong> ശാസ്ത്രീയ സംഗീതത്തിനും അപൂർവ്വ രാഗങ്ങൾക്കും.", "tip_rd_reset_eyebrow": "പുനഃസജ്ജമാക്കുക", "tip_rd_reset_title": "ശേഖരിച്ച വിവരങ്ങൾ മായ്ക്കുക", "tip_rd_reset_html": "ഇതുവരെ ശേഖരിച്ച സ്വര വിവരങ്ങൾ മായ്ച്ച് പുതിയ പാട്ട് പരിശോധിക്കാൻ തയ്യാറാകുന്നു. മൈക്കോ ടാബ് ഓഡിയോയോ പ്രവർത്തിക്കുകയാണെങ്കിൽ കേൾക്കൽ തുടരും.", "tip_rd_preview_sa_eyebrow": "സ പരിശോധന", "tip_rd_preview_sa_title": "കണ്ടെത്തിയ ആധാര ശ്രുതി (സ) കേൾക്കുക", "tip_rd_preview_sa_html": "കണ്ടെത്തിയ ആധാര ശ്രുതി (സ) കേൾപ്പിക്കുന്നു. പാട്ടിന്റെ ശ്രുതിയുമായി ചേരുന്നുണ്ടോ എന്ന് ചെവികൊണ്ട് ഉറപ്പാക്കാം.", "tip_rd_thala_eyebrow": "താളവും വേഗതയും", "tip_rd_thala_title": "കണ്ടെത്തിയ താളവും കാലവും (BPM)", "tip_rd_thala_html": "പാട്ടിലെ താളവാദ്യങ്ങളുടെ ആവൃത്തി വിശകലനം ചെയ്ത് <strong>ആദി താളം</strong>, <strong>രൂപക താളം</strong>, <strong>മിശ്ര ചാപ്പ്</strong>, <strong>ഖണ്ഡ ചാപ്പ്</strong> എന്നിവയും വേഗതയും തിരിച്ചറിയുന്നു.", "tip_rd_track_eyebrow": "ട്രാക്ക് വേർതിരിക്കൽ", "tip_rd_track_title": "വോക്കൽ, താളവാദ്യം, സംസാരം, ഗ്ലൈഡ്", "tip_rd_track_html": "പാട്ടിൽ എത്ര സമയം വോക്കൽ കിട്ടി, എത്ര താളവാദ്യ ഊർജ്ജം നീക്കി, എത്ര സംസാരവും ഗ്ലൈഡുകളും ഒഴിവാക്കി എന്നതിന്റെ വിവരം.", "tip_clock_eyebrow": "സ്വര ചക്രം", "tip_clock_title": "16 കർണ്ണാടക സ്വരസ്ഥാനങ്ങൾ", "tip_clock_html": "12 സ്ഥാനങ്ങളിലായി 16 കർണ്ണാടക സ്വരഭേദങ്ങളും (<strong>രി2/ഗ1, രി3/ഗ2, ധ2/നി1, ധ3/നി2</strong> ഉൾപ്പെടെ) കാണിക്കുന്നു. ഏത് സ്വരത്തിലും അമർത്തി കേൾക്കാം. ആരോഹണവും അവരോഹണവും വ്യത്യസ്തമാണെങ്കിൽ സ്വർണ്ണവും നീലയും അമ്പുകളാൽ വേർതിരിക്കുന്നു.", "tip_varisai_eyebrow": "അഭ്യാസ ക്രമം", "tip_varisai_title": "വരിശകൾ തിരഞ്ഞെടുക്കുക", "tip_varisai_html": "തിരഞ്ഞെടുത്ത രാഗത്തിന്റെ <strong>ആരോഹണം &amp; അവരോഹണം</strong>, <strong>സരള വരിശ (1 മുതൽ 14)</strong>, <strong>ജണ്ഡ വരിശ (1 മുതൽ 6)</strong>, <strong>വക്ര വരിശ (1 മുതൽ 6)</strong> എന്നിവയിൽ ഏതും തിരഞ്ഞെടുക്കാം.", "tip_play_seq_eyebrow": "സ്വരക്രമം", "tip_play_seq_title": "മുഴുവൻ വരിശയും കേൾക്കുക", "tip_play_seq_html": "തിരഞ്ഞെടുത്ത വരിശയിലെ എല്ലാ സ്വരങ്ങളും തിരഞ്ഞെടുത്ത നാദത്തിൽ തുടർച്ചയായി കേൾപ്പിക്കുന്നു.", "tip_instrument_eyebrow": "നാദം", "tip_instrument_title": "സംഗീത ഉപകരണം അല്ലെങ്കിൽ ശബ്ദം", "tip_instrument_html": "ഹാർമോണിയം, പിയാനോ, വയലിൻ, ഗിറ്റാർ, പുല്ലാങ്കുഴൽ, വീണ, പുരുഷ ശബ്ദം, സ്ത്രീ ശബ്ദം എന്നിവയിൽ ഏതും തിരഞ്ഞെടുക്കാം.", "tip_speed_eyebrow": "വേഗത", "tip_speed_title": "സ്വരക്രമ വേഗത (0.1× മുതൽ 2.5×)", "tip_speed_html": "വരിശ കേൾക്കുമ്പോൾ വേഗത കൂട്ടാനോ കുറയ്ക്കാനോ ഇവിടെ ക്രമീകരിക്കാം."}, "en": {"doc_title": "Ente Paattu Teacher · Carnatic Music Practice & Raga Detective", "doc_desc": "Ente Paattu Teacher: interactive Carnatic music companion for practicing ragas, swaras, sruthi, and varisais, and identifying raga, tonic, and thala from live songs.", "brand_name": "Ente Paattu Teacher", "helper_default": "Guide", "raga_picker_aria": "Select Raga", "raga_search_placeholder": "Search raga (English, Malayalam, or #1..72)...", "raga_tab_popular": "Popular", "raga_tab_melakarta": "Melakarta (72)", "raga_tab_all": "All (234)", "raga_lineage_mela": "Melakarta #{num}", "raga_lineage_parent": "Parent Melakarta #{num}: {name}", "raga_lineage_switch_hint": "Switch", "raga_janyas_heading": "Popular Janyas ({count})", "raga_janyas_none": "No popular Janya ragas cataloged under this Melakarta", "raga_no_matches": "No matching ragas found", "raga_mela_badge": "Mela #{num}", "raga_janya_of": "Janya · #{num} {name}", "raga_janya_plain": "Janya Raga", "raga_arohanam": "Arohanam", "raga_avarohanam": "Avarohanam", "raga_other_melakartas": "Other Melakarta Ragas", "mic_listen": "Mic", "mic_listening": "Stop", "tab_audio": "Tab Audio", "tab_stop": "Stop Tab", "app_audio": "App Audio", "app_stop": "Stop App", "tab_audio_short": "Tab", "app_audio_short": "App", "tab_stop_short": "Stop", "rd_source_app": "App Audio active (internal playback)", "rd_status_app": "App · {sec}s · {n} {unit}", "rd_status_starting": "Starting…", "rd_err_android_min": "App Audio capture requires Android 10 or newer", "rd_err_android_denied": "App Audio capture permission was declined", "tip_app_eyebrow": "App Audio", "tip_app_title": "Capture Directly from Music Apps on This Phone", "tip_app_html": "Analyses clean stereo audio played by YouTube, Chrome, or other music apps on your phone using Android playback capture to identify <strong>raga, tonic, and thala</strong> in real time.", "tambura_off": "Tambura", "tambura_on": "Tambura: On", "tambura_mode_aria": "Choose Tambura tuning", "lang_toggle_aria": "Switch language (Malayalam / English)", "theme_toggle_aria": "Toggle Light and Dark Theme", "tools_btn_aria": "More tools", "tools_heading": "Tools", "tools_drone_mode": "Tambura Tuning", "drone_sa_only": "Sa only", "drone_pa_sa": "Pa · Sa", "drone_ma_sa": "Ma · Sa", "tools_calibrate": "Self-Calibrate (Sa·Pa)", "tools_calibrate_running": "Checking Sa·Pa…", "tools_calibrate_done": "Sa·Pa Calibrated", "tools_export_json": "Export Diagnostics JSON", "tools_android_app": "Download Android App (APK)", "android_download_btn": "Download Android App (APK)", "android_download_note": "Offline · Detects songs playing in other apps", "https_notice_label": "Microphone Notice:", "https_notice_body": "Your browser may require HTTPS to access the microphone.", "android_mic_notice_body": "Allow Microphone permission for Ente Paattu Teacher in Android Settings to listen.", "https_switch_btn": "Switch to HTTPS", "sruthi_down_aria": "Lower Sruthi by half-kattai", "sruthi_up_aria": "Raise Sruthi by half-kattai", "sruthi_grid_aria": "12 Chromatic Sruthi Scales", "kattai_unit": "Kattai", "kattai_short": "K", "sruthi_locked_badge": "Locked: {scale}", "sruthi_auto_btn": "Auto", "sruthi_auto_title": "Unlock Sruthi and return to automatic detection", "workspace_aria": "Swara Clock, Practice, and Song Detective", "mode_practice": "Practice", "mode_detective": "Song Detective", "accuracy_fmt": "Pitch Accuracy: {pct}% in tune", "accuracy_empty": "Pitch Accuracy: –", "clock_aro": "Arohanam", "clock_ava": "Avarohanam", "clock_kattai_fmt": "{k} Kattai", "varisai_label": "Varisai:", "play_sequence": "Play", "stop_sequence": "Stop", "instrument_label": "Sound:", "speed_label": "Speed:", "speed_down_aria": "Decrease Speed", "speed_up_aria": "Increase Speed", "varisai_grp_aro_ava": "Arohanam & Avarohanam", "varisai_aro_ava_name": "Arohanam & Avarohanam", "varisai_grp_sarali": "Sarali Varisai", "varisai_sarali_n": "Sarali Varisai {n}", "varisai_grp_janta": "Janta Varisai", "varisai_janta_n": "Janta Varisai {n}", "varisai_grp_vakra": "Vakra Varisai", "varisai_vakra_n": "Vakra Varisai {n}", "inst_harmonium": "Harmonium", "inst_piano": "Piano", "inst_violin": "Violin", "inst_guitar": "Guitar", "inst_flute": "Bamboo Flute", "inst_veena": "Veena", "inst_vocal_male": "Male Voice", "inst_vocal_female": "Female Voice", "rd_title": "Raga, Sruthi & Thala", "rd_state_sure": "Confident", "rd_state_possibilities": "Possibilities", "rd_state_cannot_tell": "Cannot Tell", "rd_status_ready": "Ready", "rd_status_tab": "Tab · {sec}s · {n} {unit}", "rd_status_mic": "Mic · {sec}s · {n} {unit}", "rd_status_file": "File · {sec}s · {n} {unit}", "rd_status_stopped": "Stopped · {sec}s · {n} {unit}", "swara_unit_one": "swara", "swara_unit_other": "swaras", "rd_source_idle": "Start Mic or Tab Audio in the top bar to listen", "rd_source_idle_app": "Start Mic or App Audio in the top bar to listen", "rd_source_tab": "Tab Audio active (YouTube / Music)", "rd_source_mic": "Microphone active (pitch, raga & thala)", "rd_source_mic_drone": "Microphone active (Tambura on · begin singing)", "rd_source_file": "Audio file analysis", "rd_pool_film50": "Top 60 Film", "rd_pool_all": "All (223)", "rd_reset_btn": "Reset", "rd_tonic_label": "Tonic:", "rd_preview_sa": "Sa", "rd_thala_label": "Thala:", "rd_thala_measuring": "Measuring…", "thala_adi": "Adi Thala (4+2+2)", "thala_rupaka": "Rupaka Thala (3 / 6)", "thala_misra_chapu": "Misra Chapu (3+2+2)", "thala_khanda_chapu": "Khanda Chapu (2+3)", "thala_free": "Free Rhythm", "rd_chroma_title": "Swara distribution: {scale} ({kattai}){raga}", "rd_family_label": "Swara set:", "rd_hint_grahabhedam": "Grahabhedam possible · click a row to audition Sa and compare on Swara Clock", "rd_hint_possibilities": "Shortlist · click any row to audition Sa and inspect on Swara Clock", "rd_col_deduced": "Deduced Possibilities", "rd_col_recent": "Previously Selected", "rd_clear_recent": "Clear", "rd_row_title": "Apply this raga and sruthi and audition Sa", "rd_recent_del_aria": "Remove this saved entry", "rd_recent_empty_title": "No saved selections yet", "rd_recent_empty_desc": "Click any deduced match on the left or pick a raga and sruthi above to keep it here for quick A/B comparison.", "rd_try_all_btn": "Try All (223)", "rd_abstain_few_title": "Cannot Tell · Too Few Swaras", "rd_abstain_few_desc": "Fewer than 3 distinct swaras heard so far. Play the vocal pallavi section of the song.", "rd_abstain_nonvocal_title": "Cannot Tell · No Clear Vocal Melody", "rd_abstain_nonvocal_desc": "Audio looks mostly instrumental or percussive. Play a section where the lead vocal enters.", "rd_abstain_pool_title": "Cannot Tell · Outside Top 60 Pool", "rd_abstain_pool_desc": "The heard swaras do not fit the Top 60 film ragas. Switch to \"All (223)\" for classical or rare ragas.", "rd_abstain_poor_title": "Cannot Tell · Ambiguous Swara Fit", "rd_abstain_poor_desc": "The heard swaras do not cleanly match a single raga (possibly ragamalika or dense orchestral backing).", "rd_abstain_listening_title": "Cannot Tell · Listening to Song…", "rd_abstain_listening_desc": "Collecting lead vocal swaras. Play 30 to 60 seconds from the pallavi for candidate ragas to appear.", "rd_abstain_ready_title": "Cannot Tell · Ready to Listen", "rd_abstain_ready_desc": "Play 30 to 60 seconds from the pallavi via Mic or Tab Audio. Up to 3 likely ragas will appear once the swaras clarify.", "rd_abstain_ready_desc_app": "Play 30 to 60 seconds from the pallavi via Mic or App Audio. Up to 3 likely ragas will appear once the swaras clarify.", "rd_sub_mela": "Mela #{num}", "rd_sub_janya": "Janya · {parent} #{num}", "rd_sub_janya_plain": "Janya Raga", "rd_sub_swaras": "{matched}/{total} swaras", "rd_sub_grahabhedam": "Grahabhedam", "rd_sub_anya": "Anya: {swaras}", "rd_err_no_tab_audio": "Tab audio capture is not supported in this browser", "rd_err_no_audio_track": "No audio captured · check \"Share tab audio\"", "pilot_summary_title": "Measurement & Pilot Log", "pilot_summary_meta": "tap: {tap} ({pct}) · {count} saved", "pilot_track_empty": "Vocal track –", "pilot_track_stats": "Vocal {vocal}% · Drums {drum}% removed · Glide {glide}%{talk}", "pilot_track_talk": " · Speech {sec}s skipped", "pilot_health": "tap: {tap} · processed: {pct}{resets}", "pilot_resets": " · resets: {n}", "pilot_select_placeholder": "Pick a pilot song (30 songs + 6 controls)…", "pilot_group_songs": "Pilot Set (30 Malayalam Film Songs)", "pilot_group_controls": "Control Checks (6 · expect Cannot Tell)", "pilot_title_placeholder": "Song title", "pilot_expected_placeholder": "Expected raga", "pilot_ear_placeholder": "Ear-checked Sruthi (optional)", "pilot_judgment_placeholder": "Judgment…", "pilot_j_top1": "Correct (#1)", "pilot_j_top3": "In Top 3 (#2 to #3)", "pilot_j_abstained": "Abstained correctly (Control)", "pilot_j_wrong": "Wrong", "pilot_j_unsure": "Unsure", "pilot_copy_btn": "Copy Scorecard", "pilot_save_btn": "Save to Session", "pilot_bundle_btn": "Export All (JSON)", "pilot_clear_btn": "Clear Session", "pilot_toast_copied": "Scorecard copied", "pilot_toast_saved": "Saved ({n} songs)", "pilot_toast_quota": "Storage full · download JSON bundle", "pilot_toast_need_song": "Save at least one song first", "pilot_toast_downloaded": "Downloaded {n} songs", "pilot_toast_empty": "Session is empty", "pilot_confirm_clear": "Clear all {n} saved pilot songs?", "pilot_toast_cleared": "Session cleared", "calib_title": "Sa·Pa Acoustic Self-Calibration", "calib_ready": "Ready", "calib_checking": "Checking Sa·Pa frequencies…", "calib_verified": "Sa·Pa frequency ratio verified", "calib_step_sa": "1. Sa (Shadjam)", "calib_step_pa": "2. Pa (Panchamam)", "calib_step_ratio": "3. Pa / Sa Ratio", "calib_waiting": "Waiting", "calib_listening": "Listening…", "calib_expected": "Expected: {hz} Hz", "calib_measured_empty": "Measured: – Hz", "calib_measured_wait": "Measured: waiting…", "calib_measured_listen": "Measured: listening…", "calib_measured_val": "Measured: {hz} Hz ({err}¢)", "calib_ratio_text": "Pa / Sa Ratio: {ratio} (3 : 2)", "calib_offset_text": "Offset: {offset}¢", "calib_offset_applied": "Offset: {offset}¢ applied", "calib_badge_play_sa": "Playing Sa", "calib_badge_ok_sa": "Sa OK", "calib_badge_play_pa": "Playing Pa", "calib_badge_ok_pa": "Pa OK", "tip_scale_eyebrow": "Tonic Sruthi · {kattai}", "tip_scale_title": "Sruthi: {name} ({kattai}) · Sa = {hz} Hz", "tip_scale_body": "{desc}<ul><li><strong>Mandra Sthayi Sa:</strong> {low} Hz</li><li><strong>Madhya Sthayi Sa:</strong> {mid} Hz</li><li><strong>Tara Sthayi Sa:</strong> {high} Hz</li></ul>", "tip_swara_eyebrow": "Swara {idx} · {inst}", "tip_swara_title": "{variant} · {fullName}", "tip_swara_body": "In <strong>{scale} ({kattai})</strong>, <em>{fullName}</em> = <strong>{hz} Hz</strong> (ratio <code>{ratio}</code>).<br/><em>Hover or press and hold to sustain this note on {inst}.</em>", "tip_raga_trigger_eyebrow": "Active Raga", "tip_raga_trigger_title": "{name}", "tip_raga_trigger_mela": "<li><strong>Melakarta:</strong> #{num} {name}</li>", "tip_raga_trigger_janya": "<li><strong>Parent Melakarta:</strong> #{num} {name}</li>", "tip_raga_trigger_body": "<ul>{lineage}<li><strong>Arohanam:</strong> {aro}</li><li><strong>Avarohanam:</strong> {ava}</li></ul>", "tip_mic_eyebrow": "Microphone", "tip_mic_title": "Listen via Microphone (Pitch, Raga & Thala)", "tip_mic_html": "Tracks live <strong>swara pitch accuracy</strong> against your active Sruthi while simultaneously identifying <strong>raga, tonic, and thala</strong>.", "tip_tab_eyebrow": "Tab Audio", "tip_tab_title": "Capture Directly from YouTube / Music Tab", "tip_tab_html": "Analyses clean stereo audio straight from another Chrome tab without room noise to detect <strong>raga, tonic, and thala</strong> in real time (tick <strong>Share tab audio</strong> in the prompt).", "tip_drone_eyebrow": "Tambura Drone", "tip_drone_title": "Toggle Tambura Sruthi (On / Off)", "tip_drone_html": "Plays a continuous Tambura drone in your selected Sruthi. When the microphone is active, the drone automatically fades out <strong>1 second</strong> after you begin singing.", "tip_drone_mode_eyebrow": "Tambura Tuning", "tip_drone_mode_title": "Choose Drone Tuning (Sa / Pa·Sa / Ma·Sa)", "tip_drone_mode_html": "<strong>Sa only:</strong> Pure middle-octave Shadjam drone.<br/><strong>Pa · Sa:</strong> Classic Panchamam and Shadjam drone.<br/><strong>Ma · Sa:</strong> Shuddha Madhyamam and Shadjam for ragas without Pa (like Hindolam or Sreeranjini).", "tip_lang_eyebrow": "Language", "tip_lang_title": "Switch Between Malayalam and English", "tip_lang_html": "Instantly switches all labels, raga names, swara notation, tooltips, and Swara Clock readouts between <strong>Malayalam</strong> and <strong>English</strong>.", "tip_theme_eyebrow": "Appearance", "tip_theme_title": "Toggle Light and Dark Theme", "tip_theme_html": "Switch instantly between the warm <strong>Ivory Manuscript</strong> light theme and <strong>Tanjore Rosewood</strong> dark theme.", "tip_tools_eyebrow": "More Tools", "tip_tools_title": "Calibration & Diagnostics JSON", "tip_tools_html": "Run <strong>Sa·Pa Self-Calibration</strong> or export a <strong>Diagnostics JSON</strong> snapshot.", "tip_sruthi_down_eyebrow": "Lower Sruthi", "tip_sruthi_down_title": "Step Down Half-Kattai (-1 Semitone)", "tip_sruthi_down_html": "Shifts the base tonic (Sa) down by one semitone.", "tip_sruthi_up_eyebrow": "Raise Sruthi", "tip_sruthi_up_title": "Step Up Half-Kattai (+1 Semitone)", "tip_sruthi_up_html": "Shifts the base tonic (Sa) up by one semitone.", "tip_sruthi_auto_eyebrow": "Auto Sruthi", "tip_sruthi_auto_title": "Unlock Sruthi and Resume Auto Detection", "tip_sruthi_auto_html": "Releases the manual Sruthi lock so Song Detective searches all 12 tonics automatically.", "tip_rd_state_eyebrow": "Verdict State", "tip_rd_state_title": "Cannot Tell · Possibilities", "tip_rd_state_html": "<strong>Cannot Tell:</strong> Abstains honestly when vocals are unclear or ambiguous instead of guessing.<br/><strong>Possibilities:</strong> Lists up to 3 top matches. Click any row to audition <strong>Sa</strong> and inspect its swaras on the Swara Clock.", "tip_rd_pool_eyebrow": "Candidate Pool", "tip_rd_pool_title": "Top 60 Film or All 223 Ragas", "tip_rd_pool_html": "<strong>Top 60 Film:</strong> Covers ~87% of Malayalam film songs while filtering out rare Melakartas.<br/><strong>All (223):</strong> Full Carnatic catalog for classical concerts and rare ragas.", "tip_rd_reset_eyebrow": "Reset", "tip_rd_reset_title": "Clear Collected Swaras", "tip_rd_reset_html": "Clears the accumulated song analysis to start fresh on a new song. Live Mic or Tab Audio capture stays running.", "tip_rd_preview_sa_eyebrow": "Audition Sa", "tip_rd_preview_sa_title": "Play Detected Tonic (Sa)", "tip_rd_preview_sa_html": "Plays the detected tonic Sa so you can confirm by ear whether it matches the song.", "tip_rd_thala_eyebrow": "Thala & Tempo", "tip_rd_thala_title": "Detected Beat Cycle & BPM", "tip_rd_thala_html": "Analyses percussion accents to identify <strong>Adi Thala</strong>, <strong>Rupaka Thala</strong>, <strong>Misra Chapu</strong>, and <strong>Khanda Chapu</strong> along with tempo (BPM).", "tip_rd_track_eyebrow": "Track Separation", "tip_rd_track_title": "Vocal, Percussion, Speech & Glide Shares", "tip_rd_track_html": "Shows what fraction of the song carried lead vocals versus filtered percussion, speech, and pitch glides.", "tip_clock_eyebrow": "Swara Clock", "tip_clock_title": "Circular 16-Swarasthana Dial", "tip_clock_html": "Displays all 16 Carnatic swara variants across 12 chromatic positions (including split capsules for <strong>R2/G1, R3/G2, D2/N1, D3/N2</strong>). Hover or press any node to hear it. Distinct Arohanam and Avarohanam paths are drawn in brass and teal.", "tip_varisai_eyebrow": "Practice Exercise", "tip_varisai_title": "Select Varisai Sequence", "tip_varisai_html": "Choose <strong>Arohanam &amp; Avarohanam</strong>, <strong>Sarali Varisai (1 to 14)</strong>, <strong>Janta Varisai (1 to 6)</strong>, or <strong>Vakra Varisai (1 to 6)</strong> in the active raga.", "tip_play_seq_eyebrow": "Play Sequence", "tip_play_seq_title": "Play Entire Varisai Smoothly", "tip_play_seq_html": "Plays every swara in the selected exercise continuously using the chosen instrument or voice.", "tip_instrument_eyebrow": "Instrument / Voice", "tip_instrument_title": "Choose Reference Timbre", "tip_instrument_html": "Audition swaras on Harmonium, Piano, Violin, Guitar, Bamboo Flute, Veena, Male Voice, or Female Voice.", "tip_speed_eyebrow": "Tempo", "tip_speed_title": "Sequence Playback Speed (0.1× to 2.5×)", "tip_speed_html": "Adjusts how fast the varisai sequence plays back."}};
+      const I18N = {"ml": {"doc_title": "എൻ്റെ പാട്ടുടീച്ചർ · കർണ്ണാടക സംഗീത പരിശീലന സഹായി", "doc_desc": "എൻ്റെ പാട്ടുടീച്ചർ: കർണ്ണാടക സംഗീത രാഗങ്ങളിലെ സ്വരങ്ങളും (സ, രി, ഗ, മ, പ, ധ, നി) ശ്രുതിയും താളവും പരിശീലിക്കാനും പാട്ടുകളിലെ രാഗം തിരിച്ചറിയാനുമുള്ള സംഗീത സഹായി.", "brand_name": "എൻ്റെ പാട്ടുടീച്ചർ", "helper_default": "സഹായി", "raga_picker_aria": "രാഗം തിരഞ്ഞെടുക്കുക", "raga_search_placeholder": "രാഗം തിരയുക (മലയാളം / English / #1..72)...", "raga_tab_popular": "ജനപ്രിയം", "raga_tab_melakarta": "മേളകർത്താ (72)", "raga_tab_all": "എല്ലാം (234)", "raga_lineage_mela": "മേളകർത്താ #{num}", "raga_lineage_parent": "മാതൃ മേളകർത്താ #{num}: {name}", "raga_lineage_switch_hint": "മാറുക", "raga_janyas_heading": "ജന്യ രാഗങ്ങൾ ({count})", "raga_janyas_none": "ഈ മേളകർത്താ രാഗത്തിന് ജനപ്രിയ ജന്യ രാഗങ്ങൾ പട്ടികയിൽ ഇല്ല", "raga_no_matches": "യോജിക്കുന്ന രാഗങ്ങൾ കണ്ടെത്തിയില്ല", "raga_mela_badge": "മേള #{num}", "raga_janya_of": "ജന്യം · #{num} {name}", "raga_janya_plain": "ജന്യ രാഗം", "raga_arohanam": "ആരോഹണം", "raga_avarohanam": "അവരോഹണം", "raga_other_melakartas": "മറ്റ് മേളകർത്താ രാഗങ്ങൾ", "raga_open_explorer": "വർഗ്ഗീകരിച്ച് തിരയുക →", "mode_ragas": "രാഗങ്ങൾ", "raga_cat_search_placeholder": "രാഗം തിരയുക (മലയാളം / English / #1..72)...", "raga_cat_scope_all": "എല്ലാം (234)", "raga_cat_scope_popular": "ജനപ്രിയം", "raga_cat_scope_melakarta": "മേളകർത്താ (72)", "raga_cat_sort_aria": "രാഗങ്ങളുടെ ക്രമം", "raga_cat_sort_popular": "ജനപ്രിയം", "raga_cat_sort_mela": "മേളകർത്താ #", "raga_cat_sort_notes": "സ്വരസംഖ്യ", "raga_cat_sort_name": "പേര് (അ–ഹ)", "raga_cat_filters_hide": "വർഗ്ഗീകരണം മറയ്ക്കുക", "raga_cat_filters_show": "വർഗ്ഗീകരണം കാണിക്കുക", "raga_cat_filters_active": "വർഗ്ഗീകരണം ({n})", "raga_cat_count": "{shown} / {total} രാഗങ്ങൾ", "raga_cat_clear_all": "എല്ലാം മായ്ക്കുക", "raga_cat_empty": "ഈ ഫിൽട്ടറുകളുമായി യോജിക്കുന്ന രാഗങ്ങൾ ഇല്ല", "raga_cat_3state_hint": "1× തിരഞ്ഞെടുക്കുക · 2× ഒഴിവാക്കുക · 3× മായ്ക്കുക", "raga_cat_cue_neutral": "ക്ലിക്ക്: ഉൾപ്പെടുത്തുക", "raga_cat_cue_selected": "തിരഞ്ഞെടുത്തു · വീണ്ടും ക്ലിക്ക്: ഒഴിവാക്കുക", "raga_cat_cue_excluded": "ഒഴിവാക്കി · വീണ്ടും ക്ലിക്ക്: മായ്ക്കുക", "raga_facet_notes_title": "സ്വരങ്ങളുടെ എണ്ണം", "raga_facet_aroava_title": "ആരോഹണ-അവരോഹണ സ്വരങ്ങൾ", "raga_facet_order_title": "സ്വരക്രമം", "raga_facet_sym_title": "സ്വരചക്ര സമമിതി", "raga_bucket_notes_4": "4 (ചതുസ്വരം)", "raga_bucket_notes_5": "5 (ഔഡവം)", "raga_bucket_notes_6": "6 (ഷാഡവം)", "raga_bucket_notes_7": "7 (സമ്പൂർണ്ണം)", "raga_bucket_notes_8p": "8+ (ഭാഷാംഗം)", "raga_bucket_aroava_same": "ഒരേ സ്വരങ്ങൾ", "raga_bucket_aroava_diff": "വ്യത്യസ്ത സ്വരങ്ങൾ", "raga_bucket_order_mono": "നേർക്രമം", "raga_bucket_order_vakra": "വക്രഗതി", "raga_bucket_sym_yes": "സമമിതി ഉള്ളവ", "raga_bucket_sym_no": "സമമിതി ഇല്ലാത്തവ", "raga_tag_notes": "{n} സ്വരം", "raga_tag_diff": "↑≠↓ വ്യത്യസ്തം", "raga_tag_vakra": "വക്രം", "raga_tag_sym": "സമമിതി {axis}", "raga_chip_exclude_prefix": "ഒഴികെ: ", "tip_facet_notes_eyebrow": "വർഗ്ഗീകരണം 1", "tip_facet_notes_title": "രാഗത്തിലെ ആകെ വ്യത്യസ്ത സ്വരങ്ങൾ", "tip_facet_notes_html": "ആരോഹണത്തിലും അവരോഹണത്തിലുമായി ഉപയോഗിക്കുന്ന വ്യത്യസ്ത സ്വരസ്ഥാനങ്ങളുടെ എണ്ണം. ഉദാ: <strong>5 (ഔഡവം)</strong> = മോഹനം, <strong>6 (ഷാഡവം)</strong> = ശ്രീരഞ്ജിനി, <strong>7 (സമ്പൂർണ്ണം)</strong> = കല്യാണി, <strong>8+ (ഭാഷാംഗം)</strong> = ഭൈരവി.<br/><em>1-ാം ക്ലിക്ക്: ഉൾപ്പെടുത്തുക · 2-ാം ക്ലിക്ക്: ഒഴിവാക്കുക · 3-ാം ക്ലിക്ക്: മായ്ക്കുക.</em>", "tip_facet_aroava_eyebrow": "വർഗ്ഗീകരണം 2", "tip_facet_aroava_title": "ആരോഹണവും അവരോഹണവും വ്യത്യസ്ത സ്വരങ്ങളാണോ?", "tip_facet_aroava_html": "<strong>ഒരേ സ്വരങ്ങൾ:</strong> ആരോഹണത്തിലും അവരോഹണത്തിലും ഒരേ സ്വരക്കൂട്ടം (ഉദാ: മോഹനം, കല്യാണി).<br/><strong>വ്യത്യസ്ത സ്വരങ്ങൾ:</strong> ആരോഹണത്തിലും അവരോഹണത്തിലും സ്വരങ്ങൾ മാറുന്നു (ഉദാ: ബിലഹരി, കാംബോജി, ആഭേരി).", "tip_facet_order_eyebrow": "വർഗ്ഗീകരണം 3", "tip_facet_order_title": "നേർക്രമമോ വക്രഗതിയോ?", "tip_facet_order_html": "<strong>നേർക്രമം:</strong> ആരോഹണം താഴെനിന്ന് മുകളിലേക്കും അവരോഹണം മുകളിൽനിന്ന് താഴേക്കും വളവില്ലാതെ പോകുന്നു.<br/><strong>വക്രഗതി:</strong> ഇടയ്ക്ക് തിരിഞ്ഞു കയറുകയോ ഇറങ്ങുകയോ ചെയ്യുന്ന രാഗങ്ങൾ (ഉദാ: സഹാന, ആനന്ദഭൈരവി, ദർബാരികാനഡ).", "tip_facet_sym_eyebrow": "വർഗ്ഗീകരണം 4", "tip_facet_sym_title": "സ്വരചക്രത്തിലെ കണ്ണാടി സമമിതി (Axis of Symmetry)", "tip_facet_sym_html": "12 സ്വരസ്ഥാനങ്ങളുള്ള സ്വരചക്രത്തിൽ ഒരു നേർരേഖയ്ക്ക് ഇരുവശത്തും ആരോഹണ-അവരോഹണ സ്വരങ്ങൾ കൃത്യമായി കണ്ണാടിയിലെന്നപോലെ പ്രതിഫലിക്കുന്ന രാഗങ്ങൾ (ഉദാ: മായാമാളവഗൗള <strong>സ–മ2</strong>, മോഹനം <strong>രി2–ധ1</strong>, കല്യാണി <strong>ഗ2–ധ2</strong>).", "mic_listen": "മൈക്ക്", "mic_listening": "നിർത്തുക", "tab_audio": "ടാബ് ഓഡിയോ", "tab_stop": "ടാബ് നിർത്തുക", "app_audio": "ആപ്പ് ഓഡിയോ", "app_stop": "ആപ്പ് നിർത്തുക", "tab_audio_short": "ടാബ്", "app_audio_short": "ആപ്പ്", "tab_stop_short": "നിർത്തുക", "rd_source_app": "ആപ്പ് ഓഡിയോ സജീവം (മറ്റ് ആപ്പുകൾ)", "rd_status_app": "ആപ്പ് · {sec}s · {n} {unit}", "rd_status_starting": "ആരംഭിക്കുന്നു…", "rd_err_android_min": "ആപ്പ് ഓഡിയോ പിടിക്കാൻ Android 10 അല്ലെങ്കിൽ അതിനുമുകളിലുള്ള പതിപ്പ് വേണം", "rd_err_android_denied": "ആപ്പ് ഓഡിയോ അനുമതി നൽകിയില്ല", "tip_app_eyebrow": "ആപ്പ് ഓഡിയോ", "tip_app_title": "ഫോണിൽ പ്ലേ ചെയ്യുന്ന മറ്റ് ആപ്പുകളിൽ നിന്ന് നേരിട്ട് കേൾക്കുക", "tip_app_html": "YouTube, Chrome, അല്ലെങ്കിൽ സംഗീത ആപ്പുകളിൽ പ്ലേ ചെയ്യുന്ന പാട്ടിന്റെ ശബ്ദം ഫോണിനുള്ളിൽ നിന്ന് നേരിട്ട് കേട്ട് <strong>രാഗവും ശ്രുതിയും താളവും</strong> കണ്ടെത്തുന്നു (അനുമതി പോപ്പ്-അപ്പ് അംഗീകരിക്കുക).", "tambura_off": "തമ്പുരു", "tambura_on": "തമ്പുരു: On", "tambura_mode_aria": "തമ്പുരു രീതി തിരഞ്ഞെടുക്കുക", "lang_toggle_aria": "ഭാഷ മാറ്റുക (മലയാളം / English)", "theme_toggle_aria": "വെളിച്ചം / ഇരുട്ട് തീം മാറ്റുക", "tools_btn_aria": "കൂടുതൽ ഉപകരണങ്ങൾ", "tools_heading": "ഉപകരണങ്ങൾ", "tools_drone_mode": "തമ്പുരു രീതി", "drone_sa_only": "സ മാത്രം", "drone_pa_sa": "പ · സ", "drone_ma_sa": "മ · സ", "tools_calibrate": "സ്വയം ക്രമീകരണം (സ·പ)", "tools_calibrate_running": "സ·പ പരിശോധിക്കുന്നു…", "tools_calibrate_done": "സ·പ ക്രമീകരിച്ചു", "tools_export_json": "വിശകലന JSON ഡൗൺലോഡ്", "tools_android_app": "ആൻഡ്രോയിഡ് ആപ്പ് (APK)", "android_download_btn": "ആൻഡ്രോയിഡ് ആപ്പ് (APK) ഡൗൺലോഡ്", "android_download_note": "ഓഫ്‌ലൈൻ · മറ്റു ആപ്പുകളിലെ പാട്ടും തിരിച്ചറിയാം", "https_notice_label": "മൈക്രോഫോൺ സൂചന:", "https_notice_body": "മൈക്രോഫോൺ പ്രവർത്തിക്കാൻ ബ്രൗസറിന് HTTPS ആവശ്യമായി വരാം.", "android_mic_notice_body": "മൈക്രോഫോൺ പ്രവർത്തിക്കാൻ Android Settings-ൽ Ente Paattu Teacher-ന് Microphone അനുമതി നൽകുക.", "https_switch_btn": "HTTPS-ലേക്ക് മാറുക", "sruthi_down_aria": "അര കട്ട താഴ്ത്തുക", "sruthi_up_aria": "അര കട്ട ഉയർത്തുക", "sruthi_grid_aria": "12 ശ്രുതികൾ", "kattai_unit": "കട്ട", "kattai_short": "കട്ട", "sruthi_locked_badge": "ശ്രുതി: {scale}", "sruthi_auto_btn": "Auto", "sruthi_auto_title": "സ്വയം ശ്രുതി കണ്ടെത്തലിലേക്ക് (Auto) മടങ്ങുക", "workspace_aria": "സ്വര ചക്രവും പരിശീലനവും രാഗം കണ്ടെത്തലും", "mode_practice": "വരിശകൾ", "mode_detective": "രാഗം & താളം", "accuracy_fmt": "ശ്രുതി കൃത്യത: {pct}% ശുദ്ധം", "accuracy_empty": "ശ്രുതി കൃത്യത: –", "clock_aro": "ആരോഹണം", "clock_ava": "അവരോഹണം", "clock_kattai_fmt": "{k} കട്ട", "clock_axis_badge": "സമമിതി · {axis}", "tip_clock_axis_eyebrow": "സ്വരചക്ര സമമിതി", "tip_clock_axis_title": "സമമിതി അക്ഷം: {axis}", "tip_clock_axis_html": "ഈ രാഗത്തിന്റെ സ്വരചക്രത്തിലെ സ്വരങ്ങൾ <strong>{axis}</strong> രേഖയ്ക്ക് ഇരുവശത്തും കണ്ണാടിയിലെന്നപോലെ തുല്യമായി വിന്യസിച്ചിരിക്കുന്നു.", "clock_rotate_left": "ഇടത്തോട്ട്", "clock_rotate_right": "വലത്തോട്ട്", "clock_rotate_sa_up": "സ ↑", "clock_rotate_sa_down": "സ ↓", "clock_rotate_auto": "സ്വയം", "clock_rotate_idle_hint": "ശ്രുതി തിരിച്ച് സ ക്രമീകരിക്കാം", "clock_rotate_top_badge": "പ്രധാന {n} സ്വരം", "tip_clock_rotate_left_eyebrow": "സ്വരചക്രം തിരിക്കുക", "tip_clock_rotate_left_title": "സ്വരവിതരണം ഇടത്തോട്ട് തിരിക്കുക (സ +½ കട്ട)", "tip_clock_rotate_left_html": "കണ്ടെത്തിയ സ്വരവിതരണം ഇടത്തോട്ട് (അപ്രദക്ഷിണമായി) ഒരു സ്ഥാനം തിരിക്കുന്നു. ഇത് <strong>സ ഉയർത്തുന്നു (+1 സെമിടോൺ)</strong>, തിരഞ്ഞെടുത്ത സ ആധാരമാക്കി <strong>പ്രധാന 7 വരെയുള്ള സ്വരങ്ങളുമായി</strong> യോജിക്കുന്ന രാഗങ്ങൾ മാത്രം കാണിക്കുന്നു.", "tip_clock_rotate_right_eyebrow": "സ്വരചക്രം തിരിക്കുക", "tip_clock_rotate_right_title": "സ്വരവിതരണം വലത്തോട്ട് തിരിക്കുക (സ −½ കട്ട)", "tip_clock_rotate_right_html": "കണ്ടെത്തിയ സ്വരവിതരണം വലത്തോട്ട് (പ്രദക്ഷിണമായി) ഒരു സ്ഥാനം തിരിക്കുന്നു. ഇത് <strong>സ താഴ്ത്തുന്നു (−1 സെമിടോൺ)</strong>, തിരഞ്ഞെടുത്ത സ ആധാരമാക്കി <strong>പ്രധാന 7 വരെയുള്ള സ്വരങ്ങളുമായി</strong> യോജിക്കുന്ന രാഗങ്ങൾ മാത്രം കാണിക്കുന്നു.", "tip_clock_rotate_auto_eyebrow": "സ്വയം കണ്ടെത്തൽ", "tip_clock_rotate_auto_title": "തിരിക്കൽ നിയന്ത്രണം നീക്കി സ്വയം കണ്ടെത്തലിലേക്ക് മടങ്ങുക", "tip_clock_rotate_auto_html": "കൈകൊണ്ട് തിരഞ്ഞെടുത്ത സ പൂട്ടും പ്രധാന സ്വര നിയന്ത്രണവും നീക്കി 12 ശ്രുതികളിലും സ്വയം രാഗം തിരയുന്നു.", "varisai_label": "വരിശ:", "play_sequence": "കേൾക്കുക", "stop_sequence": "നിർത്തുക", "instrument_label": "നാദം:", "speed_label": "വേഗത:", "speed_down_aria": "വേഗത കുറയ്ക്കുക", "speed_up_aria": "വേഗത കൂട്ടുക", "varisai_grp_aro_ava": "ആരോഹണം & അവരോഹണം", "varisai_aro_ava_name": "ആരോഹണം & അവരോഹണം", "varisai_grp_sarali": "സരള വരിശ", "varisai_sarali_n": "സരള വരിശ {n}", "varisai_grp_janta": "ജണ്ഡ വരിശ", "varisai_janta_n": "ജണ്ഡ വരിശ {n}", "varisai_grp_vakra": "വക്ര വരിശ", "varisai_vakra_n": "വക്ര വരിശ {n}", "inst_harmonium": "ഹാർമോണിയം", "inst_piano": "പിയാനോ", "inst_violin": "വയലിൻ", "inst_guitar": "ഗിറ്റാർ", "inst_flute": "പുല്ലാങ്കുഴൽ", "inst_veena": "വീണ", "inst_vocal_male": "പുരുഷ ശബ്ദം", "inst_vocal_female": "സ്ത്രീ ശബ്ദം", "rd_title": "രാഗവും ശ്രുതിയും താളവും", "rd_state_sure": "ഉറപ്പ്", "rd_state_possibilities": "സാധ്യതകൾ", "rd_state_cannot_tell": "പറയാനാവില്ല", "rd_status_ready": "തയ്യാറാണ്", "rd_status_tab": "ടാബ് · {sec}s · {n} {unit}", "rd_status_mic": "മൈക്ക് · {sec}s · {n} {unit}", "rd_status_file": "ഫയൽ · {sec}s · {n} {unit}", "rd_status_stopped": "നിർത്തി · {sec}s · {n} {unit}", "swara_unit_one": "സ്വരം", "swara_unit_other": "സ്വരങ്ങൾ", "rd_source_idle": "മുകളിലെ മൈക്ക് അല്ലെങ്കിൽ ടാബ് ഓഡിയോ അമർത്തുക", "rd_source_idle_app": "മുകളിലെ മൈക്ക് അല്ലെങ്കിൽ ആപ്പ് ഓഡിയോ അമർത്തുക", "rd_source_tab": "ടാബ് ഓഡിയോ സജീവം (YouTube)", "rd_source_mic": "മൈക്ക് സജീവം (സ്വരങ്ങളും രാഗവും താളവും)", "rd_source_mic_drone": "മൈക്ക് സജീവം (തമ്പുരു ഓൺ · പാടിത്തുടങ്ങൂ)", "rd_source_file": "ഓഡിയോ ഫയൽ വിശകലനം", "rd_pool_film50": "പ്രധാന 60", "rd_pool_all": "എല്ലാം (223)", "rd_reset_btn": "മായ്ക്കുക", "rd_tonic_label": "ശ്രുതി:", "rd_preview_sa": "സ", "rd_thala_label": "താളം:", "rd_thala_measuring": "അളക്കുന്നു…", "thala_adi": "ആദി താളം (4+2+2)", "thala_rupaka": "രൂപക താളം (3 / 6)", "thala_misra_chapu": "മിശ്ര ചാപ്പ് (3+2+2)", "thala_khanda_chapu": "ഖണ്ഡ ചാപ്പ് (2+3)", "thala_free": "സ്വതന്ത്ര ലയം", "rd_chroma_title": "സ്വര വിതരണം: {scale} ({kattai}){raga}", "rd_family_label": "സ്വരക്കൂട്ടം:", "rd_family_top_label": "പ്രധാന {n} സ്വരങ്ങൾ ({scale} = സ):", "rd_hint_grahabhedam": "ഗ്രഹഭേദ സാധ്യത · വരിയിൽ അമർത്തി സ കേട്ടും സ്വരചക്രം നോക്കിയും ഉറപ്പാക്കൂ", "rd_hint_possibilities": "സാധ്യതകൾ · വരിയിൽ അമർത്തി സ കേട്ടും സ്വരചക്രം നോക്കിയും ഒത്തുനോക്കാം", "rd_hint_rotated": "{scale} സ ആക്കി പ്രധാന {n} സ്വരങ്ങളുമായി യോജിക്കുന്ന {count} രാഗങ്ങൾ", "rd_abstain_rot_nomatch_title": "പറയാനാവില്ല · {scale} സ-യിൽ യോജിക്കുന്ന രാഗമില്ല", "rd_abstain_rot_nomatch_desc": "{scale} ആധാര ശ്രുതിയാക്കുമ്പോൾ പ്രധാന {n} സ്വരങ്ങളുമായി ({swaras}) യോജിക്കുന്ന രാഗം ഈ പട്ടികയിൽ ഇല്ല. സ്വരചക്രം ഇടത്തോട്ടോ വലത്തോട്ടോ തിരിച്ച് സ ശരിയാക്കുക.", "rd_col_deduced": "കണ്ടെത്തിയ സാധ്യതകൾ", "rd_col_recent": "മുമ്പ് തിരഞ്ഞെടുത്തവ", "rd_clear_recent": "മായ്ക്കുക", "rd_row_title": "ഈ രാഗവും ശ്രുതിയും തിരഞ്ഞെടുത്ത് സ കേൾക്കുക", "rd_recent_del_aria": "ഈ വരി നീക്കം ചെയ്യുക", "rd_recent_empty_title": "തിരഞ്ഞെടുത്ത രാഗങ്ങൾ ഇതുവരെയില്ല", "rd_recent_empty_desc": "ഇടതുവശത്തെ ഏതെങ്കിലും സാധ്യതയിലോ മുകളിലെ രാഗം/ശ്രുതി പട്ടികയിലോ അമർത്തുമ്പോൾ ആ രാഗവും ശ്രുതിയും ഇവിടെ സൂക്ഷിക്കും.", "rd_try_all_btn": "എല്ലാം (223) പരീക്ഷിക്കൂ", "rd_abstain_few_title": "പറയാനാവില്ല · സ്വരങ്ങൾ കുറവാണ്", "rd_abstain_few_desc": "ഇതുവരെ 3-ൽ താഴെ സ്വരങ്ങൾ മാത്രമേ കേട്ടുള്ളൂ. പാട്ടിന്റെ പല്ലവി കേൾപ്പിക്കുക.", "rd_abstain_nonvocal_title": "പറയാനാവില്ല · വ്യക്തമായ ഗാനം കിട്ടിയില്ല", "rd_abstain_nonvocal_desc": "പശ്ചാത്തല സംഗീതം അല്ലെങ്കിൽ താളവാദ്യം മാത്രമായി തോന്നുന്നു. വോക്കൽ തുടങ്ങുന്ന പല്ലവി ഭാഗം കേൾപ്പിക്കുക.", "rd_abstain_pool_title": "പറയാനാവില്ല · പ്രധാന 60 രാഗങ്ങളിൽ യോജിക്കുന്നില്ല", "rd_abstain_pool_desc": "കേട്ട സ്വരങ്ങൾ പ്രധാന 60 രാഗങ്ങളിൽ ഒതുങ്ങുന്നില്ല. അപൂർവ്വ രാഗമാണെങ്കിൽ \"എല്ലാം (223)\" പരീക്ഷിക്കാം.", "rd_abstain_poor_title": "പറയാനാവില്ല · സ്വരങ്ങൾ വ്യക്തമായി യോജിക്കുന്നില്ല", "rd_abstain_poor_desc": "കേട്ട സ്വരങ്ങൾ ഒരൊറ്റ രാഗവുമായി വ്യക്തമായി യോജിക്കുന്നില്ല (രാഗമാലികയോ കനത്ത പശ്ചാത്തല സംഗീതമോ ആകാം).", "rd_abstain_listening_title": "പറയാനാവില്ല · പാട്ട് ശ്രദ്ധിക്കുന്നു…", "rd_abstain_listening_desc": "വോക്കൽ ട്രാക്കിലെ സ്വരങ്ങൾ ശേഖരിക്കുന്നു. പല്ലവി മുതൽ 30 മുതൽ 60 സെക്കൻഡ് വരെ കേൾപ്പിക്കുമ്പോൾ സാധ്യതകൾ തെളിയും.", "rd_abstain_ready_title": "പറയാനാവില്ല · കേൾക്കാൻ തയ്യാറാണ്", "rd_abstain_ready_desc": "പാട്ടിന്റെ പല്ലവി മുതൽ 30 മുതൽ 60 സെക്കൻഡ് വരെ കേൾപ്പിക്കുക (മൈക്ക് അല്ലെങ്കിൽ ടാബ് ഓഡിയോ). സ്വരങ്ങൾ വ്യക്തമാകുമ്പോൾ 3 സാധ്യതകൾ വരെ ഇവിടെ തെളിയും.", "rd_abstain_ready_desc_app": "പാട്ടിന്റെ പല്ലവി മുതൽ 30 മുതൽ 60 സെക്കൻഡ് വരെ കേൾപ്പിക്കുക (മൈക്ക് അല്ലെങ്കിൽ ആപ്പ് ഓഡിയോ). സ്വരങ്ങൾ വ്യക്തമാകുമ്പോൾ 3 സാധ്യതകൾ വരെ ഇവിടെ തെളിയും.", "rd_sub_mela": "മേള #{num}", "rd_sub_janya": "ജന്യം · {parent} #{num}", "rd_sub_janya_plain": "ജന്യ രാഗം", "rd_sub_swaras": "{matched}/{total} സ്വരങ്ങൾ", "rd_sub_grahabhedam": "ഗ്രഹഭേദം", "rd_sub_anya": "അന്യ: {swaras}", "rd_err_no_tab_audio": "ഈ ബ്രൗസറിൽ ടാബ് ഓഡിയോ പിന്തുണയില്ല", "rd_err_no_audio_track": "ഓഡിയോ ഇല്ല · \"Share tab audio\" ടിക്ക് ചെയ്യുക", "pilot_summary_title": "അളവും പൈലറ്റ് രേഖയും", "pilot_summary_meta": "tap: {tap} ({pct}) · {count} സൂക്ഷിച്ചു", "pilot_track_empty": "വോക്കൽ ട്രാക്ക് –", "pilot_track_stats": "വോക്കൽ {vocal}% · താളവാദ്യം {drum}% നീക്കി · ഗ്ലൈഡ് {glide}%{talk}", "pilot_track_talk": " · സംസാരം {sec}s നീക്കി", "pilot_health": "tap: {tap} · പ്രോസസ്സ്: {pct}{resets}", "pilot_resets": " · പുനഃസജ്ജീകരണം: {n}", "pilot_select_placeholder": "പൈലറ്റ് പാട്ട് തിരഞ്ഞെടുക്കൂ (30 പാട്ടുകൾ + 6 കൺട്രോൾ)…", "pilot_group_songs": "പൈലറ്റ് (30 മലയാളം സിനിമാ ഗാനങ്ങൾ)", "pilot_group_controls": "കൺട്രോൾ പരീക്ഷണങ്ങൾ (6 · പറയാനാവില്ല പ്രതീക്ഷിക്കുന്നു)", "pilot_title_placeholder": "പാട്ടിന്റെ പേര്", "pilot_expected_placeholder": "പ്രതീക്ഷിക്കുന്ന രാഗം", "pilot_ear_placeholder": "ചെവികൊണ്ട് നോക്കിയ ശ്രുതി", "pilot_judgment_placeholder": "ഫലം…", "pilot_j_top1": "ശരി (#1)", "pilot_j_top3": "പട്ടികയിൽ (#2 മുതൽ #3)", "pilot_j_abstained": "ശരിയായി ഒഴിവാക്കി (Control)", "pilot_j_wrong": "തെറ്റ്", "pilot_j_unsure": "ഉറപ്പില്ല", "pilot_copy_btn": "സ്കോർകാർഡ് പകർത്തുക", "pilot_save_btn": "സെഷനിൽ സൂക്ഷിക്കുക", "pilot_bundle_btn": "എല്ലാം ഡൗൺലോഡ് (JSON)", "pilot_clear_btn": "സെഷൻ മായ്ക്കുക", "pilot_toast_copied": "സ്കോർകാർഡ് പകർത്തി", "pilot_toast_saved": "സൂക്ഷിച്ചു ({n} പാട്ടുകൾ)", "pilot_toast_quota": "സ്റ്റോറേജ് നിറഞ്ഞു · JSON ഡൗൺലോഡ് ചെയ്യൂ", "pilot_toast_need_song": "ആദ്യം ഒരു പാട്ട് സൂക്ഷിക്കൂ", "pilot_toast_downloaded": "{n} പാട്ടുകൾ ഡൗൺലോഡ് ചെയ്തു", "pilot_toast_empty": "സെഷൻ ശൂന്യമാണ്", "pilot_confirm_clear": "സൂക്ഷിച്ച {n} പൈലറ്റ് പാട്ടുകൾ മായ്ക്കണോ?", "pilot_toast_cleared": "സെഷൻ മായ്ച്ചു", "calib_title": "സ·പ സ്വയം ക്രമീകരണ പരിശോധന", "calib_ready": "തയ്യാറാണ്", "calib_checking": "സ·പ ആവൃത്തി പരിശോധിക്കുന്നു…", "calib_verified": "സ·പ ആവൃത്തി ഉറപ്പുവരുത്തി", "calib_step_sa": "1. സ (ഷഡ്ജം)", "calib_step_pa": "2. പ (പഞ്ചമം)", "calib_step_ratio": "3. പ/സ അനുപാതം", "calib_waiting": "കാത്തിരിക്കുന്നു", "calib_listening": "കേൾക്കുന്നു…", "calib_expected": "പ്രതീക്ഷിക്കുന്നത്: {hz} Hz", "calib_measured_empty": "അളന്നത്: – Hz", "calib_measured_wait": "അളന്നത്: കാത്തിരിക്കുന്നു…", "calib_measured_listen": "അളന്നത്: കേൾക്കുന്നു…", "calib_measured_val": "അളന്നത്: {hz} Hz ({err}¢)", "calib_ratio_text": "പ / സ അനുപാതം: {ratio} (3 : 2)", "calib_offset_text": "തിരുത്തൽ: {offset}¢", "calib_offset_applied": "തിരുത്തൽ: {offset}¢ ക്രമീകരിച്ചു", "calib_badge_play_sa": "സ കേൾപ്പിക്കുന്നു", "calib_badge_ok_sa": "സ ശരി", "calib_badge_play_pa": "പ കേൾപ്പിക്കുന്നു", "calib_badge_ok_pa": "പ ശരി", "tip_scale_eyebrow": "ആധാര ശ്രുതി · {kattai}", "tip_scale_title": "ശ്രുതി: {name} ({kattai}) · സ = {hz} Hz", "tip_scale_body": "{desc}<ul><li><strong>മന്ദ്ര സ്ഥായി സ:</strong> {low} Hz</li><li><strong>മധ്യ സ്ഥായി സ:</strong> {mid} Hz</li><li><strong>താര സ്ഥായി സ:</strong> {high} Hz</li></ul>", "tip_swara_eyebrow": "സ്വരസ്ഥാനം {idx} · {inst}", "tip_swara_title": "{variant} · {fullName}", "tip_swara_body": "<strong>{scale} ({kattai})</strong> ശ്രുതിയിൽ <em>{fullName}</em> = <strong>{hz} Hz</strong> (അനുപാതം: <code>{ratio}</code>).<br/><em>മൗസ് വെക്കുമ്പോഴോ അമർത്തുമ്പോഴോ ഈ സ്വരം ({inst}) തുടർച്ചയായി കേൾക്കാം.</em>", "tip_raga_trigger_eyebrow": "തിരഞ്ഞെടുത്ത രാഗം", "tip_raga_trigger_title": "{name}", "tip_raga_trigger_mela": "<li><strong>മേളകർത്താ:</strong> #{num} {name}</li>", "tip_raga_trigger_janya": "<li><strong>മാതൃ മേളകർത്താ:</strong> #{num} {name}</li>", "tip_raga_trigger_body": "<ul>{lineage}<li><strong>ആരോഹണം:</strong> {aro}</li><li><strong>അവരോഹണം:</strong> {ava}</li></ul>", "tip_mic_eyebrow": "മൈക്രോഫോൺ", "tip_mic_title": "മൈക്കിലൂടെ കേൾക്കുക (സ്വരങ്ങളും രാഗവും താളവും)", "tip_mic_html": "തിരഞ്ഞെടുത്ത <strong>ശ്രുതിയിലെ സ്വരങ്ങളും പിച്ച് കൃത്യതയും</strong> തത്സമയം കാണാനും, അതേസമയം <strong>രാഗവും ശ്രുതിയും താളവും</strong> കണ്ടെത്താനും സാധിക്കും.", "tip_tab_eyebrow": "ടാബ് ഓഡിയോ", "tip_tab_title": "YouTube / സംഗീത ടാബിൽ നിന്ന് നേരിട്ട് കേൾക്കുക", "tip_tab_html": "മറ്റൊരു Chrome ടാബിൽ പ്ലേ ചെയ്യുന്ന പാട്ടിന്റെ സ്റ്റീരിയോ ശബ്ദം മുറിയിലെ ശബ്ദമില്ലാതെ നേരിട്ട് കേട്ട് <strong>രാഗവും ശ്രുതിയും താളവും</strong> തത്സമയം കണ്ടെത്തുന്നു (പോപ്പ്-അപ്പിൽ <strong>Share tab audio</strong> ടിക്ക് ചെയ്യുക).", "tip_drone_eyebrow": "ആധാര ശ്രുതി", "tip_drone_title": "തമ്പുരു ശ്രുതി (On / Off)", "tip_drone_html": "തിരഞ്ഞെടുത്ത ശ്രുതിയിൽ തമ്പുരു ഓൺ അല്ലെങ്കിൽ ഓഫ് ചെയ്യുന്നു. മൈക്ക് ഓണായിരിക്കുമ്പോൾ നിങ്ങൾ പാടിത്തുടങ്ങിയാൽ <strong>1 സെക്കൻഡിന് ശേഷം</strong> തമ്പുരു തനിയെ ഓഫാകും.", "tip_drone_mode_eyebrow": "തമ്പുരു രീതി", "tip_drone_mode_title": "ശ്രുതി രീതി തിരഞ്ഞെടുക്കുക (സ / പ·സ / മ·സ)", "tip_drone_mode_html": "<strong>സ മാത്രം:</strong> മദ്ധ്യസ്ഥായി ഷഡ്ജം മാത്രം.<br/><strong>പ · സ:</strong> പഞ്ചമവും ഷഡ്ജവും ചേർന്ന തമ്പുരു.<br/><strong>മ · സ:</strong> പഞ്ചമം ഇല്ലാത്ത രാഗങ്ങൾക്ക് (ഹിന്ദോളം, ശ്രീരഞ്ജിനി പോലുള്ളവ) ശുദ്ധ മധ്യമവും ഷഡ്ജവും.", "tip_lang_eyebrow": "ഭാഷ · Language", "tip_lang_title": "മലയാളം / English മാറ്റുക", "tip_lang_html": "ആപ്പിലെ എല്ലാ പേരുകളും രാഗങ്ങളും സ്വരങ്ങളും <strong>മലയാളത്തിനും ഇംഗ്ലീഷിനും</strong> ഇടയിൽ ഉടൻ മാറ്റാം.", "tip_theme_eyebrow": "തീം", "tip_theme_title": "വെളിച്ചം / ഇരുട്ട് തീം മാറ്റുക", "tip_theme_html": "ഇളം (Ivory) തീമും ഇരുണ്ട (Rosewood) തീമും തമ്മിൽ ഉടൻ മാറുന്നു.", "tip_tools_eyebrow": "കൂടുതൽ ഉപകരണങ്ങൾ", "tip_tools_title": "സ്വയം ക്രമീകരണവും വിശകലന JSON-ഉം", "tip_tools_html": "<strong>സ·പ സ്വയം ക്രമീകരണം</strong> നടത്താനും വിശകലന <strong>JSON ഡൗൺലോഡ്</strong> ചെയ്യാനും ഇവിടെ ക്ലിക്ക് ചെയ്യുക.", "tip_sruthi_down_eyebrow": "ശ്രുതി താഴ്ത്തുക", "tip_sruthi_down_title": "അര കട്ട താഴ്ത്തുക (-1 സെമിടോൺ)", "tip_sruthi_down_html": "ആധാര ശ്രുതി (സ) അര കട്ട താഴേക്ക് മാറ്റുന്നു.", "tip_sruthi_up_eyebrow": "ശ്രുതി ഉയർത്തുക", "tip_sruthi_up_title": "അര കട്ട ഉയർത്തുക (+1 സെമിടോൺ)", "tip_sruthi_up_html": "ആധാര ശ്രുതി (സ) അര കട്ട മുകളിലേക്ക് മാറ്റുന്നു.", "tip_sruthi_auto_eyebrow": "സ്വയം ശ്രുതി", "tip_sruthi_auto_title": "ശ്രുതി പൂട്ട് തുറന്ന് Auto-ലേക്ക് മടങ്ങുക", "tip_sruthi_auto_html": "നിങ്ങൾ തിരഞ്ഞെടുത്ത ശ്രുതിയിൽ പൂട്ടിയിരുന്ന രാഗം കണ്ടെത്തൽ വീണ്ടും സ്വയം (Auto) ശ്രുതി കണ്ടെത്തലിലേക്ക് മാറ്റുന്നു.", "tip_rd_state_eyebrow": "നിഗമന നില", "tip_rd_state_title": "പറയാനാവില്ല · സാധ്യതകൾ", "tip_rd_state_html": "<strong>പറയാനാവില്ല:</strong> മതിയായ ഗാനം ഇല്ലാത്തപ്പോഴോ സ്വരങ്ങൾ വ്യക്തമല്ലാത്തപ്പോഴോ തെറ്റായ രാഗം കാണിക്കില്ല.<br/><strong>സാധ്യതകൾ:</strong> ഏറ്റവും യോജിക്കുന്ന 3 രാഗങ്ങൾ വരെ കാണിക്കുന്നു. ഏതെങ്കിലും വരിയിൽ അമർത്തി <strong>സ</strong> കേട്ട് ചെവികൊണ്ട് ഉറപ്പാക്കാം.", "tip_rd_pool_eyebrow": "രാഗ പട്ടിക", "tip_rd_pool_title": "പ്രധാന 60 അല്ലെങ്കിൽ എല്ലാം (223)", "tip_rd_pool_html": "<strong>പ്രധാന 60:</strong> മലയാളം സിനിമാ ഗാനങ്ങളിൽ ~87% വരുന്ന 60 പ്രധാന രാഗങ്ങളിൽ തിരയുന്നു.<br/><strong>എല്ലാം (223):</strong> ശാസ്ത്രീയ സംഗീതത്തിനും അപൂർവ്വ രാഗങ്ങൾക്കും.", "tip_rd_reset_eyebrow": "പുനഃസജ്ജമാക്കുക", "tip_rd_reset_title": "ശേഖരിച്ച വിവരങ്ങൾ മായ്ക്കുക", "tip_rd_reset_html": "ഇതുവരെ ശേഖരിച്ച സ്വര വിവരങ്ങൾ മായ്ച്ച് പുതിയ പാട്ട് പരിശോധിക്കാൻ തയ്യാറാകുന്നു. മൈക്കോ ടാബ് ഓഡിയോയോ പ്രവർത്തിക്കുകയാണെങ്കിൽ കേൾക്കൽ തുടരും.", "tip_rd_preview_sa_eyebrow": "സ പരിശോധന", "tip_rd_preview_sa_title": "കണ്ടെത്തിയ ആധാര ശ്രുതി (സ) കേൾക്കുക", "tip_rd_preview_sa_html": "കണ്ടെത്തിയ ആധാര ശ്രുതി (സ) കേൾപ്പിക്കുന്നു. പാട്ടിന്റെ ശ്രുതിയുമായി ചേരുന്നുണ്ടോ എന്ന് ചെവികൊണ്ട് ഉറപ്പാക്കാം.", "tip_rd_thala_eyebrow": "താളവും വേഗതയും", "tip_rd_thala_title": "കണ്ടെത്തിയ താളവും കാലവും (BPM)", "tip_rd_thala_html": "പാട്ടിലെ താളവാദ്യങ്ങളുടെ ആവൃത്തി വിശകലനം ചെയ്ത് <strong>ആദി താളം</strong>, <strong>രൂപക താളം</strong>, <strong>മിശ്ര ചാപ്പ്</strong>, <strong>ഖണ്ഡ ചാപ്പ്</strong> എന്നിവയും വേഗതയും തിരിച്ചറിയുന്നു.", "tip_rd_track_eyebrow": "ട്രാക്ക് വേർതിരിക്കൽ", "tip_rd_track_title": "വോക്കൽ, താളവാദ്യം, സംസാരം, ഗ്ലൈഡ്", "tip_rd_track_html": "പാട്ടിൽ എത്ര സമയം വോക്കൽ കിട്ടി, എത്ര താളവാദ്യ ഊർജ്ജം നീക്കി, എത്ര സംസാരവും ഗ്ലൈഡുകളും ഒഴിവാക്കി എന്നതിന്റെ വിവരം.", "tip_clock_eyebrow": "സ്വര ചക്രം", "tip_clock_title": "16 കർണ്ണാടക സ്വരസ്ഥാനങ്ങൾ", "tip_clock_html": "12 സ്ഥാനങ്ങളിലായി 16 കർണ്ണാടക സ്വരഭേദങ്ങളും (<strong>രി2/ഗ1, രി3/ഗ2, ധ2/നി1, ധ3/നി2</strong> ഉൾപ്പെടെ) കാണിക്കുന്നു. ഏത് സ്വരത്തിലും അമർത്തി കേൾക്കാം. ആരോഹണവും അവരോഹണവും വ്യത്യസ്തമാണെങ്കിൽ സ്വർണ്ണവും നീലയും അമ്പുകളാൽ വേർതിരിക്കുന്നു.", "tip_varisai_eyebrow": "അഭ്യാസ ക്രമം", "tip_varisai_title": "വരിശകൾ തിരഞ്ഞെടുക്കുക", "tip_varisai_html": "തിരഞ്ഞെടുത്ത രാഗത്തിന്റെ <strong>ആരോഹണം &amp; അവരോഹണം</strong>, <strong>സരള വരിശ (1 മുതൽ 14)</strong>, <strong>ജണ്ഡ വരിശ (1 മുതൽ 6)</strong>, <strong>വക്ര വരിശ (1 മുതൽ 6)</strong> എന്നിവയിൽ ഏതും തിരഞ്ഞെടുക്കാം.", "tip_play_seq_eyebrow": "സ്വരക്രമം", "tip_play_seq_title": "മുഴുവൻ വരിശയും കേൾക്കുക", "tip_play_seq_html": "തിരഞ്ഞെടുത്ത വരിശയിലെ എല്ലാ സ്വരങ്ങളും തിരഞ്ഞെടുത്ത നാദത്തിൽ തുടർച്ചയായി കേൾപ്പിക്കുന്നു.", "tip_instrument_eyebrow": "നാദം", "tip_instrument_title": "സംഗീത ഉപകരണം അല്ലെങ്കിൽ ശബ്ദം", "tip_instrument_html": "ഹാർമോണിയം, പിയാനോ, വയലിൻ, ഗിറ്റാർ, പുല്ലാങ്കുഴൽ, വീണ, പുരുഷ ശബ്ദം, സ്ത്രീ ശബ്ദം എന്നിവയിൽ ഏതും തിരഞ്ഞെടുക്കാം.", "tip_speed_eyebrow": "വേഗത", "tip_speed_title": "സ്വരക്രമ വേഗത (0.1× മുതൽ 2.5×)", "tip_speed_html": "വരിശ കേൾക്കുമ്പോൾ വേഗത കൂട്ടാനോ കുറയ്ക്കാനോ ഇവിടെ ക്രമീകരിക്കാം."}, "en": {"doc_title": "Ente Paattu Teacher · Carnatic Music Practice & Raga Detective", "doc_desc": "Ente Paattu Teacher: interactive Carnatic music companion for practicing ragas, swaras, sruthi, and varisais, and identifying raga, tonic, and thala from live songs.", "brand_name": "Ente Paattu Teacher", "helper_default": "Guide", "raga_picker_aria": "Select Raga", "raga_search_placeholder": "Search raga (English, Malayalam, or #1..72)...", "raga_tab_popular": "Popular", "raga_tab_melakarta": "Melakarta (72)", "raga_tab_all": "All (234)", "raga_lineage_mela": "Melakarta #{num}", "raga_lineage_parent": "Parent Melakarta #{num}: {name}", "raga_lineage_switch_hint": "Switch", "raga_janyas_heading": "Popular Janyas ({count})", "raga_janyas_none": "No popular Janya ragas cataloged under this Melakarta", "raga_no_matches": "No matching ragas found", "raga_mela_badge": "Mela #{num}", "raga_janya_of": "Janya · #{num} {name}", "raga_janya_plain": "Janya Raga", "raga_arohanam": "Arohanam", "raga_avarohanam": "Avarohanam", "raga_other_melakartas": "Other Melakarta Ragas", "raga_open_explorer": "Classify & Filter Ragas →", "mode_ragas": "Ragas", "raga_cat_search_placeholder": "Filter ragas (English, Malayalam, or #1..72)...", "raga_cat_scope_all": "All (234)", "raga_cat_scope_popular": "Popular", "raga_cat_scope_melakarta": "Melakarta (72)", "raga_cat_sort_aria": "Sort ragas", "raga_cat_sort_popular": "Popular", "raga_cat_sort_mela": "Melakarta #", "raga_cat_sort_notes": "Note Count", "raga_cat_sort_name": "Name (A to Z)", "raga_cat_filters_hide": "Hide filters", "raga_cat_filters_show": "Show filters", "raga_cat_filters_active": "Filters ({n})", "raga_cat_count": "{shown} / {total} ragas", "raga_cat_clear_all": "Clear all", "raga_cat_empty": "No ragas match these filters", "raga_cat_3state_hint": "1st click include · 2nd click exclude · 3rd click clear", "raga_cat_cue_neutral": "Click to include", "raga_cat_cue_selected": "Included · click again to exclude", "raga_cat_cue_excluded": "Excluded · click again to clear", "raga_facet_notes_title": "Number of Notes", "raga_facet_aroava_title": "Ascent & Descent Notes", "raga_facet_order_title": "Scale Order", "raga_facet_sym_title": "Swara Clock Symmetry", "raga_bucket_notes_4": "4 (Chatuswara)", "raga_bucket_notes_5": "5 (Audava)", "raga_bucket_notes_6": "6 (Shadava)", "raga_bucket_notes_7": "7 (Sampoorna)", "raga_bucket_notes_8p": "8+ (Bhashanga)", "raga_bucket_aroava_same": "Same notes", "raga_bucket_aroava_diff": "Different notes", "raga_bucket_order_mono": "Monotonic", "raga_bucket_order_vakra": "Vakra (Zig-zag)", "raga_bucket_sym_yes": "Has Symmetry Axis", "raga_bucket_sym_no": "No Symmetry Axis", "raga_tag_notes": "{n} notes", "raga_tag_diff": "↑≠↓ Diff", "raga_tag_vakra": "Vakra", "raga_tag_sym": "Axis {axis}", "raga_chip_exclude_prefix": "Not: ", "tip_facet_notes_eyebrow": "Classification 1", "tip_facet_notes_title": "Distinct Swaras Used by the Raga", "tip_facet_notes_html": "Total unique swara positions across Arohanam and Avarohanam. Example: <strong>5 (Audava)</strong> = Mohanam, <strong>6 (Shadava)</strong> = Sreeranjini, <strong>7 (Sampoorna)</strong> = Kalyani, <strong>8+ (Bhashanga)</strong> = Bhairavi.<br/><em>1st click includes · 2nd click excludes · 3rd click clears.</em>", "tip_facet_aroava_eyebrow": "Classification 2", "tip_facet_aroava_title": "Do Arohanam & Avarohanam Use Different Notes?", "tip_facet_aroava_html": "<strong>Same notes:</strong> Ascending and descending scales share the exact same swara set (example: Mohanam, Kalyani).<br/><strong>Different notes:</strong> Certain swaras appear only going up or only coming down (example: Bilahari, Kambhoji, Abheri).", "tip_facet_order_eyebrow": "Classification 3", "tip_facet_order_title": "Strict Monotonic vs. Vakra (Zig-zag) Contour", "tip_facet_order_html": "<strong>Monotonic:</strong> Notes climb strictly upward in Arohanam and step strictly downward in Avarohanam.<br/><strong>Vakra:</strong> The scale reverses direction mid-phrase (example: Shahana, Anandabhairavi, Darbari Kanada).", "tip_facet_sym_eyebrow": "Classification 4", "tip_facet_sym_title": "Mirror Axis of Symmetry on the Swara Clock", "tip_facet_sym_html": "Ragas whose Swara Clock notes mirror identically across a straight line through the 12-note circle (example: Mayamalavagowla along <strong>S–M2</strong>, Mohanam along <strong>R2–D1</strong>, Kalyani along <strong>G2–D2</strong>).", "mic_listen": "Mic", "mic_listening": "Stop", "tab_audio": "Tab Audio", "tab_stop": "Stop Tab", "app_audio": "App Audio", "app_stop": "Stop App", "tab_audio_short": "Tab", "app_audio_short": "App", "tab_stop_short": "Stop", "rd_source_app": "App Audio active (internal playback)", "rd_status_app": "App · {sec}s · {n} {unit}", "rd_status_starting": "Starting…", "rd_err_android_min": "App Audio capture requires Android 10 or newer", "rd_err_android_denied": "App Audio capture permission was declined", "tip_app_eyebrow": "App Audio", "tip_app_title": "Capture Directly from Music Apps on This Phone", "tip_app_html": "Analyses clean stereo audio played by YouTube, Chrome, or other music apps on your phone using Android playback capture to identify <strong>raga, tonic, and thala</strong> in real time.", "tambura_off": "Tambura", "tambura_on": "Tambura: On", "tambura_mode_aria": "Choose Tambura tuning", "lang_toggle_aria": "Switch language (Malayalam / English)", "theme_toggle_aria": "Toggle Light and Dark Theme", "tools_btn_aria": "More tools", "tools_heading": "Tools", "tools_drone_mode": "Tambura Tuning", "drone_sa_only": "Sa only", "drone_pa_sa": "Pa · Sa", "drone_ma_sa": "Ma · Sa", "tools_calibrate": "Self-Calibrate (Sa·Pa)", "tools_calibrate_running": "Checking Sa·Pa…", "tools_calibrate_done": "Sa·Pa Calibrated", "tools_export_json": "Export Diagnostics JSON", "tools_android_app": "Download Android App (APK)", "android_download_btn": "Download Android App (APK)", "android_download_note": "Offline · Detects songs playing in other apps", "https_notice_label": "Microphone Notice:", "https_notice_body": "Your browser may require HTTPS to access the microphone.", "android_mic_notice_body": "Allow Microphone permission for Ente Paattu Teacher in Android Settings to listen.", "https_switch_btn": "Switch to HTTPS", "sruthi_down_aria": "Lower Sruthi by half-kattai", "sruthi_up_aria": "Raise Sruthi by half-kattai", "sruthi_grid_aria": "12 Chromatic Sruthi Scales", "kattai_unit": "Kattai", "kattai_short": "K", "sruthi_locked_badge": "Locked: {scale}", "sruthi_auto_btn": "Auto", "sruthi_auto_title": "Unlock Sruthi and return to automatic detection", "workspace_aria": "Swara Clock, Practice, and Song Detective", "mode_practice": "Practice", "mode_detective": "Song Detective", "accuracy_fmt": "Pitch Accuracy: {pct}% in tune", "accuracy_empty": "Pitch Accuracy: –", "clock_aro": "Arohanam", "clock_ava": "Avarohanam", "clock_kattai_fmt": "{k} Kattai", "clock_axis_badge": "Axis · {axis}", "tip_clock_axis_eyebrow": "Swara Clock Symmetry", "tip_clock_axis_title": "Axis of Symmetry: {axis}", "tip_clock_axis_html": "This raga is mirror-symmetric across the <strong>{axis}</strong> line on the 12-semitone Swara Clock.", "clock_rotate_left": "Left", "clock_rotate_right": "Right", "clock_rotate_sa_up": "Sa ↑", "clock_rotate_sa_down": "Sa ↓", "clock_rotate_auto": "Auto", "clock_rotate_idle_hint": "Rotate distribution to align Sa", "clock_rotate_top_badge": "Top {n} notes", "tip_clock_rotate_left_eyebrow": "Rotate Distribution", "tip_clock_rotate_left_title": "Rotate Note Distribution Left (Raise Sa +1 Semitone)", "tip_clock_rotate_left_html": "Rotates the detected note petals counter-clockwise by 1 semitone, <strong>raising Sa (+½ Kattai)</strong> and restricting matches to ragas matching the <strong>top frequent notes (up to 7)</strong> relative to the chosen Sa.", "tip_clock_rotate_right_eyebrow": "Rotate Distribution", "tip_clock_rotate_right_title": "Rotate Note Distribution Right (Lower Sa −1 Semitone)", "tip_clock_rotate_right_html": "Rotates the detected note petals clockwise by 1 semitone, <strong>lowering Sa (−½ Kattai)</strong> and restricting matches to ragas matching the <strong>top frequent notes (up to 7)</strong> relative to the chosen Sa.", "tip_clock_rotate_auto_eyebrow": "Auto Detection", "tip_clock_rotate_auto_title": "Clear Rotation Filter and Resume Auto Detection", "tip_clock_rotate_auto_html": "Releases the manual Sa lock and top-notes restriction so Song Detective searches all 12 tonics automatically.", "varisai_label": "Varisai:", "play_sequence": "Play", "stop_sequence": "Stop", "instrument_label": "Sound:", "speed_label": "Speed:", "speed_down_aria": "Decrease Speed", "speed_up_aria": "Increase Speed", "varisai_grp_aro_ava": "Arohanam & Avarohanam", "varisai_aro_ava_name": "Arohanam & Avarohanam", "varisai_grp_sarali": "Sarali Varisai", "varisai_sarali_n": "Sarali Varisai {n}", "varisai_grp_janta": "Janta Varisai", "varisai_janta_n": "Janta Varisai {n}", "varisai_grp_vakra": "Vakra Varisai", "varisai_vakra_n": "Vakra Varisai {n}", "inst_harmonium": "Harmonium", "inst_piano": "Piano", "inst_violin": "Violin", "inst_guitar": "Guitar", "inst_flute": "Bamboo Flute", "inst_veena": "Veena", "inst_vocal_male": "Male Voice", "inst_vocal_female": "Female Voice", "rd_title": "Raga, Sruthi & Thala", "rd_state_sure": "Confident", "rd_state_possibilities": "Possibilities", "rd_state_cannot_tell": "Cannot Tell", "rd_status_ready": "Ready", "rd_status_tab": "Tab · {sec}s · {n} {unit}", "rd_status_mic": "Mic · {sec}s · {n} {unit}", "rd_status_file": "File · {sec}s · {n} {unit}", "rd_status_stopped": "Stopped · {sec}s · {n} {unit}", "swara_unit_one": "swara", "swara_unit_other": "swaras", "rd_source_idle": "Start Mic or Tab Audio in the top bar to listen", "rd_source_idle_app": "Start Mic or App Audio in the top bar to listen", "rd_source_tab": "Tab Audio active (YouTube / Music)", "rd_source_mic": "Microphone active (pitch, raga & thala)", "rd_source_mic_drone": "Microphone active (Tambura on · begin singing)", "rd_source_file": "Audio file analysis", "rd_pool_film50": "Top 60 Film", "rd_pool_all": "All (223)", "rd_reset_btn": "Reset", "rd_tonic_label": "Tonic:", "rd_preview_sa": "Sa", "rd_thala_label": "Thala:", "rd_thala_measuring": "Measuring…", "thala_adi": "Adi Thala (4+2+2)", "thala_rupaka": "Rupaka Thala (3 / 6)", "thala_misra_chapu": "Misra Chapu (3+2+2)", "thala_khanda_chapu": "Khanda Chapu (2+3)", "thala_free": "Free Rhythm", "rd_chroma_title": "Swara distribution: {scale} ({kattai}){raga}", "rd_family_label": "Swara set:", "rd_family_top_label": "Top {n} notes (Sa = {scale}):", "rd_hint_grahabhedam": "Grahabhedam possible · click a row to audition Sa and compare on Swara Clock", "rd_hint_possibilities": "Shortlist · click any row to audition Sa and inspect on Swara Clock", "rd_hint_rotated": "{count} matching ragas for top {n} notes with Sa = {scale}", "rd_abstain_rot_nomatch_title": "Cannot Tell · No Raga Matches Sa = {scale}", "rd_abstain_rot_nomatch_desc": "No raga in the active pool contains all top {n} notes ({swaras}) with Sa = {scale}. Rotate left or right to align Sa.", "rd_col_deduced": "Deduced Possibilities", "rd_col_recent": "Previously Selected", "rd_clear_recent": "Clear", "rd_row_title": "Apply this raga and sruthi and audition Sa", "rd_recent_del_aria": "Remove this saved entry", "rd_recent_empty_title": "No saved selections yet", "rd_recent_empty_desc": "Click any deduced match on the left or pick a raga and sruthi above to keep it here for quick A/B comparison.", "rd_try_all_btn": "Try All (223)", "rd_abstain_few_title": "Cannot Tell · Too Few Swaras", "rd_abstain_few_desc": "Fewer than 3 distinct swaras heard so far. Play the vocal pallavi section of the song.", "rd_abstain_nonvocal_title": "Cannot Tell · No Clear Vocal Melody", "rd_abstain_nonvocal_desc": "Audio looks mostly instrumental or percussive. Play a section where the lead vocal enters.", "rd_abstain_pool_title": "Cannot Tell · Outside Top 60 Pool", "rd_abstain_pool_desc": "The heard swaras do not fit the Top 60 film ragas. Switch to \"All (223)\" for classical or rare ragas.", "rd_abstain_poor_title": "Cannot Tell · Ambiguous Swara Fit", "rd_abstain_poor_desc": "The heard swaras do not cleanly match a single raga (possibly ragamalika or dense orchestral backing).", "rd_abstain_listening_title": "Cannot Tell · Listening to Song…", "rd_abstain_listening_desc": "Collecting lead vocal swaras. Play 30 to 60 seconds from the pallavi for candidate ragas to appear.", "rd_abstain_ready_title": "Cannot Tell · Ready to Listen", "rd_abstain_ready_desc": "Play 30 to 60 seconds from the pallavi via Mic or Tab Audio. Up to 3 likely ragas will appear once the swaras clarify.", "rd_abstain_ready_desc_app": "Play 30 to 60 seconds from the pallavi via Mic or App Audio. Up to 3 likely ragas will appear once the swaras clarify.", "rd_sub_mela": "Mela #{num}", "rd_sub_janya": "Janya · {parent} #{num}", "rd_sub_janya_plain": "Janya Raga", "rd_sub_swaras": "{matched}/{total} swaras", "rd_sub_grahabhedam": "Grahabhedam", "rd_sub_anya": "Anya: {swaras}", "rd_err_no_tab_audio": "Tab audio capture is not supported in this browser", "rd_err_no_audio_track": "No audio captured · check \"Share tab audio\"", "pilot_summary_title": "Measurement & Pilot Log", "pilot_summary_meta": "tap: {tap} ({pct}) · {count} saved", "pilot_track_empty": "Vocal track –", "pilot_track_stats": "Vocal {vocal}% · Drums {drum}% removed · Glide {glide}%{talk}", "pilot_track_talk": " · Speech {sec}s skipped", "pilot_health": "tap: {tap} · processed: {pct}{resets}", "pilot_resets": " · resets: {n}", "pilot_select_placeholder": "Pick a pilot song (30 songs + 6 controls)…", "pilot_group_songs": "Pilot Set (30 Malayalam Film Songs)", "pilot_group_controls": "Control Checks (6 · expect Cannot Tell)", "pilot_title_placeholder": "Song title", "pilot_expected_placeholder": "Expected raga", "pilot_ear_placeholder": "Ear-checked Sruthi (optional)", "pilot_judgment_placeholder": "Judgment…", "pilot_j_top1": "Correct (#1)", "pilot_j_top3": "In Top 3 (#2 to #3)", "pilot_j_abstained": "Abstained correctly (Control)", "pilot_j_wrong": "Wrong", "pilot_j_unsure": "Unsure", "pilot_copy_btn": "Copy Scorecard", "pilot_save_btn": "Save to Session", "pilot_bundle_btn": "Export All (JSON)", "pilot_clear_btn": "Clear Session", "pilot_toast_copied": "Scorecard copied", "pilot_toast_saved": "Saved ({n} songs)", "pilot_toast_quota": "Storage full · download JSON bundle", "pilot_toast_need_song": "Save at least one song first", "pilot_toast_downloaded": "Downloaded {n} songs", "pilot_toast_empty": "Session is empty", "pilot_confirm_clear": "Clear all {n} saved pilot songs?", "pilot_toast_cleared": "Session cleared", "calib_title": "Sa·Pa Acoustic Self-Calibration", "calib_ready": "Ready", "calib_checking": "Checking Sa·Pa frequencies…", "calib_verified": "Sa·Pa frequency ratio verified", "calib_step_sa": "1. Sa (Shadjam)", "calib_step_pa": "2. Pa (Panchamam)", "calib_step_ratio": "3. Pa / Sa Ratio", "calib_waiting": "Waiting", "calib_listening": "Listening…", "calib_expected": "Expected: {hz} Hz", "calib_measured_empty": "Measured: – Hz", "calib_measured_wait": "Measured: waiting…", "calib_measured_listen": "Measured: listening…", "calib_measured_val": "Measured: {hz} Hz ({err}¢)", "calib_ratio_text": "Pa / Sa Ratio: {ratio} (3 : 2)", "calib_offset_text": "Offset: {offset}¢", "calib_offset_applied": "Offset: {offset}¢ applied", "calib_badge_play_sa": "Playing Sa", "calib_badge_ok_sa": "Sa OK", "calib_badge_play_pa": "Playing Pa", "calib_badge_ok_pa": "Pa OK", "tip_scale_eyebrow": "Tonic Sruthi · {kattai}", "tip_scale_title": "Sruthi: {name} ({kattai}) · Sa = {hz} Hz", "tip_scale_body": "{desc}<ul><li><strong>Mandra Sthayi Sa:</strong> {low} Hz</li><li><strong>Madhya Sthayi Sa:</strong> {mid} Hz</li><li><strong>Tara Sthayi Sa:</strong> {high} Hz</li></ul>", "tip_swara_eyebrow": "Swara {idx} · {inst}", "tip_swara_title": "{variant} · {fullName}", "tip_swara_body": "In <strong>{scale} ({kattai})</strong>, <em>{fullName}</em> = <strong>{hz} Hz</strong> (ratio <code>{ratio}</code>).<br/><em>Hover or press and hold to sustain this note on {inst}.</em>", "tip_raga_trigger_eyebrow": "Active Raga", "tip_raga_trigger_title": "{name}", "tip_raga_trigger_mela": "<li><strong>Melakarta:</strong> #{num} {name}</li>", "tip_raga_trigger_janya": "<li><strong>Parent Melakarta:</strong> #{num} {name}</li>", "tip_raga_trigger_body": "<ul>{lineage}<li><strong>Arohanam:</strong> {aro}</li><li><strong>Avarohanam:</strong> {ava}</li></ul>", "tip_mic_eyebrow": "Microphone", "tip_mic_title": "Listen via Microphone (Pitch, Raga & Thala)", "tip_mic_html": "Tracks live <strong>swara pitch accuracy</strong> against your active Sruthi while simultaneously identifying <strong>raga, tonic, and thala</strong>.", "tip_tab_eyebrow": "Tab Audio", "tip_tab_title": "Capture Directly from YouTube / Music Tab", "tip_tab_html": "Analyses clean stereo audio straight from another Chrome tab without room noise to detect <strong>raga, tonic, and thala</strong> in real time (tick <strong>Share tab audio</strong> in the prompt).", "tip_drone_eyebrow": "Tambura Drone", "tip_drone_title": "Toggle Tambura Sruthi (On / Off)", "tip_drone_html": "Plays a continuous Tambura drone in your selected Sruthi. When the microphone is active, the drone automatically fades out <strong>1 second</strong> after you begin singing.", "tip_drone_mode_eyebrow": "Tambura Tuning", "tip_drone_mode_title": "Choose Drone Tuning (Sa / Pa·Sa / Ma·Sa)", "tip_drone_mode_html": "<strong>Sa only:</strong> Pure middle-octave Shadjam drone.<br/><strong>Pa · Sa:</strong> Classic Panchamam and Shadjam drone.<br/><strong>Ma · Sa:</strong> Shuddha Madhyamam and Shadjam for ragas without Pa (like Hindolam or Sreeranjini).", "tip_lang_eyebrow": "Language", "tip_lang_title": "Switch Between Malayalam and English", "tip_lang_html": "Instantly switches all labels, raga names, swara notation, tooltips, and Swara Clock readouts between <strong>Malayalam</strong> and <strong>English</strong>.", "tip_theme_eyebrow": "Appearance", "tip_theme_title": "Toggle Light and Dark Theme", "tip_theme_html": "Switch instantly between the warm <strong>Ivory Manuscript</strong> light theme and <strong>Tanjore Rosewood</strong> dark theme.", "tip_tools_eyebrow": "More Tools", "tip_tools_title": "Calibration & Diagnostics JSON", "tip_tools_html": "Run <strong>Sa·Pa Self-Calibration</strong> or export a <strong>Diagnostics JSON</strong> snapshot.", "tip_sruthi_down_eyebrow": "Lower Sruthi", "tip_sruthi_down_title": "Step Down Half-Kattai (-1 Semitone)", "tip_sruthi_down_html": "Shifts the base tonic (Sa) down by one semitone.", "tip_sruthi_up_eyebrow": "Raise Sruthi", "tip_sruthi_up_title": "Step Up Half-Kattai (+1 Semitone)", "tip_sruthi_up_html": "Shifts the base tonic (Sa) up by one semitone.", "tip_sruthi_auto_eyebrow": "Auto Sruthi", "tip_sruthi_auto_title": "Unlock Sruthi and Resume Auto Detection", "tip_sruthi_auto_html": "Releases the manual Sruthi lock so Song Detective searches all 12 tonics automatically.", "tip_rd_state_eyebrow": "Verdict State", "tip_rd_state_title": "Cannot Tell · Possibilities", "tip_rd_state_html": "<strong>Cannot Tell:</strong> Abstains honestly when vocals are unclear or ambiguous instead of guessing.<br/><strong>Possibilities:</strong> Lists up to 3 top matches. Click any row to audition <strong>Sa</strong> and inspect its swaras on the Swara Clock.", "tip_rd_pool_eyebrow": "Candidate Pool", "tip_rd_pool_title": "Top 60 Film or All 223 Ragas", "tip_rd_pool_html": "<strong>Top 60 Film:</strong> Covers ~87% of Malayalam film songs while filtering out rare Melakartas.<br/><strong>All (223):</strong> Full Carnatic catalog for classical concerts and rare ragas.", "tip_rd_reset_eyebrow": "Reset", "tip_rd_reset_title": "Clear Collected Swaras", "tip_rd_reset_html": "Clears the accumulated song analysis to start fresh on a new song. Live Mic or Tab Audio capture stays running.", "tip_rd_preview_sa_eyebrow": "Audition Sa", "tip_rd_preview_sa_title": "Play Detected Tonic (Sa)", "tip_rd_preview_sa_html": "Plays the detected tonic Sa so you can confirm by ear whether it matches the song.", "tip_rd_thala_eyebrow": "Thala & Tempo", "tip_rd_thala_title": "Detected Beat Cycle & BPM", "tip_rd_thala_html": "Analyses percussion accents to identify <strong>Adi Thala</strong>, <strong>Rupaka Thala</strong>, <strong>Misra Chapu</strong>, and <strong>Khanda Chapu</strong> along with tempo (BPM).", "tip_rd_track_eyebrow": "Track Separation", "tip_rd_track_title": "Vocal, Percussion, Speech & Glide Shares", "tip_rd_track_html": "Shows what fraction of the song carried lead vocals versus filtered percussion, speech, and pitch glides.", "tip_clock_eyebrow": "Swara Clock", "tip_clock_title": "Circular 16-Swarasthana Dial", "tip_clock_html": "Displays all 16 Carnatic swara variants across 12 chromatic positions (including split capsules for <strong>R2/G1, R3/G2, D2/N1, D3/N2</strong>). Hover or press any node to hear it. Distinct Arohanam and Avarohanam paths are drawn in brass and teal.", "tip_varisai_eyebrow": "Practice Exercise", "tip_varisai_title": "Select Varisai Sequence", "tip_varisai_html": "Choose <strong>Arohanam &amp; Avarohanam</strong>, <strong>Sarali Varisai (1 to 14)</strong>, <strong>Janta Varisai (1 to 6)</strong>, or <strong>Vakra Varisai (1 to 6)</strong> in the active raga.", "tip_play_seq_eyebrow": "Play Sequence", "tip_play_seq_title": "Play Entire Varisai Smoothly", "tip_play_seq_html": "Plays every swara in the selected exercise continuously using the chosen instrument or voice.", "tip_instrument_eyebrow": "Instrument / Voice", "tip_instrument_title": "Choose Reference Timbre", "tip_instrument_html": "Audition swaras on Harmonium, Piano, Violin, Guitar, Bamboo Flute, Veena, Male Voice, or Female Voice.", "tip_speed_eyebrow": "Tempo", "tip_speed_title": "Sequence Playback Speed (0.1× to 2.5×)", "tip_speed_html": "Adjusts how fast the varisai sequence plays back."}};
       const RD_PILOT_QUEUE_EN = ["Aaradyam Parayum (Mazhavilkavadi)", "Arivin Nilave", "Reethigowla Sample Song", "Kandu Njan Mizhikalil (Abhimanyu)", "Karuna Cheyvan Enthu Thamasam", "Kalpanthakalatholam (Ente Gramam)", "Sreeragamo Thedunnu Nee (Pavithram)", "Uthara Swayamvaram Kathakali (Danger Biscuit)", "Avanithan Pookkalathil", "Kannadi Adyamayen (Sargam)", "Rajahamsame (Chamayam)", "Vennila Chandanakinnam (Azhakiya Ravanan)", "Anuraga Vilochananayi (Neelathamara)", "Tharam Valkkannadi Nokki (Keli)", "Padmatheerthame Unaroo (Gayathri)", "Sangeethame Amarasallapame (Sargam)", "Kasthoori Manakkunnallo (Picnic)", "Devadundubhi Sandralayam (Ennennum Kannettante)", "Sowparnikamrutha Veechikal (Kizhakkunarum Pakshi)", "Swarnappakshi Swarnappakshi (Mazhayethum Munpe)", "Ambalappuzhe Unnikkannanodu Nee (Adwaytham)", "Thumbi Vaa Thumbakkudathin (Olangal)", "Vande Mukunda Hare (Devasuram)", "Pramadavanam Veendum (His Highness Abdullah)", "Alliyambal Kadavilannarakkuvellam (Rosy)", "Sangamam Sangamam (Triveni)", "Kevala Marthyabhasha Kelkkatha (Nakhakshathangal)", "Ragendu Kiranangal (Aval Viswasthayayirunnu)", "Shivakara Damaruka Layamayi (Kudumbasametham)", "Gopangane Athmasakhi (Bharatham)", "[Control 1] Pure Tone / Test Beep (440 Hz)", "[Control 2] Speech / News Anchor or Dialogue", "[Control 3] Karaoke / Backing-Only Instrumental (No Vocals)", "[Control 4] Devasabhathalam (His Highness Abdullah · Ragamalika)", "[Control 5] Santhatham Sumasharan (Ragamalika)", "[Control 6] Oru Dalam Mathram / Multi-Raga Medley (Ragamalika)"];
       let currentLang = (document.documentElement.getAttribute('lang') === 'en') ? 'en' : 'ml';
 
@@ -3618,6 +4396,117 @@
         list.sort((a, b) => ((b.sc || 0) - (a.sc || 0)) || (a.rank - b.rank));
       });
 
+      // Structural classification & Swara Clock reflection-symmetry engine across all 234 ragas
+      const SWARA_SEMI_MAP = {
+        S: 0, S_TOP: 12,
+        R1: 1, R2: 2, G1: 2, R3: 3, G2: 3, G3: 4,
+        M1: 5, M2: 6, P: 7,
+        D1: 8, D2: 9, N1: 9, D3: 10, N2: 10, N3: 11
+      };
+
+      function computeRagaMeta(raga) {
+        const aro = raga.arohanam || [];
+        const ava = raga.avarohanam || [];
+        const aroPcs = new Set([0]);
+        const avaPcs = new Set([0]);
+        const swaraBySlot = new Array(12).fill(null);
+        swaraBySlot[0] = 'S';
+
+        const addSeq = (seq, targetSet) => {
+          for (let i = 0; i < seq.length; i++) {
+            const raw = seq[i];
+            const norm = raw === 'S_TOP' ? 'S' : raw;
+            const pc = (SWARA_SEMI_MAP[norm] || 0) % 12;
+            targetSet.add(pc);
+            if (!swaraBySlot[pc]) swaraBySlot[pc] = norm;
+          }
+        };
+        addSeq(aro, aroPcs);
+        addSeq(ava, avaPcs);
+
+        const allPcs = new Set([...aroPcs, ...avaPcs]);
+        const noteCount = allPcs.size;
+        const noteBucket = noteCount <= 4 ? '4' : (noteCount >= 8 ? '8+' : String(noteCount));
+
+        // 2. Do arohanam and avarohanam follow different note sets?
+        let diffAroAva = aroPcs.size !== avaPcs.size;
+        if (!diffAroAva) {
+          for (const pc of aroPcs) {
+            if (!avaPcs.has(pc)) { diffAroAva = true; break; }
+          }
+        }
+
+        // 3. Non-strict monotonic arohanam or avarohanam (Vakra)
+        const aroVals = aro.map(k => SWARA_SEMI_MAP[k] !== undefined ? SWARA_SEMI_MAP[k] : 0);
+        const avaVals = ava.map((k, idx) => {
+          const base = SWARA_SEMI_MAP[k] !== undefined ? SWARA_SEMI_MAP[k] : 0;
+          // Nishadantya trailing mandra-sthayi note after S (e.g. Nadanamakriya: ... R1 S N3_lo)
+          if (idx === ava.length - 1 && idx > 0 && ava[idx - 1] === 'S' && base >= 9 && base < 12) {
+            return base - 12;
+          }
+          return base;
+        });
+        let aroVakra = false;
+        for (let i = 0; i < aroVals.length - 1; i++) {
+          if (aroVals[i] >= aroVals[i + 1]) { aroVakra = true; break; }
+        }
+        let avaVakra = false;
+        for (let i = 0; i < avaVals.length - 1; i++) {
+          if (avaVals[i] <= avaVals[i + 1]) { avaVakra = true; break; }
+        }
+        const isVakra = aroVakra || avaVakra;
+
+        // 4. Mirror axes of symmetry on the 12-semitone Swara Clock:
+        //    Axis k (0..11) reflects semitone x -> (k - x) mod 12; passes through k/2 and k/2 + 6.
+        //    Requires both arohanam and avarohanam pitch-class sets to reflect onto themselves
+        //    so every highlighted note & color role on the dial is truly mirror-symmetric.
+        const symmetryAxes = [];
+        for (let k = 0; k < 12; k++) {
+          let ok = true;
+          for (const x of aroPcs) {
+            if (!aroPcs.has((k - x + 12) % 12)) { ok = false; break; }
+          }
+          if (ok) {
+            for (const x of avaPcs) {
+              if (!avaPcs.has((k - x + 12) % 12)) { ok = false; break; }
+            }
+          }
+          if (ok) symmetryAxes.push(k);
+        }
+
+        return {
+          noteCount,
+          noteBucket,
+          diffAroAva,
+          aroVakra,
+          avaVakra,
+          isVakra,
+          symmetryAxes,
+          hasSymmetry: symmetryAxes.length > 0,
+          swaraBySlot
+        };
+      }
+
+      CARNATIC_RAGAS.forEach(r => { r.meta = computeRagaMeta(r); });
+
+      function getLocalizedSlotLabelForRaga(raga, slot) {
+        const s = ((slot % 12) + 12) % 12;
+        const key = raga && raga.meta && raga.meta.swaraBySlot && raga.meta.swaraBySlot[s];
+        if (key && SWARAS[key]) return getSwaraVariant(key);
+        const defArr = currentLang === 'en' ? RD_DEFAULT_SWARA_LABELS_EN : RD_DEFAULT_SWARA_LABELS;
+        return defArr[s] || '';
+      }
+
+      function formatSymmetryAxisLabel(raga, k) {
+        const kk = ((k % 12) + 12) % 12;
+        if (kk % 2 === 0) {
+          const m = kk / 2;
+          return `${getLocalizedSlotLabelForRaga(raga, m)}–${getLocalizedSlotLabelForRaga(raga, (m + 6) % 12)}`;
+        }
+        const m = (kk - 1) / 2;
+        return `${getLocalizedSlotLabelForRaga(raga, m)}/${getLocalizedSlotLabelForRaga(raga, (m + 1) % 12)}–${getLocalizedSlotLabelForRaga(raga, (m + 6) % 12)}/${getLocalizedSlotLabelForRaga(raga, (m + 7) % 12)}`;
+      }
+
       // =========================================================================
       // 2. APPLICATION STATE
       // =========================================================================
@@ -3625,11 +4514,21 @@
       const state = {
         ragaId: 'mayamalavagowla',    // Default Raga: മായാമാളവഗൗള
         scaleId: 'E',                 // Default Scale: E (3 കട്ട)
-        activePane: 'practice',       // 'practice' | 'detective'
+        activePane: 'practice',       // 'practice' | 'ragas' | 'detective'
         ragaComboOpen: false,
         ragaComboTab: 'popular',      // 'popular' | 'melakarta' | 'all'
         ragaComboQuery: '',
         ragaComboFocusIdx: -1,
+        ragaExplorer: {
+          query: '',
+          scope: 'all',               // 'all' | 'popular' | 'melakarta'
+          sort: 'popular',            // 'popular' | 'mela' | 'notes' | 'name'
+          facetsOpen: true,
+          notesInc: [], notesExc: [],
+          aroavaInc: [], aroavaExc: [],
+          orderInc: [], orderExc: [],
+          symInc: [], symExc: []
+        },
         droneMenuOpen: false,
         toolsMenuOpen: false,
         calibState: 'idle',           // 'idle' | 'running' | 'done'
@@ -3702,6 +4601,8 @@
         clockHitNodes: [],
         clockZoom: 1,
         clockActiveTouch: false,
+        clockPetalSpinRad: 0,
+        clockSpinLastMs: 0,
 
         // Song Raga, Sruthi & Thala Detective State (Unified Mic / Tab Audio / Audio File)
         ragaDetect: {
@@ -3766,6 +4667,10 @@
           chroma12Absolute: null,     // 12 absolute pitch-class time shares (0=C..11=B)
           chroma12Relative: null,     // 12 swara time shares relative to the top tonic (0=Sa..11=Ni3)
           viewSyncedToSelection: false, // True once user switches sruthi/raga to inspect grahabhedam
+          rotationFilterActive: false,  // True when user rotates Swara Clock note distribution left/right
+          rotationTopNotes: [],         // <= 7 top frequent swara offsets (0..11) relative to selected Sa
+          rotationTopMask: 0,           // 12-bit mask of rotationTopNotes
+          rotationMatchCount: 0,        // Number of ragas in active pool matching rotationTopMask
           candidates: [],             // At most 3 shown in 'possibilities', [] in 'cannot_tell'
           allCandidates: [],          // Top 5 internally for diagnostics
           verdict: null               // { state: 'cannot_tell'|'possibilities'|'sure', reason, familySwaras, ... }
@@ -5840,17 +6745,480 @@
           leftDiv.appendChild(nameSpan);
           leftDiv.appendChild(swSpan);
 
+          const rightDiv = document.createElement('span');
+          rightDiv.className = 'raga-opt-right';
+          if (r.meta) {
+            const nTag = document.createElement('span');
+            nTag.className = 'raga-mini-tag';
+            nTag.textContent = String(r.meta.noteCount);
+            rightDiv.appendChild(nTag);
+            if (r.meta.hasSymmetry) {
+              const sTag = document.createElement('span');
+              sTag.className = 'raga-mini-tag tag-sym';
+              sTag.textContent = formatSymmetryAxisLabel(r, r.meta.symmetryAxes[0]);
+              rightDiv.appendChild(sTag);
+            }
+          }
           const metaSpan = document.createElement('span');
           metaSpan.className = 'raga-opt-meta';
           metaSpan.textContent = metaText;
+          rightDiv.appendChild(metaSpan);
 
           btn.appendChild(leftDiv);
-          btn.appendChild(metaSpan);
+          btn.appendChild(rightDiv);
           btn.addEventListener('click', () => {
             selectRagaById(r.id, true, true);
             closeRagaPopover();
           });
           listEl.appendChild(btn);
+        });
+      }
+
+      // =========================================================================
+      // 9B. GRANTHAPPURA-STYLE 4-FACET 3-STATE RAGA CLASSIFIER & EXPLORER
+      // =========================================================================
+
+      function cycleThreeStateList(incArr, excArr, key) {
+        const incIdx = incArr.indexOf(key);
+        const excIdx = excArr.indexOf(key);
+        if (incIdx >= 0) {
+          incArr.splice(incIdx, 1);
+          if (excIdx < 0) excArr.push(key);
+          return 'excluded';
+        }
+        if (excIdx >= 0) {
+          excArr.splice(excIdx, 1);
+          return 'neutral';
+        }
+        incArr.push(key);
+        return 'selected';
+      }
+
+      function ragaMatchesFacetLists(val, incArr, excArr) {
+        if (incArr.length > 0 && !incArr.includes(val)) return false;
+        if (excArr.length > 0 && excArr.includes(val)) return false;
+        return true;
+      }
+
+      function getRagaExplorerMatches(ignoreFacet = null) {
+        const ex = state.ragaExplorer;
+        const q = (ex.query || '').trim().toLowerCase();
+        const scope = ex.scope || 'all';
+        return CARNATIC_RAGAS.filter(r => {
+          if (scope === 'melakarta' && !r.isMelakarta) return false;
+          if (scope === 'popular' && r.inPopular === false) return false;
+          if (q) {
+            const mlMatch = r.name.toLowerCase().includes(q);
+            const enNameMatch = (r.nameEn || '').toLowerCase().includes(q);
+            const enMatch = (r.enKeywords || '').toLowerCase().includes(q);
+            const idMatch = r.id.toLowerCase().includes(q);
+            const melaMatch = (r.melaNum && (`#${r.melaNum}` === q || String(r.melaNum) === q));
+            const parentMatch = (r.parentMelaNum && (`#${r.parentMelaNum}` === q));
+            if (!(mlMatch || enNameMatch || enMatch || idMatch || melaMatch || parentMatch)) return false;
+          }
+          const m = r.meta;
+          if (!m) return true;
+          if (ignoreFacet !== 'notes' && !ragaMatchesFacetLists(m.noteBucket, ex.notesInc, ex.notesExc)) return false;
+          if (ignoreFacet !== 'aroava' && !ragaMatchesFacetLists(m.diffAroAva ? 'diff' : 'same', ex.aroavaInc, ex.aroavaExc)) return false;
+          if (ignoreFacet !== 'order' && !ragaMatchesFacetLists(m.isVakra ? 'vakra' : 'mono', ex.orderInc, ex.orderExc)) return false;
+          if (ignoreFacet !== 'sym' && !ragaMatchesFacetLists(m.hasSymmetry ? 'yes' : 'no', ex.symInc, ex.symExc)) return false;
+          return true;
+        });
+      }
+
+      function countActiveRagaExplorerFilters() {
+        const ex = state.ragaExplorer;
+        return ex.notesInc.length + ex.notesExc.length
+          + ex.aroavaInc.length + ex.aroavaExc.length
+          + ex.orderInc.length + ex.orderExc.length
+          + ex.symInc.length + ex.symExc.length;
+      }
+
+      function clearAllRagaExplorerFilters() {
+        const ex = state.ragaExplorer;
+        ex.notesInc = []; ex.notesExc = [];
+        ex.aroavaInc = []; ex.aroavaExc = [];
+        ex.orderInc = []; ex.orderExc = [];
+        ex.symInc = []; ex.symExc = [];
+        renderRagaExplorer();
+      }
+
+      function buildRagaFacetSpecs() {
+        const ex = state.ragaExplorer;
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        const cBrass = isLight ? '#965206' : '#EBB054';
+        const cTeal  = isLight ? '#1A5669' : '#70C7DE';
+        const cJade  = isLight ? '#156F4B' : '#4DD49A';
+        const cPlum  = isLight ? '#6E2D7D' : '#D3A0EA';
+        const cOchre = isLight ? '#B57012' : '#F2C06B';
+        const cStone = isLight ? '#7B6D60' : '#8C7E71';
+
+        const bucketState = (inc, exc, k) => (inc.includes(k) ? 'selected' : (exc.includes(k) ? 'excluded' : 'neutral'));
+
+        const buildEntries = (facetKey, defs, inc, exc, getKeyFn) => {
+          const peer = getRagaExplorerMatches(facetKey);
+          const counts = new Map();
+          defs.forEach(d => counts.set(d.key, 0));
+          peer.forEach(r => {
+            const k = getKeyFn(r);
+            counts.set(k, (counts.get(k) || 0) + 1);
+          });
+          return {
+            total: peer.length,
+            entries: defs.map(d => ({
+              key: d.key,
+              label: t(d.labelKey),
+              color: d.color,
+              value: counts.get(d.key) || 0,
+              state: bucketState(inc, exc, d.key)
+            }))
+          };
+        };
+
+        const notesData = buildEntries('notes', [
+          { key: '4',  labelKey: 'raga_bucket_notes_4',  color: cOchre },
+          { key: '5',  labelKey: 'raga_bucket_notes_5',  color: cBrass },
+          { key: '6',  labelKey: 'raga_bucket_notes_6',  color: cTeal  },
+          { key: '7',  labelKey: 'raga_bucket_notes_7',  color: cJade  },
+          { key: '8+', labelKey: 'raga_bucket_notes_8p', color: cPlum  }
+        ], ex.notesInc, ex.notesExc, r => r.meta.noteBucket);
+
+        const aroavaData = buildEntries('aroava', [
+          { key: 'same', labelKey: 'raga_bucket_aroava_same', color: cBrass },
+          { key: 'diff', labelKey: 'raga_bucket_aroava_diff', color: cTeal  }
+        ], ex.aroavaInc, ex.aroavaExc, r => (r.meta.diffAroAva ? 'diff' : 'same'));
+
+        const orderData = buildEntries('order', [
+          { key: 'mono',  labelKey: 'raga_bucket_order_mono',  color: cJade  },
+          { key: 'vakra', labelKey: 'raga_bucket_order_vakra', color: cBrass }
+        ], ex.orderInc, ex.orderExc, r => (r.meta.isVakra ? 'vakra' : 'mono'));
+
+        const symData = buildEntries('sym', [
+          { key: 'yes', labelKey: 'raga_bucket_sym_yes', color: cPlum  },
+          { key: 'no',  labelKey: 'raga_bucket_sym_no',  color: cStone }
+        ], ex.symInc, ex.symExc, r => (r.meta.hasSymmetry ? 'yes' : 'no'));
+
+        return [
+          {
+            facetKey: 'notes',
+            title: t('raga_facet_notes_title'),
+            bubbleKey: 'tip_facet_notes',
+            inc: ex.notesInc, exc: ex.notesExc,
+            ...notesData
+          },
+          {
+            facetKey: 'aroava',
+            title: t('raga_facet_aroava_title'),
+            bubbleKey: 'tip_facet_aroava',
+            inc: ex.aroavaInc, exc: ex.aroavaExc,
+            ...aroavaData
+          },
+          {
+            facetKey: 'order',
+            title: t('raga_facet_order_title'),
+            bubbleKey: 'tip_facet_order',
+            inc: ex.orderInc, exc: ex.orderExc,
+            ...orderData
+          },
+          {
+            facetKey: 'sym',
+            title: t('raga_facet_sym_title'),
+            bubbleKey: 'tip_facet_sym',
+            inc: ex.symInc, exc: ex.symExc,
+            ...symData
+          }
+        ];
+      }
+
+      function renderRagaExplorer() {
+        const gridEl = document.getElementById('ragaFacetGrid');
+        const listEl = document.getElementById('ragaCatList');
+        const countEl = document.getElementById('ragaCatCount');
+        const chipsEl = document.getElementById('ragaCatChips');
+        const clearBtn = document.getElementById('btnRagaCatClearAll');
+        const clearSearchBtn = document.getElementById('btnClearRagaCatSearch');
+        const toggleBtn = document.getElementById('btnRagaFacetToggle');
+        const toggleLbl = document.getElementById('ragaFacetToggleLabel');
+        const sortEl = document.getElementById('ragaCatSort');
+        if (!gridEl || !listEl) return;
+
+        const ex = state.ragaExplorer;
+        const activeFilterCount = countActiveRagaExplorerFilters();
+
+        if (clearSearchBtn) clearSearchBtn.classList.toggle('visible', (ex.query || '').trim().length > 0);
+        if (sortEl && sortEl.value !== ex.sort) sortEl.value = ex.sort;
+        document.querySelectorAll('.raga-scope-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-raga-scope') === ex.scope);
+        });
+        gridEl.classList.toggle('is-collapsed', !ex.facetsOpen);
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', ex.facetsOpen ? 'true' : 'false');
+        if (toggleLbl) {
+          toggleLbl.textContent = ex.facetsOpen
+            ? t('raga_cat_filters_hide')
+            : (activeFilterCount > 0 ? t('raga_cat_filters_active', { n: activeFilterCount }) : t('raga_cat_filters_show'));
+        }
+
+        // 1. Render 4 Granthappura-style Mosaic + 3-State Tile Facet Cards
+        const specs = buildRagaFacetSpecs();
+        gridEl.innerHTML = '';
+        specs.forEach(spec => {
+          const card = document.createElement('div');
+          card.className = 'raga-facet-card';
+          card.dataset.facetKey = spec.facetKey;
+
+          const head = document.createElement('div');
+          head.className = 'raga-facet-head';
+          head.setAttribute('data-bubble-key', spec.bubbleKey);
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'raga-facet-title';
+          titleSpan.textContent = spec.title;
+          const hintSpan = document.createElement('span');
+          hintSpan.className = 'raga-facet-hint';
+          const defaultHint = `${spec.total}`;
+          hintSpan.textContent = defaultHint;
+          head.appendChild(titleSpan);
+          head.appendChild(hintSpan);
+
+          const ribbon = document.createElement('div');
+          ribbon.className = 'raga-mosaic-ribbon';
+          ribbon.setAttribute('role', 'group');
+          ribbon.setAttribute('aria-label', spec.title);
+
+          const tiles = document.createElement('div');
+          tiles.className = 'raga-facet-tiles';
+
+          const totalSafe = Math.max(1, spec.total);
+          const hasAnySel = spec.entries.some(e => e.state === 'selected');
+          const segMap = new Map();
+          const tileMap = new Map();
+
+          const cueFor = (st) => st === 'selected'
+            ? t('raga_cat_cue_selected')
+            : (st === 'excluded' ? t('raga_cat_cue_excluded') : t('raga_cat_cue_neutral'));
+
+          spec.entries.forEach(e => {
+            const pct = Math.round((e.value / totalSafe) * 1000) / 10;
+            const titleTxt = `${e.label}: ${e.value} (${pct}%) · ${cueFor(e.state)}`;
+
+            if (e.value > 0 || e.state !== 'neutral') {
+              const seg = document.createElement('button');
+              seg.type = 'button';
+              seg.className = 'raga-mosaic-seg'
+                + (e.state === 'selected' ? ' is-selected' : '')
+                + (e.state === 'excluded' ? ' is-excluded' : '')
+                + (hasAnySel && e.state === 'neutral' ? ' is-dimmed' : '');
+              seg.style.flex = `${Math.max(e.value, totalSafe * 0.04)} 1 0%`;
+              seg.style.background = e.color;
+              seg.dataset.key = e.key;
+              seg.title = titleTxt;
+              seg.setAttribute('aria-label', titleTxt);
+              ribbon.appendChild(seg);
+              segMap.set(e.key, seg);
+            }
+
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = 'raga-facet-tile'
+              + (e.state === 'selected' ? ' is-selected' : '')
+              + (e.state === 'excluded' ? ' is-excluded' : '')
+              + (e.value === 0 && e.state === 'neutral' ? ' is-zero' : '');
+            tile.dataset.facet = spec.facetKey;
+            tile.dataset.key = e.key;
+            tile.dataset.state = e.state;
+            tile.title = titleTxt;
+            tile.setAttribute('aria-pressed', e.state === 'selected' ? 'true' : (e.state === 'excluded' ? 'mixed' : 'false'));
+
+            const dot = document.createElement('span');
+            dot.className = 'raga-tile-dot';
+            dot.style.background = e.color;
+            tile.appendChild(dot);
+
+            if (e.state !== 'neutral') {
+              const stMark = document.createElement('span');
+              stMark.className = 'raga-tile-state';
+              stMark.textContent = e.state === 'selected' ? '✓' : '−';
+              tile.appendChild(stMark);
+            }
+
+            const lbl = document.createElement('span');
+            lbl.className = 'raga-tile-lbl';
+            lbl.textContent = e.label;
+            tile.appendChild(lbl);
+
+            const val = document.createElement('span');
+            val.className = 'raga-tile-val';
+            val.textContent = String(e.value);
+            tile.appendChild(val);
+
+            tiles.appendChild(tile);
+            tileMap.set(e.key, tile);
+          });
+
+          const onHover = (key) => {
+            const entry = spec.entries.find(x => x.key === key);
+            if (!entry) return;
+            const seg = segMap.get(key);
+            const tile = tileMap.get(key);
+            if (seg) seg.classList.add('is-hovered');
+            if (tile) tile.classList.add('is-hovered');
+            const pct = Math.round((entry.value / totalSafe) * 1000) / 10;
+            hintSpan.textContent = `${entry.value} · ${pct}%`;
+          };
+          const onLeave = () => {
+            segMap.forEach(el => el.classList.remove('is-hovered'));
+            tileMap.forEach(el => el.classList.remove('is-hovered'));
+            hintSpan.textContent = defaultHint;
+          };
+          const onToggle = (key) => {
+            cycleThreeStateList(spec.inc, spec.exc, key);
+            renderRagaExplorer();
+          };
+
+          segMap.forEach((el, k) => {
+            el.addEventListener('pointerenter', () => onHover(k));
+            el.addEventListener('pointerleave', onLeave);
+            el.addEventListener('click', () => onToggle(k));
+          });
+          tileMap.forEach((el, k) => {
+            el.addEventListener('pointerenter', () => onHover(k));
+            el.addEventListener('pointerleave', onLeave);
+            el.addEventListener('click', () => onToggle(k));
+          });
+
+          card.appendChild(head);
+          card.appendChild(ribbon);
+          card.appendChild(tiles);
+          gridEl.appendChild(card);
+        });
+
+        // 2. Compute & sort final matching raga list
+        const scopeTotal = CARNATIC_RAGAS.filter(r => {
+          if (ex.scope === 'melakarta') return !!r.isMelakarta;
+          if (ex.scope === 'popular') return r.inPopular !== false;
+          return true;
+        }).length;
+
+        const matched = getRagaExplorerMatches(null).sort((a, b) => {
+          if (ex.sort === 'mela') {
+            const am = a.isMelakarta ? a.melaNum : (a.parentMelaNum ? a.parentMelaNum + 0.5 : 999);
+            const bm = b.isMelakarta ? b.melaNum : (b.parentMelaNum ? b.parentMelaNum + 0.5 : 999);
+            return (am - bm) || ((a.rank || 9999) - (b.rank || 9999));
+          }
+          if (ex.sort === 'notes') {
+            return (a.meta.noteCount - b.meta.noteCount) || ((a.rank || 9999) - (b.rank || 9999));
+          }
+          if (ex.sort === 'name') {
+            return getRagaName(a).localeCompare(getRagaName(b), currentLang === 'en' ? 'en' : 'ml');
+          }
+          return (a.rank || 9999) - (b.rank || 9999);
+        });
+
+        if (countEl) countEl.textContent = t('raga_cat_count', { shown: matched.length, total: scopeTotal });
+        if (clearBtn) clearBtn.hidden = activeFilterCount === 0;
+
+        // 3. Render active filter chips (or 3-state hint when unfiltered)
+        if (chipsEl) {
+          chipsEl.innerHTML = '';
+          if (activeFilterCount === 0) {
+            const note = document.createElement('span');
+            note.className = 'raga-cat-3state-note';
+            note.textContent = t('raga_cat_3state_hint');
+            chipsEl.appendChild(note);
+          } else {
+            specs.forEach(spec => {
+              spec.entries.forEach(e => {
+                if (e.state === 'neutral') return;
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'raga-filter-chip' + (e.state === 'excluded' ? ' is-excluded' : '');
+                chip.textContent = `${e.state === 'excluded' ? t('raga_chip_exclude_prefix') : ''}${e.label} ×`;
+                chip.addEventListener('click', () => {
+                  const arr = e.state === 'selected' ? spec.inc : spec.exc;
+                  const idx = arr.indexOf(e.key);
+                  if (idx >= 0) arr.splice(idx, 1);
+                  renderRagaExplorer();
+                });
+                chipsEl.appendChild(chip);
+              });
+            });
+          }
+        }
+
+        // 4. Render classified raga rows (clicking updates Swara Clock live on the left)
+        listEl.innerHTML = '';
+        if (matched.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'raga-pop-empty';
+          empty.textContent = t('raga_cat_empty');
+          listEl.appendChild(empty);
+          return;
+        }
+
+        matched.forEach(r => {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'raga-cat-row' + (r.id === state.ragaId ? ' active' : '');
+          row.setAttribute('role', 'option');
+          row.setAttribute('aria-selected', r.id === state.ragaId ? 'true' : 'false');
+          row.dataset.ragaId = r.id;
+
+          const topLine = document.createElement('div');
+          topLine.className = 'raga-cat-row-top';
+
+          const titleWrap = document.createElement('span');
+          titleWrap.className = 'raga-cat-row-title';
+          const nameEl = document.createElement('span');
+          nameEl.className = 'raga-cat-row-name';
+          nameEl.textContent = getRagaName(r);
+          const melaEl = document.createElement('span');
+          melaEl.className = 'raga-cat-row-mela';
+          melaEl.textContent = r.isMelakarta ? `#${r.melaNum}` : (r.parentMelaNum ? `↳ #${r.parentMelaNum}` : '');
+          titleWrap.appendChild(nameEl);
+          if (melaEl.textContent) titleWrap.appendChild(melaEl);
+
+          const badgesWrap = document.createElement('span');
+          badgesWrap.className = 'raga-cat-row-badges';
+          if (r.meta) {
+            const nBadge = document.createElement('span');
+            nBadge.className = 'raga-mini-tag';
+            nBadge.textContent = t('raga_tag_notes', { n: r.meta.noteCount });
+            badgesWrap.appendChild(nBadge);
+            if (r.meta.diffAroAva) {
+              const dBadge = document.createElement('span');
+              dBadge.className = 'raga-mini-tag tag-diff';
+              dBadge.textContent = t('raga_tag_diff');
+              badgesWrap.appendChild(dBadge);
+            }
+            if (r.meta.isVakra) {
+              const vBadge = document.createElement('span');
+              vBadge.className = 'raga-mini-tag tag-vakra';
+              vBadge.textContent = t('raga_tag_vakra');
+              badgesWrap.appendChild(vBadge);
+            }
+            if (r.meta.hasSymmetry) {
+              const sBadge = document.createElement('span');
+              sBadge.className = 'raga-mini-tag tag-sym';
+              sBadge.textContent = t('raga_tag_sym', { axis: formatSymmetryAxisLabel(r, r.meta.symmetryAxes[0]) });
+              badgesWrap.appendChild(sBadge);
+            }
+          }
+
+          topLine.appendChild(titleWrap);
+          topLine.appendChild(badgesWrap);
+
+          const swarasLine = document.createElement('div');
+          swarasLine.className = 'raga-cat-row-swaras';
+          const aroTxt = formatSwaraSequenceText(r.arohanam);
+          swarasLine.textContent = (r.meta && (r.meta.diffAroAva || r.meta.isVakra))
+            ? `${aroTxt}  |  ${formatSwaraSequenceText(r.avarohanam)}`
+            : aroTxt;
+
+          row.appendChild(topLine);
+          row.appendChild(swarasLine);
+          row.addEventListener('click', () => {
+            selectRagaById(r.id, true, true);
+          });
+          listEl.appendChild(row);
         });
       }
 
@@ -5978,21 +7346,25 @@
           stageFormula.innerHTML = `<strong>${ragaName}</strong> · ${t('raga_arohanam')}: ${aroText} · ${t('raga_avarohanam')}: ${avaText}`;
         }
 
+        updateClockCaption(raga, getClockDialScale());
+
         if (state.ragaComboOpen) {
           renderRagaCombobox();
         }
       }
 
       function setActivePane(paneName) {
-        const next = paneName === 'detective' ? 'detective' : 'practice';
+        const next = (paneName === 'detective' || paneName === 'ragas') ? paneName : 'practice';
         state.activePane = next;
         const rd = state.ragaDetect;
         rd.isOpen = (next === 'detective');
         document.body.setAttribute('data-pane', next);
 
         const btnPractice = document.getElementById('btnPanePractice');
+        const btnRagas = document.getElementById('btnPaneRagas');
         const btnDetective = document.getElementById('btnPaneDetective');
         const panePractice = document.getElementById('panePractice');
+        const paneRagas = document.getElementById('paneRagas');
         const paneDetective = document.getElementById('ragaDetectorDrawer');
         const rdHeaderTools = document.getElementById('rdHeaderTools');
 
@@ -6000,15 +7372,22 @@
           btnPractice.classList.toggle('active', next === 'practice');
           btnPractice.setAttribute('aria-selected', next === 'practice' ? 'true' : 'false');
         }
+        if (btnRagas) {
+          btnRagas.classList.toggle('active', next === 'ragas');
+          btnRagas.setAttribute('aria-selected', next === 'ragas' ? 'true' : 'false');
+        }
         if (btnDetective) {
           btnDetective.classList.toggle('active', next === 'detective');
           btnDetective.setAttribute('aria-selected', next === 'detective' ? 'true' : 'false');
         }
         if (panePractice) panePractice.classList.toggle('active', next === 'practice');
+        if (paneRagas) paneRagas.classList.toggle('active', next === 'ragas');
         if (paneDetective) paneDetective.classList.toggle('open', next === 'detective');
         if (rdHeaderTools) rdHeaderTools.hidden = (next !== 'detective');
 
-        if (next === 'detective' && (rd.voicedFrames >= 6 || rd.thalaLowFlux.length >= 60)) {
+        if (next === 'ragas') {
+          renderRagaExplorer();
+        } else if (next === 'detective' && (rd.voicedFrames >= 6 || rd.thalaLowFlux.length >= 60)) {
           computeRagaDetectorResults();
         }
         renderRagaDetectorUI();
@@ -6024,6 +7403,13 @@
         renderVarisaiSelector();
         renderSwaraRibbon();
         updateExpectedNoteDisplay();
+        if (state.activePane === 'ragas') {
+          document.querySelectorAll('#ragaCatList .raga-cat-row').forEach(row => {
+            const isAct = row.dataset.ragaId === state.ragaId;
+            row.classList.toggle('active', isAct);
+            row.setAttribute('aria-selected', isAct ? 'true' : 'false');
+          });
+        }
         if (state.ragaDetect && (state.ragaDetect.isOpen || state.ragaDetect.isRunning)) {
           renderRagaDetectorUI();
         }
@@ -6513,11 +7899,25 @@
       function updateClockCaption(raga, scale) {
         const ragaEl = document.getElementById('clockCaptionRaga');
         const sruthiEl = document.getElementById('clockCaptionSruthi');
+        const axisEl = document.getElementById('clockCaptionAxis');
         if (!ragaEl || !sruthiEl) return;
         const ragaText = getRagaName(raga);
         const sruthiText = `${scale.name} · ${t('clock_kattai_fmt', { k: scale.shortKattai })}`;
         if (ragaEl.textContent !== ragaText) ragaEl.textContent = ragaText;
         if (sruthiEl.textContent !== sruthiText) sruthiEl.textContent = sruthiText;
+        if (axisEl) {
+          if (raga && raga.meta && raga.meta.hasSymmetry) {
+            const axisLabel = formatSymmetryAxisLabel(raga, raga.meta.symmetryAxes[0]);
+            const badgeTxt = t('clock_axis_badge', { axis: axisLabel });
+            if (axisEl.textContent !== badgeTxt) axisEl.textContent = badgeTxt;
+            axisEl.hidden = false;
+            axisEl.setAttribute('data-bubble-eyebrow', t('tip_clock_axis_eyebrow'));
+            axisEl.setAttribute('data-bubble-title', t('tip_clock_axis_title', { axis: axisLabel }));
+            axisEl.setAttribute('data-bubble-html', t('tip_clock_axis_html', { axis: axisLabel }));
+          } else {
+            axisEl.hidden = true;
+          }
+        }
       }
 
       function drawSwaraClockCanvas(nowMs) {
@@ -6637,6 +8037,15 @@
           ctx.stroke();
         }
 
+        // Ease visual petal rotation smoothly toward 0 after a left/right rotation click
+        const spinDt = state.clockSpinLastMs ? Math.min(0.1, Math.max(0.001, (nowMs - state.clockSpinLastMs) / 1000)) : 0.016;
+        state.clockSpinLastMs = nowMs;
+        if (Math.abs(state.clockPetalSpinRad) > 0.004) {
+          state.clockPetalSpinRad *= Math.exp(-spinDt / 0.06);
+        } else {
+          state.clockPetalSpinRad = 0;
+        }
+
         // 1B. Song Raga Detective chroma petals rotated to the active sruthi (stays live across panes!)
         if (state.ragaDetect && (state.ragaDetect.isOpen || state.ragaDetect.isRunning) && (state.ragaDetect.chroma12Absolute || state.ragaDetect.chroma12Relative)) {
           const rd = state.ragaDetect;
@@ -6647,10 +8056,14 @@
             const ragaMask = new Uint8Array(12);
             clockSlots.forEach(s => { if (s.inRaga) ragaMask[s.slot] = 1; });
             const maxVal = Math.max(0.001, ...rel12);
+            const rotActive = !!(rd.rotationFilterActive && rd.rotationTopMask);
+            const spinRad = state.clockPetalSpinRad || 0;
             for (let sem = 0; sem < 12; sem++) {
               const norm = rel12[sem] / maxVal;
               if (norm < 0.06) continue;
-              const ang = -Math.PI / 2 + (sem / 12) * Math.PI * 2;
+              const isTopNote = rotActive && ((rd.rotationTopMask & (1 << sem)) !== 0);
+              const alphaScale = rotActive ? (isTopNote ? 1.15 : 0.42) : 1.0;
+              const ang = -Math.PI / 2 + (sem / 12) * Math.PI * 2 + spinRad;
               const petalInnerFloor = Math.max(10, trackR * 0.18);
               const petalLen = Math.max(4, norm * (trackR - petalInnerFloor - 4));
               const rInner = Math.max(petalInnerFloor, trackR - petalLen);
@@ -6658,21 +8071,28 @@
               ctx.arc(cx, cy, (rInner + trackR) * 0.5, ang - 0.16, ang + 0.16);
               const inSelRaga = ragaMask[sem] === 1;
               if (sem === 0) {
-                ctx.strokeStyle = isLight
-                  ? `rgba(21, 111, 75, ${(0.20 + norm * 0.38).toFixed(2)})`
-                  : `rgba(77, 212, 154, ${(0.22 + norm * 0.38).toFixed(2)})`;
+                const a = Math.min(0.85, (0.20 + norm * 0.38) * alphaScale);
+                ctx.strokeStyle = isLight ? `rgba(21, 111, 75, ${a.toFixed(2)})` : `rgba(77, 212, 154, ${a.toFixed(2)})`;
               } else if (inSelRaga) {
-                ctx.strokeStyle = isLight
-                  ? `rgba(21, 83, 102, ${(0.16 + norm * 0.34).toFixed(2)})`
-                  : `rgba(112, 199, 222, ${(0.18 + norm * 0.34).toFixed(2)})`;
+                const a = Math.min(0.80, (0.16 + norm * 0.34) * alphaScale);
+                ctx.strokeStyle = isLight ? `rgba(21, 83, 102, ${a.toFixed(2)})` : `rgba(112, 199, 222, ${a.toFixed(2)})`;
               } else {
-                ctx.strokeStyle = isLight
-                  ? `rgba(180, 48, 37, ${(0.16 + norm * 0.30).toFixed(2)})`
-                  : `rgba(242, 124, 110, ${(0.18 + norm * 0.32).toFixed(2)})`;
+                const a = Math.min(0.75, (0.16 + norm * 0.30) * alphaScale);
+                ctx.strokeStyle = isLight ? `rgba(180, 48, 37, ${a.toFixed(2)})` : `rgba(242, 124, 110, ${a.toFixed(2)})`;
               }
               ctx.lineWidth = Math.max(3, petalLen);
               ctx.lineCap = 'butt';
               ctx.stroke();
+
+              // Mark the <= 7 top frequent notes driving the rotated raga filter on trackR
+              if (isTopNote) {
+                const bx = cx + Math.cos(ang) * trackR;
+                const by = cy + Math.sin(ang) * trackR;
+                ctx.beginPath();
+                ctx.arc(bx, by, 2.7, 0, Math.PI * 2);
+                ctx.fillStyle = sem === 0 ? jadeColor : (inSelRaga ? avaStroke : terraColor);
+                ctx.fill();
+              }
             }
           }
         }
@@ -6686,6 +8106,40 @@
           };
           s.keys.forEach(k => keyToTrackPt.set(k, pt));
         });
+
+        // 2A. Mirror Axis of Symmetry (drawn whenever the active raga's Swara Chakram is symmetric)
+        if (raga && raga.meta && raga.meta.symmetryAxes && raga.meta.symmetryAxes.length > 0) {
+          const symStroke = isLight ? 'rgba(110, 45, 125, 0.70)' : 'rgba(211, 160, 234, 0.74)';
+          const symFill = isLight ? '#6E2D7D' : '#D3A0EA';
+          raga.meta.symmetryAxes.forEach(k => {
+            const axisAng = -Math.PI / 2 + ((k / 2) / 12) * Math.PI * 2;
+            const dx = Math.cos(axisAng);
+            const dy = Math.sin(axisAng);
+            const rExt = trackR + 6;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([4.5, 3.5]);
+            ctx.moveTo(cx - dx * rExt, cy - dy * rExt);
+            ctx.lineTo(cx + dx * rExt, cy + dy * rExt);
+            ctx.strokeStyle = symStroke;
+            ctx.lineWidth = 1.45;
+            ctx.stroke();
+            ctx.restore();
+
+            // Crisp diamond markers at both intersections with the pitch track ring
+            for (const dirSign of [-1, 1]) {
+              const mx = cx + dx * trackR * dirSign;
+              const my = cy + dy * trackR * dirSign;
+              ctx.save();
+              ctx.translate(mx, my);
+              ctx.rotate(axisAng + Math.PI / 4);
+              ctx.fillStyle = symFill;
+              ctx.fillRect(-2.4, -2.4, 4.8, 4.8);
+              ctx.restore();
+            }
+          });
+        }
 
         // 2. Raga Scale Geometry
         if (!diffSeq) {
@@ -8917,9 +10371,80 @@
         rd.chroma12Absolute = null;
         rd.chroma12Relative = null;
         rd.viewSyncedToSelection = false;
+        rd.rotationFilterActive = false;
+        rd.rotationTopNotes = [];
+        rd.rotationTopMask = 0;
+        rd.rotationMatchCount = 0;
         rd.candidates = [];
         rd.allCandidates = [];
         rd.verdict = rdEmptyVerdict('listening');
+      }
+
+      /**
+       * Extracts the top frequent notes (at most 7) from a 12-semitone absolute pitch-class
+       * distribution rotated so `tonicPc` sits at 0 (Sa). Keeps pitch classes that carry a
+       * meaningful share (>= max(4%, 10% of the peak note)), padding up to 3 when fewer clear
+       * the threshold, and caps strictly at 7 notes.
+       */
+      function rdExtractTopFrequentNotes(absPc12, tonicPc) {
+        if (!absPc12 || absPc12.length !== 12) return { notes: [], mask: 0 };
+        const t = ((Number(tonicPc) || 0) % 12 + 12) % 12;
+        const pairs = [];
+        let maxShare = 0;
+        for (let sw = 0; sw < 12; sw++) {
+          const share = absPc12[(t + sw) % 12] || 0;
+          if (share > maxShare) maxShare = share;
+          if (share > 0) pairs.push({ sw, share });
+        }
+        if (maxShare <= 0) return { notes: [], mask: 0 };
+        pairs.sort((a, b) => b.share - a.share);
+        const thr = Math.max(0.04, maxShare * 0.10);
+        const picked = [];
+        for (let i = 0; i < pairs.length && picked.length < 7; i++) {
+          if (pairs[i].share >= thr) picked.push(pairs[i].sw);
+        }
+        if (picked.length < 3) {
+          for (let i = 0; i < pairs.length && picked.length < 3; i++) {
+            if (pairs[i].share >= 0.015 && !picked.includes(pairs[i].sw)) {
+              picked.push(pairs[i].sw);
+            }
+          }
+        }
+        picked.sort((a, b) => a - b);
+        let mask = 0;
+        for (let i = 0; i < picked.length; i++) mask |= (1 << picked[i]);
+        return { notes: picked, mask };
+      }
+
+      /**
+       * Checks whether `model` matches the top frequent notes (`<= 7`) relative to `tonicPc`:
+       *   1. Every top frequent note belongs to the raga's scale (`topMask ⊆ familyMask`), OR
+       *   2. Every swara of the raga is among the top frequent notes (`familyMask ⊆ topMask`)
+       *      with at most one minor stray note (< 10% share) and >= 85% of top-note energy inside
+       *      the raga (rescues 5- or 6-note ragas when a brief gamaka bleed appears in real singing).
+       */
+      function rdModelMatchesTopNotes(model, topMask, durPc, tonicPc) {
+        if (!topMask) return true;
+        const rMask = model.familyMask;
+        if ((topMask & ~rMask) === 0) return true;
+        if ((rMask & ~topMask) === 0) {
+          let strayCount = 0;
+          let strayShare = 0;
+          let topEnergy = 0;
+          let coveredEnergy = 0;
+          for (let sw = 0; sw < 12; sw++) {
+            if (topMask & (1 << sw)) {
+              const sh = durPc[(tonicPc + sw) % 12] || 0;
+              topEnergy += sh;
+              if (rMask & (1 << sw)) coveredEnergy += sh;
+              else { strayCount++; strayShare += sh; }
+            }
+          }
+          if (strayCount === 1 && strayShare < 0.10 && topEnergy > 0 && (coveredEnergy / topEnergy) >= 0.85) {
+            return true;
+          }
+        }
+        return false;
       }
 
       /**
@@ -9337,6 +10862,9 @@
           rd.detectedTonicPc = null;
           rd.chroma12Absolute = null;
           rd.chroma12Relative = null;
+          rd.rotationTopNotes = [];
+          rd.rotationTopMask = 0;
+          rd.rotationMatchCount = 0;
           rd.verdict = rdEmptyVerdict('listening');
           return [];
         }
@@ -9509,12 +11037,63 @@
         const wBass = hasBass ? (rd.sourceMode === 'mic' ? RD_BASS_WEIGHT_MIC : RD_BASS_WEIGHT) : 0;
         const hasEnd = endTot >= 0.8;
 
-        // 4. Score every raga in the selected pool ('film50' or 'all') at every candidate tonic
+        // 4. Score every raga in the selected pool ('film50' or 'all') at every candidate tonic.
+        //    When the user rotates the Swara Clock distribution manually (`rotationFilterActive`),
+        //    restrict candidates to ragas containing all top frequent notes (<= 7) relative to the selected Sa.
         const allModels = rdGetRagaModels();
         const pool = rd.ragaPool === 'film50' ? 'film50' : 'all';
-        const models = pool === 'film50' ? allModels.filter(m => m.inFilm50) : allModels;
+        const poolModels = pool === 'film50' ? allModels.filter(m => m.inFilm50) : allModels;
         const isLocked = rd.srutiLock !== 'auto' && Number.isInteger(Number(rd.srutiLock));
-        const tonics = isLocked ? [Number(rd.srutiLock)] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+        const rotationRestricted = !!(rd.rotationFilterActive && isLocked);
+        const lockedTonic = isLocked ? (((Number(rd.srutiLock) % 12) + 12) % 12) : 0;
+        let models = poolModels;
+        let topNotesInfo = { notes: [], mask: 0 };
+        if (rotationRestricted) {
+          topNotesInfo = rdExtractTopFrequentNotes(durPc, lockedTonic);
+          rd.rotationTopNotes = topNotesInfo.notes;
+          rd.rotationTopMask = topNotesInfo.mask;
+          if (topNotesInfo.mask) {
+            models = poolModels.filter(m => rdModelMatchesTopNotes(m, topNotesInfo.mask, durPc, lockedTonic));
+          }
+          rd.rotationMatchCount = models.length;
+          if (models.length === 0) {
+            const anyInAll = topNotesInfo.mask
+              ? allModels.some(m => rdModelMatchesTopNotes(m, topNotesInfo.mask, durPc, lockedTonic))
+              : false;
+            const noMatchReason = (pool === 'film50' && anyInAll) ? 'out_of_pool' : 'rotation_no_match';
+            const rel12 = new Array(12);
+            for (let sw = 0; sw < 12; sw++) rel12[sw] = fullPc[(lockedTonic + sw) % 12];
+            rd.allCandidates = [];
+            rd.candidates = [];
+            rd.detectedTonicPc = lockedTonic;
+            rd.chroma12Absolute = Array.from(fullPc);
+            rd.chroma12Relative = rel12;
+            rd.verdict = {
+              state: 'cannot_tell',
+              reason: noMatchReason,
+              tonicPc: lockedTonic,
+              familyMask: topNotesInfo.mask,
+              familySwaras: rdFormatSwaraMask(topNotesInfo.mask),
+              famMass: 0,
+              famMargin: 0,
+              inScaleShare: 0,
+              distinctPcs,
+              vocalQuality: Math.round(vocalQuality * 1000) / 1000,
+              rotationPeers: [],
+              candidates: [],
+              rotationRestricted: true,
+              topNotes: topNotesInfo.notes,
+              topMask: topNotesInfo.mask,
+              rotationMatchCount: 0
+            };
+            return [];
+          }
+        } else {
+          rd.rotationTopNotes = [];
+          rd.rotationTopMask = 0;
+          rd.rotationMatchCount = 0;
+        }
+        const tonics = isLocked ? [lockedTonic] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
         const bestScore = new Float64Array(models.length).fill(-Infinity);
         const bestTonic = new Int8Array(models.length);
         const rawScoreMat = new Float64Array(models.length * 12).fill(-Infinity);
@@ -9575,7 +11154,7 @@
         const rankScore = new Float64Array(models.length).fill(-Infinity);
         const rankTonic = new Int8Array(models.length);
         const dtLiveSec = Math.max(0.05, (rd.totalFrames - (rd.liveLastFrame || 0)) * frameSec);
-        if (rd.sourceMode !== 'file') {
+        if (rd.sourceMode !== 'file' && !rotationRestricted) {
           if (!rd.liveSmooth || rd.liveSmooth.length !== rawScoreMat.length || dtLiveSec >= 12) {
             rd.liveSmooth = Float64Array.from(rawScoreMat);
           } else {
@@ -9610,7 +11189,7 @@
         order.sort((x, y) => rankScore[y] - rankScore[x]);
 
         // Live #1 hysteresis: require a clear lead (>= 6.0) or 5.0 s sustained lead before flipping #1
-        if (rd.sourceMode !== 'file' && order.length >= 2) {
+        if (rd.sourceMode !== 'file' && !rotationRestricted && order.length >= 2) {
           const candKey = `${models[order[0]].raga.name}@${rankTonic[order[0]]}`;
           if (!rd.liveWinnerKey || dtLiveSec >= 12) {
             rd.liveWinnerKey = candKey;
@@ -9723,15 +11302,16 @@
           stateStr = 'cannot_tell';
           reason = 'too_few_swaras';
         } else if (
-          (rd.vocalQualityCount >= 40 && vocalQuality < 0.34)
-          || (rd.inputStereo && rd.totalFrames >= 1000 && vocalQuality < 0.72 && vocalDensity < 0.30)
+          !rotationRestricted &&
+          ((rd.vocalQualityCount >= 40 && vocalQuality < 0.34)
+          || (rd.inputStereo && rd.totalFrames >= 1000 && vocalQuality < 0.72 && vocalDensity < 0.30))
         ) {
           stateStr = 'cannot_tell';
           reason = 'non_vocal';
-        } else if (inScaleShare < (pool === 'film50' && nNotes >= 25 ? 0.74 : 0.68)) {
+        } else if (inScaleShare < (rotationRestricted ? 0.55 : (pool === 'film50' && nNotes >= 25 ? 0.74 : 0.68))) {
           stateStr = 'cannot_tell';
-          reason = pool === 'film50' ? 'out_of_pool' : 'poor_fit';
-        } else if (nNotes >= 25 && famMargin < 0.25 && inScaleShare < 0.82) {
+          reason = rotationRestricted ? 'rotation_no_match' : (pool === 'film50' ? 'out_of_pool' : 'poor_fit');
+        } else if (!rotationRestricted && nNotes >= 25 && famMargin < 0.25 && inScaleShare < 0.82) {
           stateStr = 'cannot_tell';
           reason = 'uncertain';
         }
@@ -9750,15 +11330,19 @@
           state: stateStr,
           reason,
           tonicPc: top0 ? top0.tonicPc : null,
-          familyMask: top0 ? top0.entry.familyMask : 0,
-          familySwaras: top0 ? top0.entry.familySwarasText : '',
+          familyMask: rotationRestricted ? topNotesInfo.mask : (top0 ? top0.entry.familyMask : 0),
+          familySwaras: rotationRestricted ? rdFormatSwaraMask(topNotesInfo.mask, top0 && top0.entry && top0.entry.swaraBySemitone) : (top0 ? top0.entry.familySwarasText : ''),
           famMass: Math.round(famMass * 1000) / 1000,
           famMargin: Math.round(famMargin * 100) / 100,
           inScaleShare: Math.round(inScaleShare * 1000) / 1000,
           distinctPcs,
           vocalQuality: Math.round(vocalQuality * 1000) / 1000,
           rotationPeers: rotationPeers.map(c => ({ raga: c.raga.name, tonic: c.scaleObj.id, tonicPc: c.tonicPc })),
-          candidates: shown
+          candidates: shown,
+          rotationRestricted,
+          topNotes: topNotesInfo.notes,
+          topMask: topNotesInfo.mask,
+          rotationMatchCount: rotationRestricted ? models.length : 0
         };
 
         // 8. Capture 30 s / 60 s / 90 s pilot checkpoints automatically
@@ -11298,8 +12882,29 @@
         renderRagaDetectorChromaStrip();
 
         if (familyBar && familySwarasEl && rotationHintEl) {
-          if (top && v.state !== 'cannot_tell') {
+          const familyLabelEl = familyBar.querySelector('[data-i18n="rd_family_label"]') || familyBar.querySelector('.rd-family-lbl');
+          if (v.rotationRestricted && v.topMask) {
+            const rotScale = SCALES[v.tonicPc] || getSelectedScale();
+            const topCount = (v.topNotes || []).length;
             familyBar.classList.add('visible');
+            if (familyLabelEl) {
+              familyLabelEl.className = 'rd-family-lbl';
+              familyLabelEl.removeAttribute('data-i18n');
+              familyLabelEl.textContent = t('rd_family_top_label', { n: topCount, scale: rotScale.name });
+            }
+            familySwarasEl.textContent = formatSwaraMaskLocalized(v.topMask, top && top.entry && top.entry.swaraBySemitone);
+            rotationHintEl.textContent = t('rd_hint_rotated', {
+              scale: rotScale.name,
+              n: topCount,
+              count: v.rotationMatchCount || 0
+            });
+          } else if (top && v.state !== 'cannot_tell') {
+            familyBar.classList.add('visible');
+            if (familyLabelEl) {
+              familyLabelEl.className = 'rd-family-lbl';
+              familyLabelEl.setAttribute('data-i18n', 'rd_family_label');
+              familyLabelEl.textContent = t('rd_family_label');
+            }
             familySwarasEl.textContent = v.familyMask
               ? formatSwaraMaskLocalized(v.familyMask, top.entry && top.entry.swaraBySemitone)
               : formatSwaraSequenceText(top.raga.arohanam);
@@ -11308,6 +12913,26 @@
           } else {
             familyBar.classList.remove('visible');
           }
+        }
+
+        // Sync Swara Clock rotation bar status in Detective mode
+        const rotBadgeEl = document.getElementById('clockRotateBadge');
+        const rotAutoBtn = document.getElementById('btnClockRotateAuto');
+        if (rotBadgeEl) {
+          if (rd.rotationFilterActive) {
+            const nTop = (rd.rotationTopNotes || []).length;
+            const selScale = getSelectedScale();
+            rotBadgeEl.textContent = nTop > 0
+              ? `${selScale.name} · ${t('clock_rotate_top_badge', { n: nTop })}`
+              : `${selScale.name} · ${t('clock_kattai_fmt', { k: selScale.shortKattai })}`;
+            rotBadgeEl.classList.add('is-active');
+          } else {
+            rotBadgeEl.textContent = t('clock_rotate_idle_hint');
+            rotBadgeEl.classList.remove('is-active');
+          }
+        }
+        if (rotAutoBtn) {
+          rotAutoBtn.hidden = !(rd.rotationFilterActive || isSrutiLocked);
         }
 
         renderRagaDetectorRecentList();
@@ -11319,7 +12944,16 @@
           if (abstainCard && abstainTitle && abstainDesc) {
             abstainCard.hidden = false;
             if (tryAllBtn) tryAllBtn.hidden = !(v.reason === 'out_of_pool' && (rd.ragaPool || 'film50') === 'film50');
-            if (v.reason === 'too_few_swaras') {
+            if (v.reason === 'rotation_no_match') {
+              const rotScale = SCALES[v.tonicPc] || getSelectedScale();
+              const swStr = v.topMask ? formatSwaraMaskLocalized(v.topMask) : '–';
+              abstainTitle.textContent = t('rd_abstain_rot_nomatch_title', { scale: rotScale.name });
+              abstainDesc.textContent = t('rd_abstain_rot_nomatch_desc', {
+                scale: rotScale.name,
+                n: (v.topNotes || []).length,
+                swaras: swStr
+              });
+            } else if (v.reason === 'too_few_swaras') {
               abstainTitle.textContent = t('rd_abstain_few_title');
               abstainDesc.textContent = t('rd_abstain_few_desc');
             } else if (v.reason === 'non_vocal') {
@@ -11406,6 +13040,58 @@
       function applyDetectedRagaAndSruthi(candidate) {
         if (!candidate) return;
         applyRagaAndSruthiChoice(candidate.raga.id, candidate.scaleObj.id, { source: 'deduced' });
+      }
+
+      /**
+       * Rotates the underlying detected note distribution on the Swara Chakram:
+       *   dir = -1 (Rotate Left / counter-clockwise): raises Sa by +1 semitone (petals shift left)
+       *   dir = +1 (Rotate Right / clockwise): lowers Sa by -1 semitone (petals shift right)
+       * Restricts identified ragas to those matching the top frequent notes (<= 7) relative to Sa.
+       */
+      function rotateSwaraClockDistribution(dir) {
+        const rd = state.ragaDetect;
+        if (!rd) return;
+        const dialScale = getClockDialScale();
+        const curPc = Math.max(0, SCALES.findIndex(s => s.id === dialScale.id));
+        const pitchDelta = dir < 0 ? 1 : -1;
+        const nextPc = (curPc + pitchDelta + 12) % 12;
+
+        // Animate petals smoothly in the direction of rotation
+        state.clockPetalSpinRad = (state.clockPetalSpinRad || 0) + (dir < 0 ? (Math.PI / 6) : -(Math.PI / 6));
+        state.scaleId = SCALES[nextPc].id;
+        rd.srutiLock = String(nextPc);
+        rd.rotationFilterActive = true;
+        rd.viewSyncedToSelection = true;
+        rd.liveSmooth = null;
+        rd.liveWinnerKey = null;
+
+        renderScalePills();
+        renderSwaraRibbon();
+        updateExpectedNoteDisplay();
+        updateClockCaption(getActiveRaga(), getClockDialScale());
+        if (state.isDroneOn) startTamburaDrone();
+
+        if (rd.notes && rd.notes.length >= 6) {
+          computeRagaDetectorResults();
+        }
+        renderRagaDetectorUI();
+      }
+
+      function clearClockRotationFilter() {
+        const rd = state.ragaDetect;
+        if (!rd) return;
+        rd.rotationFilterActive = false;
+        rd.rotationTopNotes = [];
+        rd.rotationTopMask = 0;
+        rd.rotationMatchCount = 0;
+        rd.srutiLock = 'auto';
+        rd.viewSyncedToSelection = false;
+        rd.liveSmooth = null;
+        rd.liveWinnerKey = null;
+        if (rd.notes && rd.notes.length >= 6) {
+          computeRagaDetectorResults();
+        }
+        renderRagaDetectorUI();
       }
 
       function stopRagaDetectCapture() {
@@ -11574,6 +13260,9 @@
             window.AndroidBridge.onThemeChanged(next);
           }
         } catch (_) {}
+        if (state.activePane === 'ragas') {
+          renderRagaExplorer();
+        }
       }
 
       // Android native WebView bridge callbacks (no-ops unless invoked by Android host)
@@ -11649,7 +13338,7 @@
         if (state.toolsMenuOpen) { closeToolsMenu(); return true; }
         const calib = document.getElementById('calibrationDrawer');
         if (calib && calib.classList.contains('open')) { calib.classList.remove('open'); return true; }
-        if (state.activePane === 'detective') { setActivePane('practice'); return true; }
+        if (state.activePane === 'detective' || state.activePane === 'ragas') { setActivePane('practice'); return true; }
         return false;
       };
 
@@ -11692,6 +13381,7 @@
         updatePlaySequenceBtnUI();
         updateRagaMetadataUI();
         renderRagaCombobox();
+        renderRagaExplorer();
         renderVarisaiSelector();
         renderScalePills();
         renderSwaraRibbon();
@@ -11946,11 +13636,70 @@
           });
         }
 
-        // Right-Pane Segmented Mode Switch (Practice | Song Detective)
+        const btnRagaOpenExplorer = document.getElementById('btnRagaOpenExplorer');
+        if (btnRagaOpenExplorer) {
+          btnRagaOpenExplorer.addEventListener('click', () => {
+            closeRagaPopover();
+            setActivePane('ragas');
+          });
+        }
+
+        // Right-Pane Segmented Mode Switch (Practice | Ragas | Song Detective)
         const btnPanePractice = document.getElementById('btnPanePractice');
+        const btnPaneRagas = document.getElementById('btnPaneRagas');
         const btnPaneDetective = document.getElementById('btnPaneDetective');
         if (btnPanePractice) btnPanePractice.addEventListener('click', () => setActivePane('practice'));
+        if (btnPaneRagas) btnPaneRagas.addEventListener('click', () => setActivePane('ragas'));
         if (btnPaneDetective) btnPaneDetective.addEventListener('click', () => setActivePane('detective'));
+
+        // Granthappura-Style Raga Classifier & Explorer bindings
+        const ragaCatSearch = document.getElementById('ragaCatSearch');
+        if (ragaCatSearch) {
+          ragaCatSearch.addEventListener('input', (e) => {
+            state.ragaExplorer.query = e.target.value;
+            renderRagaExplorer();
+          });
+        }
+        const btnClearRagaCatSearch = document.getElementById('btnClearRagaCatSearch');
+        if (btnClearRagaCatSearch) {
+          btnClearRagaCatSearch.addEventListener('click', () => {
+            state.ragaExplorer.query = '';
+            if (ragaCatSearch) { ragaCatSearch.value = ''; ragaCatSearch.focus(); }
+            renderRagaExplorer();
+          });
+        }
+        document.querySelectorAll('.raga-scope-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.ragaExplorer.scope = btn.getAttribute('data-raga-scope') || 'all';
+            renderRagaExplorer();
+          });
+        });
+        const ragaCatSort = document.getElementById('ragaCatSort');
+        if (ragaCatSort) {
+          ragaCatSort.addEventListener('change', (e) => {
+            state.ragaExplorer.sort = e.target.value || 'popular';
+            renderRagaExplorer();
+          });
+        }
+        const btnRagaFacetToggle = document.getElementById('btnRagaFacetToggle');
+        if (btnRagaFacetToggle) {
+          btnRagaFacetToggle.addEventListener('click', () => {
+            state.ragaExplorer.facetsOpen = !state.ragaExplorer.facetsOpen;
+            renderRagaExplorer();
+          });
+        }
+        const btnRagaCatClearAll = document.getElementById('btnRagaCatClearAll');
+        if (btnRagaCatClearAll) {
+          btnRagaCatClearAll.addEventListener('click', clearAllRagaExplorerFilters);
+        }
+
+        // Swara Clock Rotation UI bindings (Ragam Identifying mode)
+        const btnClockRotateLeft = document.getElementById('btnClockRotateLeft');
+        const btnClockRotateRight = document.getElementById('btnClockRotateRight');
+        const btnClockRotateAuto = document.getElementById('btnClockRotateAuto');
+        if (btnClockRotateLeft) btnClockRotateLeft.addEventListener('click', () => rotateSwaraClockDistribution(-1));
+        if (btnClockRotateRight) btnClockRotateRight.addEventListener('click', () => rotateSwaraClockDistribution(1));
+        if (btnClockRotateAuto) btnClockRotateAuto.addEventListener('click', clearClockRotationFilter);
 
         // Calibration & Export inside Tools Menu
         const btnSelfCal = document.getElementById('btnSelfCalibrate');
@@ -11969,17 +13718,7 @@
 
         const btnRdSrutiAuto = document.getElementById('btnRdSrutiAuto');
         if (btnRdSrutiAuto) {
-          btnRdSrutiAuto.addEventListener('click', () => {
-            const rd = state.ragaDetect;
-            rd.srutiLock = 'auto';
-            rd.viewSyncedToSelection = false;
-            rd.liveSmooth = null;
-            rd.liveWinnerKey = null;
-            if (rd.notes && rd.notes.length >= 6) {
-              computeRagaDetectorResults();
-            }
-            renderRagaDetectorUI();
-          });
+          btnRdSrutiAuto.addEventListener('click', clearClockRotationFilter);
         }
 
         const rdRagaPool = document.getElementById('rdRagaPool');
@@ -12011,6 +13750,7 @@
           btnRdReset.addEventListener('click', () => {
             const rd = state.ragaDetect;
             rd.srutiLock = 'auto';
+            rd.rotationFilterActive = false;
             if (rd.isRunning) {
               rdStartSession(rd.inputRate, rd.inputStereo);
             } else {

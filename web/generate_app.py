@@ -477,6 +477,117 @@ __APP_BODY_HTML__
         list.sort((a, b) => ((b.sc || 0) - (a.sc || 0)) || (a.rank - b.rank));
       });
 
+      // Structural classification & Swara Clock reflection-symmetry engine across all 234 ragas
+      const SWARA_SEMI_MAP = {
+        S: 0, S_TOP: 12,
+        R1: 1, R2: 2, G1: 2, R3: 3, G2: 3, G3: 4,
+        M1: 5, M2: 6, P: 7,
+        D1: 8, D2: 9, N1: 9, D3: 10, N2: 10, N3: 11
+      };
+
+      function computeRagaMeta(raga) {
+        const aro = raga.arohanam || [];
+        const ava = raga.avarohanam || [];
+        const aroPcs = new Set([0]);
+        const avaPcs = new Set([0]);
+        const swaraBySlot = new Array(12).fill(null);
+        swaraBySlot[0] = 'S';
+
+        const addSeq = (seq, targetSet) => {
+          for (let i = 0; i < seq.length; i++) {
+            const raw = seq[i];
+            const norm = raw === 'S_TOP' ? 'S' : raw;
+            const pc = (SWARA_SEMI_MAP[norm] || 0) % 12;
+            targetSet.add(pc);
+            if (!swaraBySlot[pc]) swaraBySlot[pc] = norm;
+          }
+        };
+        addSeq(aro, aroPcs);
+        addSeq(ava, avaPcs);
+
+        const allPcs = new Set([...aroPcs, ...avaPcs]);
+        const noteCount = allPcs.size;
+        const noteBucket = noteCount <= 4 ? '4' : (noteCount >= 8 ? '8+' : String(noteCount));
+
+        // 2. Do arohanam and avarohanam follow different note sets?
+        let diffAroAva = aroPcs.size !== avaPcs.size;
+        if (!diffAroAva) {
+          for (const pc of aroPcs) {
+            if (!avaPcs.has(pc)) { diffAroAva = true; break; }
+          }
+        }
+
+        // 3. Non-strict monotonic arohanam or avarohanam (Vakra)
+        const aroVals = aro.map(k => SWARA_SEMI_MAP[k] !== undefined ? SWARA_SEMI_MAP[k] : 0);
+        const avaVals = ava.map((k, idx) => {
+          const base = SWARA_SEMI_MAP[k] !== undefined ? SWARA_SEMI_MAP[k] : 0;
+          // Nishadantya trailing mandra-sthayi note after S (e.g. Nadanamakriya: ... R1 S N3_lo)
+          if (idx === ava.length - 1 && idx > 0 && ava[idx - 1] === 'S' && base >= 9 && base < 12) {
+            return base - 12;
+          }
+          return base;
+        });
+        let aroVakra = false;
+        for (let i = 0; i < aroVals.length - 1; i++) {
+          if (aroVals[i] >= aroVals[i + 1]) { aroVakra = true; break; }
+        }
+        let avaVakra = false;
+        for (let i = 0; i < avaVals.length - 1; i++) {
+          if (avaVals[i] <= avaVals[i + 1]) { avaVakra = true; break; }
+        }
+        const isVakra = aroVakra || avaVakra;
+
+        // 4. Mirror axes of symmetry on the 12-semitone Swara Clock:
+        //    Axis k (0..11) reflects semitone x -> (k - x) mod 12; passes through k/2 and k/2 + 6.
+        //    Requires both arohanam and avarohanam pitch-class sets to reflect onto themselves
+        //    so every highlighted note & color role on the dial is truly mirror-symmetric.
+        const symmetryAxes = [];
+        for (let k = 0; k < 12; k++) {
+          let ok = true;
+          for (const x of aroPcs) {
+            if (!aroPcs.has((k - x + 12) % 12)) { ok = false; break; }
+          }
+          if (ok) {
+            for (const x of avaPcs) {
+              if (!avaPcs.has((k - x + 12) % 12)) { ok = false; break; }
+            }
+          }
+          if (ok) symmetryAxes.push(k);
+        }
+
+        return {
+          noteCount,
+          noteBucket,
+          diffAroAva,
+          aroVakra,
+          avaVakra,
+          isVakra,
+          symmetryAxes,
+          hasSymmetry: symmetryAxes.length > 0,
+          swaraBySlot
+        };
+      }
+
+      CARNATIC_RAGAS.forEach(r => { r.meta = computeRagaMeta(r); });
+
+      function getLocalizedSlotLabelForRaga(raga, slot) {
+        const s = ((slot % 12) + 12) % 12;
+        const key = raga && raga.meta && raga.meta.swaraBySlot && raga.meta.swaraBySlot[s];
+        if (key && SWARAS[key]) return getSwaraVariant(key);
+        const defArr = currentLang === 'en' ? RD_DEFAULT_SWARA_LABELS_EN : RD_DEFAULT_SWARA_LABELS;
+        return defArr[s] || '';
+      }
+
+      function formatSymmetryAxisLabel(raga, k) {
+        const kk = ((k % 12) + 12) % 12;
+        if (kk % 2 === 0) {
+          const m = kk / 2;
+          return `${getLocalizedSlotLabelForRaga(raga, m)}–${getLocalizedSlotLabelForRaga(raga, (m + 6) % 12)}`;
+        }
+        const m = (kk - 1) / 2;
+        return `${getLocalizedSlotLabelForRaga(raga, m)}/${getLocalizedSlotLabelForRaga(raga, (m + 1) % 12)}–${getLocalizedSlotLabelForRaga(raga, (m + 6) % 12)}/${getLocalizedSlotLabelForRaga(raga, (m + 7) % 12)}`;
+      }
+
       // =========================================================================
       // 2. APPLICATION STATE
       // =========================================================================
@@ -484,11 +595,21 @@ __APP_BODY_HTML__
       const state = {
         ragaId: 'mayamalavagowla',    // Default Raga: മായാമാളവഗൗള
         scaleId: 'E',                 // Default Scale: E (3 കട്ട)
-        activePane: 'practice',       // 'practice' | 'detective'
+        activePane: 'practice',       // 'practice' | 'ragas' | 'detective'
         ragaComboOpen: false,
         ragaComboTab: 'popular',      // 'popular' | 'melakarta' | 'all'
         ragaComboQuery: '',
         ragaComboFocusIdx: -1,
+        ragaExplorer: {
+          query: '',
+          scope: 'all',               // 'all' | 'popular' | 'melakarta'
+          sort: 'popular',            // 'popular' | 'mela' | 'notes' | 'name'
+          facetsOpen: true,
+          notesInc: [], notesExc: [],
+          aroavaInc: [], aroavaExc: [],
+          orderInc: [], orderExc: [],
+          symInc: [], symExc: []
+        },
         droneMenuOpen: false,
         toolsMenuOpen: false,
         calibState: 'idle',           // 'idle' | 'running' | 'done'
@@ -561,6 +682,8 @@ __APP_BODY_HTML__
         clockHitNodes: [],
         clockZoom: 1,
         clockActiveTouch: false,
+        clockPetalSpinRad: 0,
+        clockSpinLastMs: 0,
 
         // Song Raga, Sruthi & Thala Detective State (Unified Mic / Tab Audio / Audio File)
         ragaDetect: {
@@ -625,6 +748,10 @@ __APP_BODY_HTML__
           chroma12Absolute: null,     // 12 absolute pitch-class time shares (0=C..11=B)
           chroma12Relative: null,     // 12 swara time shares relative to the top tonic (0=Sa..11=Ni3)
           viewSyncedToSelection: false, // True once user switches sruthi/raga to inspect grahabhedam
+          rotationFilterActive: false,  // True when user rotates Swara Clock note distribution left/right
+          rotationTopNotes: [],         // <= 7 top frequent swara offsets (0..11) relative to selected Sa
+          rotationTopMask: 0,           // 12-bit mask of rotationTopNotes
+          rotationMatchCount: 0,        // Number of ragas in active pool matching rotationTopMask
           candidates: [],             // At most 3 shown in 'possibilities', [] in 'cannot_tell'
           allCandidates: [],          // Top 5 internally for diagnostics
           verdict: null               // { state: 'cannot_tell'|'possibilities'|'sure', reason, familySwaras, ... }
@@ -2699,17 +2826,480 @@ __APP_BODY_HTML__
           leftDiv.appendChild(nameSpan);
           leftDiv.appendChild(swSpan);
 
+          const rightDiv = document.createElement('span');
+          rightDiv.className = 'raga-opt-right';
+          if (r.meta) {
+            const nTag = document.createElement('span');
+            nTag.className = 'raga-mini-tag';
+            nTag.textContent = String(r.meta.noteCount);
+            rightDiv.appendChild(nTag);
+            if (r.meta.hasSymmetry) {
+              const sTag = document.createElement('span');
+              sTag.className = 'raga-mini-tag tag-sym';
+              sTag.textContent = formatSymmetryAxisLabel(r, r.meta.symmetryAxes[0]);
+              rightDiv.appendChild(sTag);
+            }
+          }
           const metaSpan = document.createElement('span');
           metaSpan.className = 'raga-opt-meta';
           metaSpan.textContent = metaText;
+          rightDiv.appendChild(metaSpan);
 
           btn.appendChild(leftDiv);
-          btn.appendChild(metaSpan);
+          btn.appendChild(rightDiv);
           btn.addEventListener('click', () => {
             selectRagaById(r.id, true, true);
             closeRagaPopover();
           });
           listEl.appendChild(btn);
+        });
+      }
+
+      // =========================================================================
+      // 9B. GRANTHAPPURA-STYLE 4-FACET 3-STATE RAGA CLASSIFIER & EXPLORER
+      // =========================================================================
+
+      function cycleThreeStateList(incArr, excArr, key) {
+        const incIdx = incArr.indexOf(key);
+        const excIdx = excArr.indexOf(key);
+        if (incIdx >= 0) {
+          incArr.splice(incIdx, 1);
+          if (excIdx < 0) excArr.push(key);
+          return 'excluded';
+        }
+        if (excIdx >= 0) {
+          excArr.splice(excIdx, 1);
+          return 'neutral';
+        }
+        incArr.push(key);
+        return 'selected';
+      }
+
+      function ragaMatchesFacetLists(val, incArr, excArr) {
+        if (incArr.length > 0 && !incArr.includes(val)) return false;
+        if (excArr.length > 0 && excArr.includes(val)) return false;
+        return true;
+      }
+
+      function getRagaExplorerMatches(ignoreFacet = null) {
+        const ex = state.ragaExplorer;
+        const q = (ex.query || '').trim().toLowerCase();
+        const scope = ex.scope || 'all';
+        return CARNATIC_RAGAS.filter(r => {
+          if (scope === 'melakarta' && !r.isMelakarta) return false;
+          if (scope === 'popular' && r.inPopular === false) return false;
+          if (q) {
+            const mlMatch = r.name.toLowerCase().includes(q);
+            const enNameMatch = (r.nameEn || '').toLowerCase().includes(q);
+            const enMatch = (r.enKeywords || '').toLowerCase().includes(q);
+            const idMatch = r.id.toLowerCase().includes(q);
+            const melaMatch = (r.melaNum && (`#${r.melaNum}` === q || String(r.melaNum) === q));
+            const parentMatch = (r.parentMelaNum && (`#${r.parentMelaNum}` === q));
+            if (!(mlMatch || enNameMatch || enMatch || idMatch || melaMatch || parentMatch)) return false;
+          }
+          const m = r.meta;
+          if (!m) return true;
+          if (ignoreFacet !== 'notes' && !ragaMatchesFacetLists(m.noteBucket, ex.notesInc, ex.notesExc)) return false;
+          if (ignoreFacet !== 'aroava' && !ragaMatchesFacetLists(m.diffAroAva ? 'diff' : 'same', ex.aroavaInc, ex.aroavaExc)) return false;
+          if (ignoreFacet !== 'order' && !ragaMatchesFacetLists(m.isVakra ? 'vakra' : 'mono', ex.orderInc, ex.orderExc)) return false;
+          if (ignoreFacet !== 'sym' && !ragaMatchesFacetLists(m.hasSymmetry ? 'yes' : 'no', ex.symInc, ex.symExc)) return false;
+          return true;
+        });
+      }
+
+      function countActiveRagaExplorerFilters() {
+        const ex = state.ragaExplorer;
+        return ex.notesInc.length + ex.notesExc.length
+          + ex.aroavaInc.length + ex.aroavaExc.length
+          + ex.orderInc.length + ex.orderExc.length
+          + ex.symInc.length + ex.symExc.length;
+      }
+
+      function clearAllRagaExplorerFilters() {
+        const ex = state.ragaExplorer;
+        ex.notesInc = []; ex.notesExc = [];
+        ex.aroavaInc = []; ex.aroavaExc = [];
+        ex.orderInc = []; ex.orderExc = [];
+        ex.symInc = []; ex.symExc = [];
+        renderRagaExplorer();
+      }
+
+      function buildRagaFacetSpecs() {
+        const ex = state.ragaExplorer;
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        const cBrass = isLight ? '#965206' : '#EBB054';
+        const cTeal  = isLight ? '#1A5669' : '#70C7DE';
+        const cJade  = isLight ? '#156F4B' : '#4DD49A';
+        const cPlum  = isLight ? '#6E2D7D' : '#D3A0EA';
+        const cOchre = isLight ? '#B57012' : '#F2C06B';
+        const cStone = isLight ? '#7B6D60' : '#8C7E71';
+
+        const bucketState = (inc, exc, k) => (inc.includes(k) ? 'selected' : (exc.includes(k) ? 'excluded' : 'neutral'));
+
+        const buildEntries = (facetKey, defs, inc, exc, getKeyFn) => {
+          const peer = getRagaExplorerMatches(facetKey);
+          const counts = new Map();
+          defs.forEach(d => counts.set(d.key, 0));
+          peer.forEach(r => {
+            const k = getKeyFn(r);
+            counts.set(k, (counts.get(k) || 0) + 1);
+          });
+          return {
+            total: peer.length,
+            entries: defs.map(d => ({
+              key: d.key,
+              label: t(d.labelKey),
+              color: d.color,
+              value: counts.get(d.key) || 0,
+              state: bucketState(inc, exc, d.key)
+            }))
+          };
+        };
+
+        const notesData = buildEntries('notes', [
+          { key: '4',  labelKey: 'raga_bucket_notes_4',  color: cOchre },
+          { key: '5',  labelKey: 'raga_bucket_notes_5',  color: cBrass },
+          { key: '6',  labelKey: 'raga_bucket_notes_6',  color: cTeal  },
+          { key: '7',  labelKey: 'raga_bucket_notes_7',  color: cJade  },
+          { key: '8+', labelKey: 'raga_bucket_notes_8p', color: cPlum  }
+        ], ex.notesInc, ex.notesExc, r => r.meta.noteBucket);
+
+        const aroavaData = buildEntries('aroava', [
+          { key: 'same', labelKey: 'raga_bucket_aroava_same', color: cBrass },
+          { key: 'diff', labelKey: 'raga_bucket_aroava_diff', color: cTeal  }
+        ], ex.aroavaInc, ex.aroavaExc, r => (r.meta.diffAroAva ? 'diff' : 'same'));
+
+        const orderData = buildEntries('order', [
+          { key: 'mono',  labelKey: 'raga_bucket_order_mono',  color: cJade  },
+          { key: 'vakra', labelKey: 'raga_bucket_order_vakra', color: cBrass }
+        ], ex.orderInc, ex.orderExc, r => (r.meta.isVakra ? 'vakra' : 'mono'));
+
+        const symData = buildEntries('sym', [
+          { key: 'yes', labelKey: 'raga_bucket_sym_yes', color: cPlum  },
+          { key: 'no',  labelKey: 'raga_bucket_sym_no',  color: cStone }
+        ], ex.symInc, ex.symExc, r => (r.meta.hasSymmetry ? 'yes' : 'no'));
+
+        return [
+          {
+            facetKey: 'notes',
+            title: t('raga_facet_notes_title'),
+            bubbleKey: 'tip_facet_notes',
+            inc: ex.notesInc, exc: ex.notesExc,
+            ...notesData
+          },
+          {
+            facetKey: 'aroava',
+            title: t('raga_facet_aroava_title'),
+            bubbleKey: 'tip_facet_aroava',
+            inc: ex.aroavaInc, exc: ex.aroavaExc,
+            ...aroavaData
+          },
+          {
+            facetKey: 'order',
+            title: t('raga_facet_order_title'),
+            bubbleKey: 'tip_facet_order',
+            inc: ex.orderInc, exc: ex.orderExc,
+            ...orderData
+          },
+          {
+            facetKey: 'sym',
+            title: t('raga_facet_sym_title'),
+            bubbleKey: 'tip_facet_sym',
+            inc: ex.symInc, exc: ex.symExc,
+            ...symData
+          }
+        ];
+      }
+
+      function renderRagaExplorer() {
+        const gridEl = document.getElementById('ragaFacetGrid');
+        const listEl = document.getElementById('ragaCatList');
+        const countEl = document.getElementById('ragaCatCount');
+        const chipsEl = document.getElementById('ragaCatChips');
+        const clearBtn = document.getElementById('btnRagaCatClearAll');
+        const clearSearchBtn = document.getElementById('btnClearRagaCatSearch');
+        const toggleBtn = document.getElementById('btnRagaFacetToggle');
+        const toggleLbl = document.getElementById('ragaFacetToggleLabel');
+        const sortEl = document.getElementById('ragaCatSort');
+        if (!gridEl || !listEl) return;
+
+        const ex = state.ragaExplorer;
+        const activeFilterCount = countActiveRagaExplorerFilters();
+
+        if (clearSearchBtn) clearSearchBtn.classList.toggle('visible', (ex.query || '').trim().length > 0);
+        if (sortEl && sortEl.value !== ex.sort) sortEl.value = ex.sort;
+        document.querySelectorAll('.raga-scope-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-raga-scope') === ex.scope);
+        });
+        gridEl.classList.toggle('is-collapsed', !ex.facetsOpen);
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', ex.facetsOpen ? 'true' : 'false');
+        if (toggleLbl) {
+          toggleLbl.textContent = ex.facetsOpen
+            ? t('raga_cat_filters_hide')
+            : (activeFilterCount > 0 ? t('raga_cat_filters_active', { n: activeFilterCount }) : t('raga_cat_filters_show'));
+        }
+
+        // 1. Render 4 Granthappura-style Mosaic + 3-State Tile Facet Cards
+        const specs = buildRagaFacetSpecs();
+        gridEl.innerHTML = '';
+        specs.forEach(spec => {
+          const card = document.createElement('div');
+          card.className = 'raga-facet-card';
+          card.dataset.facetKey = spec.facetKey;
+
+          const head = document.createElement('div');
+          head.className = 'raga-facet-head';
+          head.setAttribute('data-bubble-key', spec.bubbleKey);
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'raga-facet-title';
+          titleSpan.textContent = spec.title;
+          const hintSpan = document.createElement('span');
+          hintSpan.className = 'raga-facet-hint';
+          const defaultHint = `${spec.total}`;
+          hintSpan.textContent = defaultHint;
+          head.appendChild(titleSpan);
+          head.appendChild(hintSpan);
+
+          const ribbon = document.createElement('div');
+          ribbon.className = 'raga-mosaic-ribbon';
+          ribbon.setAttribute('role', 'group');
+          ribbon.setAttribute('aria-label', spec.title);
+
+          const tiles = document.createElement('div');
+          tiles.className = 'raga-facet-tiles';
+
+          const totalSafe = Math.max(1, spec.total);
+          const hasAnySel = spec.entries.some(e => e.state === 'selected');
+          const segMap = new Map();
+          const tileMap = new Map();
+
+          const cueFor = (st) => st === 'selected'
+            ? t('raga_cat_cue_selected')
+            : (st === 'excluded' ? t('raga_cat_cue_excluded') : t('raga_cat_cue_neutral'));
+
+          spec.entries.forEach(e => {
+            const pct = Math.round((e.value / totalSafe) * 1000) / 10;
+            const titleTxt = `${e.label}: ${e.value} (${pct}%) · ${cueFor(e.state)}`;
+
+            if (e.value > 0 || e.state !== 'neutral') {
+              const seg = document.createElement('button');
+              seg.type = 'button';
+              seg.className = 'raga-mosaic-seg'
+                + (e.state === 'selected' ? ' is-selected' : '')
+                + (e.state === 'excluded' ? ' is-excluded' : '')
+                + (hasAnySel && e.state === 'neutral' ? ' is-dimmed' : '');
+              seg.style.flex = `${Math.max(e.value, totalSafe * 0.04)} 1 0%`;
+              seg.style.background = e.color;
+              seg.dataset.key = e.key;
+              seg.title = titleTxt;
+              seg.setAttribute('aria-label', titleTxt);
+              ribbon.appendChild(seg);
+              segMap.set(e.key, seg);
+            }
+
+            const tile = document.createElement('button');
+            tile.type = 'button';
+            tile.className = 'raga-facet-tile'
+              + (e.state === 'selected' ? ' is-selected' : '')
+              + (e.state === 'excluded' ? ' is-excluded' : '')
+              + (e.value === 0 && e.state === 'neutral' ? ' is-zero' : '');
+            tile.dataset.facet = spec.facetKey;
+            tile.dataset.key = e.key;
+            tile.dataset.state = e.state;
+            tile.title = titleTxt;
+            tile.setAttribute('aria-pressed', e.state === 'selected' ? 'true' : (e.state === 'excluded' ? 'mixed' : 'false'));
+
+            const dot = document.createElement('span');
+            dot.className = 'raga-tile-dot';
+            dot.style.background = e.color;
+            tile.appendChild(dot);
+
+            if (e.state !== 'neutral') {
+              const stMark = document.createElement('span');
+              stMark.className = 'raga-tile-state';
+              stMark.textContent = e.state === 'selected' ? '✓' : '−';
+              tile.appendChild(stMark);
+            }
+
+            const lbl = document.createElement('span');
+            lbl.className = 'raga-tile-lbl';
+            lbl.textContent = e.label;
+            tile.appendChild(lbl);
+
+            const val = document.createElement('span');
+            val.className = 'raga-tile-val';
+            val.textContent = String(e.value);
+            tile.appendChild(val);
+
+            tiles.appendChild(tile);
+            tileMap.set(e.key, tile);
+          });
+
+          const onHover = (key) => {
+            const entry = spec.entries.find(x => x.key === key);
+            if (!entry) return;
+            const seg = segMap.get(key);
+            const tile = tileMap.get(key);
+            if (seg) seg.classList.add('is-hovered');
+            if (tile) tile.classList.add('is-hovered');
+            const pct = Math.round((entry.value / totalSafe) * 1000) / 10;
+            hintSpan.textContent = `${entry.value} · ${pct}%`;
+          };
+          const onLeave = () => {
+            segMap.forEach(el => el.classList.remove('is-hovered'));
+            tileMap.forEach(el => el.classList.remove('is-hovered'));
+            hintSpan.textContent = defaultHint;
+          };
+          const onToggle = (key) => {
+            cycleThreeStateList(spec.inc, spec.exc, key);
+            renderRagaExplorer();
+          };
+
+          segMap.forEach((el, k) => {
+            el.addEventListener('pointerenter', () => onHover(k));
+            el.addEventListener('pointerleave', onLeave);
+            el.addEventListener('click', () => onToggle(k));
+          });
+          tileMap.forEach((el, k) => {
+            el.addEventListener('pointerenter', () => onHover(k));
+            el.addEventListener('pointerleave', onLeave);
+            el.addEventListener('click', () => onToggle(k));
+          });
+
+          card.appendChild(head);
+          card.appendChild(ribbon);
+          card.appendChild(tiles);
+          gridEl.appendChild(card);
+        });
+
+        // 2. Compute & sort final matching raga list
+        const scopeTotal = CARNATIC_RAGAS.filter(r => {
+          if (ex.scope === 'melakarta') return !!r.isMelakarta;
+          if (ex.scope === 'popular') return r.inPopular !== false;
+          return true;
+        }).length;
+
+        const matched = getRagaExplorerMatches(null).sort((a, b) => {
+          if (ex.sort === 'mela') {
+            const am = a.isMelakarta ? a.melaNum : (a.parentMelaNum ? a.parentMelaNum + 0.5 : 999);
+            const bm = b.isMelakarta ? b.melaNum : (b.parentMelaNum ? b.parentMelaNum + 0.5 : 999);
+            return (am - bm) || ((a.rank || 9999) - (b.rank || 9999));
+          }
+          if (ex.sort === 'notes') {
+            return (a.meta.noteCount - b.meta.noteCount) || ((a.rank || 9999) - (b.rank || 9999));
+          }
+          if (ex.sort === 'name') {
+            return getRagaName(a).localeCompare(getRagaName(b), currentLang === 'en' ? 'en' : 'ml');
+          }
+          return (a.rank || 9999) - (b.rank || 9999);
+        });
+
+        if (countEl) countEl.textContent = t('raga_cat_count', { shown: matched.length, total: scopeTotal });
+        if (clearBtn) clearBtn.hidden = activeFilterCount === 0;
+
+        // 3. Render active filter chips (or 3-state hint when unfiltered)
+        if (chipsEl) {
+          chipsEl.innerHTML = '';
+          if (activeFilterCount === 0) {
+            const note = document.createElement('span');
+            note.className = 'raga-cat-3state-note';
+            note.textContent = t('raga_cat_3state_hint');
+            chipsEl.appendChild(note);
+          } else {
+            specs.forEach(spec => {
+              spec.entries.forEach(e => {
+                if (e.state === 'neutral') return;
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'raga-filter-chip' + (e.state === 'excluded' ? ' is-excluded' : '');
+                chip.textContent = `${e.state === 'excluded' ? t('raga_chip_exclude_prefix') : ''}${e.label} ×`;
+                chip.addEventListener('click', () => {
+                  const arr = e.state === 'selected' ? spec.inc : spec.exc;
+                  const idx = arr.indexOf(e.key);
+                  if (idx >= 0) arr.splice(idx, 1);
+                  renderRagaExplorer();
+                });
+                chipsEl.appendChild(chip);
+              });
+            });
+          }
+        }
+
+        // 4. Render classified raga rows (clicking updates Swara Clock live on the left)
+        listEl.innerHTML = '';
+        if (matched.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'raga-pop-empty';
+          empty.textContent = t('raga_cat_empty');
+          listEl.appendChild(empty);
+          return;
+        }
+
+        matched.forEach(r => {
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'raga-cat-row' + (r.id === state.ragaId ? ' active' : '');
+          row.setAttribute('role', 'option');
+          row.setAttribute('aria-selected', r.id === state.ragaId ? 'true' : 'false');
+          row.dataset.ragaId = r.id;
+
+          const topLine = document.createElement('div');
+          topLine.className = 'raga-cat-row-top';
+
+          const titleWrap = document.createElement('span');
+          titleWrap.className = 'raga-cat-row-title';
+          const nameEl = document.createElement('span');
+          nameEl.className = 'raga-cat-row-name';
+          nameEl.textContent = getRagaName(r);
+          const melaEl = document.createElement('span');
+          melaEl.className = 'raga-cat-row-mela';
+          melaEl.textContent = r.isMelakarta ? `#${r.melaNum}` : (r.parentMelaNum ? `↳ #${r.parentMelaNum}` : '');
+          titleWrap.appendChild(nameEl);
+          if (melaEl.textContent) titleWrap.appendChild(melaEl);
+
+          const badgesWrap = document.createElement('span');
+          badgesWrap.className = 'raga-cat-row-badges';
+          if (r.meta) {
+            const nBadge = document.createElement('span');
+            nBadge.className = 'raga-mini-tag';
+            nBadge.textContent = t('raga_tag_notes', { n: r.meta.noteCount });
+            badgesWrap.appendChild(nBadge);
+            if (r.meta.diffAroAva) {
+              const dBadge = document.createElement('span');
+              dBadge.className = 'raga-mini-tag tag-diff';
+              dBadge.textContent = t('raga_tag_diff');
+              badgesWrap.appendChild(dBadge);
+            }
+            if (r.meta.isVakra) {
+              const vBadge = document.createElement('span');
+              vBadge.className = 'raga-mini-tag tag-vakra';
+              vBadge.textContent = t('raga_tag_vakra');
+              badgesWrap.appendChild(vBadge);
+            }
+            if (r.meta.hasSymmetry) {
+              const sBadge = document.createElement('span');
+              sBadge.className = 'raga-mini-tag tag-sym';
+              sBadge.textContent = t('raga_tag_sym', { axis: formatSymmetryAxisLabel(r, r.meta.symmetryAxes[0]) });
+              badgesWrap.appendChild(sBadge);
+            }
+          }
+
+          topLine.appendChild(titleWrap);
+          topLine.appendChild(badgesWrap);
+
+          const swarasLine = document.createElement('div');
+          swarasLine.className = 'raga-cat-row-swaras';
+          const aroTxt = formatSwaraSequenceText(r.arohanam);
+          swarasLine.textContent = (r.meta && (r.meta.diffAroAva || r.meta.isVakra))
+            ? `${aroTxt}  |  ${formatSwaraSequenceText(r.avarohanam)}`
+            : aroTxt;
+
+          row.appendChild(topLine);
+          row.appendChild(swarasLine);
+          row.addEventListener('click', () => {
+            selectRagaById(r.id, true, true);
+          });
+          listEl.appendChild(row);
         });
       }
 
@@ -2837,21 +3427,25 @@ __APP_BODY_HTML__
           stageFormula.innerHTML = `<strong>${ragaName}</strong> · ${t('raga_arohanam')}: ${aroText} · ${t('raga_avarohanam')}: ${avaText}`;
         }
 
+        updateClockCaption(raga, getClockDialScale());
+
         if (state.ragaComboOpen) {
           renderRagaCombobox();
         }
       }
 
       function setActivePane(paneName) {
-        const next = paneName === 'detective' ? 'detective' : 'practice';
+        const next = (paneName === 'detective' || paneName === 'ragas') ? paneName : 'practice';
         state.activePane = next;
         const rd = state.ragaDetect;
         rd.isOpen = (next === 'detective');
         document.body.setAttribute('data-pane', next);
 
         const btnPractice = document.getElementById('btnPanePractice');
+        const btnRagas = document.getElementById('btnPaneRagas');
         const btnDetective = document.getElementById('btnPaneDetective');
         const panePractice = document.getElementById('panePractice');
+        const paneRagas = document.getElementById('paneRagas');
         const paneDetective = document.getElementById('ragaDetectorDrawer');
         const rdHeaderTools = document.getElementById('rdHeaderTools');
 
@@ -2859,15 +3453,22 @@ __APP_BODY_HTML__
           btnPractice.classList.toggle('active', next === 'practice');
           btnPractice.setAttribute('aria-selected', next === 'practice' ? 'true' : 'false');
         }
+        if (btnRagas) {
+          btnRagas.classList.toggle('active', next === 'ragas');
+          btnRagas.setAttribute('aria-selected', next === 'ragas' ? 'true' : 'false');
+        }
         if (btnDetective) {
           btnDetective.classList.toggle('active', next === 'detective');
           btnDetective.setAttribute('aria-selected', next === 'detective' ? 'true' : 'false');
         }
         if (panePractice) panePractice.classList.toggle('active', next === 'practice');
+        if (paneRagas) paneRagas.classList.toggle('active', next === 'ragas');
         if (paneDetective) paneDetective.classList.toggle('open', next === 'detective');
         if (rdHeaderTools) rdHeaderTools.hidden = (next !== 'detective');
 
-        if (next === 'detective' && (rd.voicedFrames >= 6 || rd.thalaLowFlux.length >= 60)) {
+        if (next === 'ragas') {
+          renderRagaExplorer();
+        } else if (next === 'detective' && (rd.voicedFrames >= 6 || rd.thalaLowFlux.length >= 60)) {
           computeRagaDetectorResults();
         }
         renderRagaDetectorUI();
@@ -2883,6 +3484,13 @@ __APP_BODY_HTML__
         renderVarisaiSelector();
         renderSwaraRibbon();
         updateExpectedNoteDisplay();
+        if (state.activePane === 'ragas') {
+          document.querySelectorAll('#ragaCatList .raga-cat-row').forEach(row => {
+            const isAct = row.dataset.ragaId === state.ragaId;
+            row.classList.toggle('active', isAct);
+            row.setAttribute('aria-selected', isAct ? 'true' : 'false');
+          });
+        }
         if (state.ragaDetect && (state.ragaDetect.isOpen || state.ragaDetect.isRunning)) {
           renderRagaDetectorUI();
         }
@@ -3372,11 +3980,25 @@ __APP_BODY_HTML__
       function updateClockCaption(raga, scale) {
         const ragaEl = document.getElementById('clockCaptionRaga');
         const sruthiEl = document.getElementById('clockCaptionSruthi');
+        const axisEl = document.getElementById('clockCaptionAxis');
         if (!ragaEl || !sruthiEl) return;
         const ragaText = getRagaName(raga);
         const sruthiText = `${scale.name} · ${t('clock_kattai_fmt', { k: scale.shortKattai })}`;
         if (ragaEl.textContent !== ragaText) ragaEl.textContent = ragaText;
         if (sruthiEl.textContent !== sruthiText) sruthiEl.textContent = sruthiText;
+        if (axisEl) {
+          if (raga && raga.meta && raga.meta.hasSymmetry) {
+            const axisLabel = formatSymmetryAxisLabel(raga, raga.meta.symmetryAxes[0]);
+            const badgeTxt = t('clock_axis_badge', { axis: axisLabel });
+            if (axisEl.textContent !== badgeTxt) axisEl.textContent = badgeTxt;
+            axisEl.hidden = false;
+            axisEl.setAttribute('data-bubble-eyebrow', t('tip_clock_axis_eyebrow'));
+            axisEl.setAttribute('data-bubble-title', t('tip_clock_axis_title', { axis: axisLabel }));
+            axisEl.setAttribute('data-bubble-html', t('tip_clock_axis_html', { axis: axisLabel }));
+          } else {
+            axisEl.hidden = true;
+          }
+        }
       }
 
       function drawSwaraClockCanvas(nowMs) {
@@ -3496,6 +4118,15 @@ __APP_BODY_HTML__
           ctx.stroke();
         }
 
+        // Ease visual petal rotation smoothly toward 0 after a left/right rotation click
+        const spinDt = state.clockSpinLastMs ? Math.min(0.1, Math.max(0.001, (nowMs - state.clockSpinLastMs) / 1000)) : 0.016;
+        state.clockSpinLastMs = nowMs;
+        if (Math.abs(state.clockPetalSpinRad) > 0.004) {
+          state.clockPetalSpinRad *= Math.exp(-spinDt / 0.06);
+        } else {
+          state.clockPetalSpinRad = 0;
+        }
+
         // 1B. Song Raga Detective chroma petals rotated to the active sruthi (stays live across panes!)
         if (state.ragaDetect && (state.ragaDetect.isOpen || state.ragaDetect.isRunning) && (state.ragaDetect.chroma12Absolute || state.ragaDetect.chroma12Relative)) {
           const rd = state.ragaDetect;
@@ -3506,10 +4137,14 @@ __APP_BODY_HTML__
             const ragaMask = new Uint8Array(12);
             clockSlots.forEach(s => { if (s.inRaga) ragaMask[s.slot] = 1; });
             const maxVal = Math.max(0.001, ...rel12);
+            const rotActive = !!(rd.rotationFilterActive && rd.rotationTopMask);
+            const spinRad = state.clockPetalSpinRad || 0;
             for (let sem = 0; sem < 12; sem++) {
               const norm = rel12[sem] / maxVal;
               if (norm < 0.06) continue;
-              const ang = -Math.PI / 2 + (sem / 12) * Math.PI * 2;
+              const isTopNote = rotActive && ((rd.rotationTopMask & (1 << sem)) !== 0);
+              const alphaScale = rotActive ? (isTopNote ? 1.15 : 0.42) : 1.0;
+              const ang = -Math.PI / 2 + (sem / 12) * Math.PI * 2 + spinRad;
               const petalInnerFloor = Math.max(10, trackR * 0.18);
               const petalLen = Math.max(4, norm * (trackR - petalInnerFloor - 4));
               const rInner = Math.max(petalInnerFloor, trackR - petalLen);
@@ -3517,21 +4152,28 @@ __APP_BODY_HTML__
               ctx.arc(cx, cy, (rInner + trackR) * 0.5, ang - 0.16, ang + 0.16);
               const inSelRaga = ragaMask[sem] === 1;
               if (sem === 0) {
-                ctx.strokeStyle = isLight
-                  ? `rgba(21, 111, 75, ${(0.20 + norm * 0.38).toFixed(2)})`
-                  : `rgba(77, 212, 154, ${(0.22 + norm * 0.38).toFixed(2)})`;
+                const a = Math.min(0.85, (0.20 + norm * 0.38) * alphaScale);
+                ctx.strokeStyle = isLight ? `rgba(21, 111, 75, ${a.toFixed(2)})` : `rgba(77, 212, 154, ${a.toFixed(2)})`;
               } else if (inSelRaga) {
-                ctx.strokeStyle = isLight
-                  ? `rgba(21, 83, 102, ${(0.16 + norm * 0.34).toFixed(2)})`
-                  : `rgba(112, 199, 222, ${(0.18 + norm * 0.34).toFixed(2)})`;
+                const a = Math.min(0.80, (0.16 + norm * 0.34) * alphaScale);
+                ctx.strokeStyle = isLight ? `rgba(21, 83, 102, ${a.toFixed(2)})` : `rgba(112, 199, 222, ${a.toFixed(2)})`;
               } else {
-                ctx.strokeStyle = isLight
-                  ? `rgba(180, 48, 37, ${(0.16 + norm * 0.30).toFixed(2)})`
-                  : `rgba(242, 124, 110, ${(0.18 + norm * 0.32).toFixed(2)})`;
+                const a = Math.min(0.75, (0.16 + norm * 0.30) * alphaScale);
+                ctx.strokeStyle = isLight ? `rgba(180, 48, 37, ${a.toFixed(2)})` : `rgba(242, 124, 110, ${a.toFixed(2)})`;
               }
               ctx.lineWidth = Math.max(3, petalLen);
               ctx.lineCap = 'butt';
               ctx.stroke();
+
+              // Mark the <= 7 top frequent notes driving the rotated raga filter on trackR
+              if (isTopNote) {
+                const bx = cx + Math.cos(ang) * trackR;
+                const by = cy + Math.sin(ang) * trackR;
+                ctx.beginPath();
+                ctx.arc(bx, by, 2.7, 0, Math.PI * 2);
+                ctx.fillStyle = sem === 0 ? jadeColor : (inSelRaga ? avaStroke : terraColor);
+                ctx.fill();
+              }
             }
           }
         }
@@ -3545,6 +4187,40 @@ __APP_BODY_HTML__
           };
           s.keys.forEach(k => keyToTrackPt.set(k, pt));
         });
+
+        // 2A. Mirror Axis of Symmetry (drawn whenever the active raga's Swara Chakram is symmetric)
+        if (raga && raga.meta && raga.meta.symmetryAxes && raga.meta.symmetryAxes.length > 0) {
+          const symStroke = isLight ? 'rgba(110, 45, 125, 0.70)' : 'rgba(211, 160, 234, 0.74)';
+          const symFill = isLight ? '#6E2D7D' : '#D3A0EA';
+          raga.meta.symmetryAxes.forEach(k => {
+            const axisAng = -Math.PI / 2 + ((k / 2) / 12) * Math.PI * 2;
+            const dx = Math.cos(axisAng);
+            const dy = Math.sin(axisAng);
+            const rExt = trackR + 6;
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.setLineDash([4.5, 3.5]);
+            ctx.moveTo(cx - dx * rExt, cy - dy * rExt);
+            ctx.lineTo(cx + dx * rExt, cy + dy * rExt);
+            ctx.strokeStyle = symStroke;
+            ctx.lineWidth = 1.45;
+            ctx.stroke();
+            ctx.restore();
+
+            // Crisp diamond markers at both intersections with the pitch track ring
+            for (const dirSign of [-1, 1]) {
+              const mx = cx + dx * trackR * dirSign;
+              const my = cy + dy * trackR * dirSign;
+              ctx.save();
+              ctx.translate(mx, my);
+              ctx.rotate(axisAng + Math.PI / 4);
+              ctx.fillStyle = symFill;
+              ctx.fillRect(-2.4, -2.4, 4.8, 4.8);
+              ctx.restore();
+            }
+          });
+        }
 
         // 2. Raga Scale Geometry
         if (!diffSeq) {
@@ -5411,8 +6087,29 @@ __RD_ENGINE_JS__
         renderRagaDetectorChromaStrip();
 
         if (familyBar && familySwarasEl && rotationHintEl) {
-          if (top && v.state !== 'cannot_tell') {
+          const familyLabelEl = familyBar.querySelector('[data-i18n="rd_family_label"]') || familyBar.querySelector('.rd-family-lbl');
+          if (v.rotationRestricted && v.topMask) {
+            const rotScale = SCALES[v.tonicPc] || getSelectedScale();
+            const topCount = (v.topNotes || []).length;
             familyBar.classList.add('visible');
+            if (familyLabelEl) {
+              familyLabelEl.className = 'rd-family-lbl';
+              familyLabelEl.removeAttribute('data-i18n');
+              familyLabelEl.textContent = t('rd_family_top_label', { n: topCount, scale: rotScale.name });
+            }
+            familySwarasEl.textContent = formatSwaraMaskLocalized(v.topMask, top && top.entry && top.entry.swaraBySemitone);
+            rotationHintEl.textContent = t('rd_hint_rotated', {
+              scale: rotScale.name,
+              n: topCount,
+              count: v.rotationMatchCount || 0
+            });
+          } else if (top && v.state !== 'cannot_tell') {
+            familyBar.classList.add('visible');
+            if (familyLabelEl) {
+              familyLabelEl.className = 'rd-family-lbl';
+              familyLabelEl.setAttribute('data-i18n', 'rd_family_label');
+              familyLabelEl.textContent = t('rd_family_label');
+            }
             familySwarasEl.textContent = v.familyMask
               ? formatSwaraMaskLocalized(v.familyMask, top.entry && top.entry.swaraBySemitone)
               : formatSwaraSequenceText(top.raga.arohanam);
@@ -5421,6 +6118,26 @@ __RD_ENGINE_JS__
           } else {
             familyBar.classList.remove('visible');
           }
+        }
+
+        // Sync Swara Clock rotation bar status in Detective mode
+        const rotBadgeEl = document.getElementById('clockRotateBadge');
+        const rotAutoBtn = document.getElementById('btnClockRotateAuto');
+        if (rotBadgeEl) {
+          if (rd.rotationFilterActive) {
+            const nTop = (rd.rotationTopNotes || []).length;
+            const selScale = getSelectedScale();
+            rotBadgeEl.textContent = nTop > 0
+              ? `${selScale.name} · ${t('clock_rotate_top_badge', { n: nTop })}`
+              : `${selScale.name} · ${t('clock_kattai_fmt', { k: selScale.shortKattai })}`;
+            rotBadgeEl.classList.add('is-active');
+          } else {
+            rotBadgeEl.textContent = t('clock_rotate_idle_hint');
+            rotBadgeEl.classList.remove('is-active');
+          }
+        }
+        if (rotAutoBtn) {
+          rotAutoBtn.hidden = !(rd.rotationFilterActive || isSrutiLocked);
         }
 
         renderRagaDetectorRecentList();
@@ -5432,7 +6149,16 @@ __RD_ENGINE_JS__
           if (abstainCard && abstainTitle && abstainDesc) {
             abstainCard.hidden = false;
             if (tryAllBtn) tryAllBtn.hidden = !(v.reason === 'out_of_pool' && (rd.ragaPool || 'film50') === 'film50');
-            if (v.reason === 'too_few_swaras') {
+            if (v.reason === 'rotation_no_match') {
+              const rotScale = SCALES[v.tonicPc] || getSelectedScale();
+              const swStr = v.topMask ? formatSwaraMaskLocalized(v.topMask) : '–';
+              abstainTitle.textContent = t('rd_abstain_rot_nomatch_title', { scale: rotScale.name });
+              abstainDesc.textContent = t('rd_abstain_rot_nomatch_desc', {
+                scale: rotScale.name,
+                n: (v.topNotes || []).length,
+                swaras: swStr
+              });
+            } else if (v.reason === 'too_few_swaras') {
               abstainTitle.textContent = t('rd_abstain_few_title');
               abstainDesc.textContent = t('rd_abstain_few_desc');
             } else if (v.reason === 'non_vocal') {
@@ -5519,6 +6245,58 @@ __RD_ENGINE_JS__
       function applyDetectedRagaAndSruthi(candidate) {
         if (!candidate) return;
         applyRagaAndSruthiChoice(candidate.raga.id, candidate.scaleObj.id, { source: 'deduced' });
+      }
+
+      /**
+       * Rotates the underlying detected note distribution on the Swara Chakram:
+       *   dir = -1 (Rotate Left / counter-clockwise): raises Sa by +1 semitone (petals shift left)
+       *   dir = +1 (Rotate Right / clockwise): lowers Sa by -1 semitone (petals shift right)
+       * Restricts identified ragas to those matching the top frequent notes (<= 7) relative to Sa.
+       */
+      function rotateSwaraClockDistribution(dir) {
+        const rd = state.ragaDetect;
+        if (!rd) return;
+        const dialScale = getClockDialScale();
+        const curPc = Math.max(0, SCALES.findIndex(s => s.id === dialScale.id));
+        const pitchDelta = dir < 0 ? 1 : -1;
+        const nextPc = (curPc + pitchDelta + 12) % 12;
+
+        // Animate petals smoothly in the direction of rotation
+        state.clockPetalSpinRad = (state.clockPetalSpinRad || 0) + (dir < 0 ? (Math.PI / 6) : -(Math.PI / 6));
+        state.scaleId = SCALES[nextPc].id;
+        rd.srutiLock = String(nextPc);
+        rd.rotationFilterActive = true;
+        rd.viewSyncedToSelection = true;
+        rd.liveSmooth = null;
+        rd.liveWinnerKey = null;
+
+        renderScalePills();
+        renderSwaraRibbon();
+        updateExpectedNoteDisplay();
+        updateClockCaption(getActiveRaga(), getClockDialScale());
+        if (state.isDroneOn) startTamburaDrone();
+
+        if (rd.notes && rd.notes.length >= 6) {
+          computeRagaDetectorResults();
+        }
+        renderRagaDetectorUI();
+      }
+
+      function clearClockRotationFilter() {
+        const rd = state.ragaDetect;
+        if (!rd) return;
+        rd.rotationFilterActive = false;
+        rd.rotationTopNotes = [];
+        rd.rotationTopMask = 0;
+        rd.rotationMatchCount = 0;
+        rd.srutiLock = 'auto';
+        rd.viewSyncedToSelection = false;
+        rd.liveSmooth = null;
+        rd.liveWinnerKey = null;
+        if (rd.notes && rd.notes.length >= 6) {
+          computeRagaDetectorResults();
+        }
+        renderRagaDetectorUI();
       }
 
       function stopRagaDetectCapture() {
@@ -5687,6 +6465,9 @@ __RD_ENGINE_JS__
             window.AndroidBridge.onThemeChanged(next);
           }
         } catch (_) {}
+        if (state.activePane === 'ragas') {
+          renderRagaExplorer();
+        }
       }
 
       // Android native WebView bridge callbacks (no-ops unless invoked by Android host)
@@ -5762,7 +6543,7 @@ __RD_ENGINE_JS__
         if (state.toolsMenuOpen) { closeToolsMenu(); return true; }
         const calib = document.getElementById('calibrationDrawer');
         if (calib && calib.classList.contains('open')) { calib.classList.remove('open'); return true; }
-        if (state.activePane === 'detective') { setActivePane('practice'); return true; }
+        if (state.activePane === 'detective' || state.activePane === 'ragas') { setActivePane('practice'); return true; }
         return false;
       };
 
@@ -5805,6 +6586,7 @@ __RD_ENGINE_JS__
         updatePlaySequenceBtnUI();
         updateRagaMetadataUI();
         renderRagaCombobox();
+        renderRagaExplorer();
         renderVarisaiSelector();
         renderScalePills();
         renderSwaraRibbon();
@@ -6059,11 +6841,70 @@ __RD_ENGINE_JS__
           });
         }
 
-        // Right-Pane Segmented Mode Switch (Practice | Song Detective)
+        const btnRagaOpenExplorer = document.getElementById('btnRagaOpenExplorer');
+        if (btnRagaOpenExplorer) {
+          btnRagaOpenExplorer.addEventListener('click', () => {
+            closeRagaPopover();
+            setActivePane('ragas');
+          });
+        }
+
+        // Right-Pane Segmented Mode Switch (Practice | Ragas | Song Detective)
         const btnPanePractice = document.getElementById('btnPanePractice');
+        const btnPaneRagas = document.getElementById('btnPaneRagas');
         const btnPaneDetective = document.getElementById('btnPaneDetective');
         if (btnPanePractice) btnPanePractice.addEventListener('click', () => setActivePane('practice'));
+        if (btnPaneRagas) btnPaneRagas.addEventListener('click', () => setActivePane('ragas'));
         if (btnPaneDetective) btnPaneDetective.addEventListener('click', () => setActivePane('detective'));
+
+        // Granthappura-Style Raga Classifier & Explorer bindings
+        const ragaCatSearch = document.getElementById('ragaCatSearch');
+        if (ragaCatSearch) {
+          ragaCatSearch.addEventListener('input', (e) => {
+            state.ragaExplorer.query = e.target.value;
+            renderRagaExplorer();
+          });
+        }
+        const btnClearRagaCatSearch = document.getElementById('btnClearRagaCatSearch');
+        if (btnClearRagaCatSearch) {
+          btnClearRagaCatSearch.addEventListener('click', () => {
+            state.ragaExplorer.query = '';
+            if (ragaCatSearch) { ragaCatSearch.value = ''; ragaCatSearch.focus(); }
+            renderRagaExplorer();
+          });
+        }
+        document.querySelectorAll('.raga-scope-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.ragaExplorer.scope = btn.getAttribute('data-raga-scope') || 'all';
+            renderRagaExplorer();
+          });
+        });
+        const ragaCatSort = document.getElementById('ragaCatSort');
+        if (ragaCatSort) {
+          ragaCatSort.addEventListener('change', (e) => {
+            state.ragaExplorer.sort = e.target.value || 'popular';
+            renderRagaExplorer();
+          });
+        }
+        const btnRagaFacetToggle = document.getElementById('btnRagaFacetToggle');
+        if (btnRagaFacetToggle) {
+          btnRagaFacetToggle.addEventListener('click', () => {
+            state.ragaExplorer.facetsOpen = !state.ragaExplorer.facetsOpen;
+            renderRagaExplorer();
+          });
+        }
+        const btnRagaCatClearAll = document.getElementById('btnRagaCatClearAll');
+        if (btnRagaCatClearAll) {
+          btnRagaCatClearAll.addEventListener('click', clearAllRagaExplorerFilters);
+        }
+
+        // Swara Clock Rotation UI bindings (Ragam Identifying mode)
+        const btnClockRotateLeft = document.getElementById('btnClockRotateLeft');
+        const btnClockRotateRight = document.getElementById('btnClockRotateRight');
+        const btnClockRotateAuto = document.getElementById('btnClockRotateAuto');
+        if (btnClockRotateLeft) btnClockRotateLeft.addEventListener('click', () => rotateSwaraClockDistribution(-1));
+        if (btnClockRotateRight) btnClockRotateRight.addEventListener('click', () => rotateSwaraClockDistribution(1));
+        if (btnClockRotateAuto) btnClockRotateAuto.addEventListener('click', clearClockRotationFilter);
 
         // Calibration & Export inside Tools Menu
         const btnSelfCal = document.getElementById('btnSelfCalibrate');
@@ -6082,17 +6923,7 @@ __RD_ENGINE_JS__
 
         const btnRdSrutiAuto = document.getElementById('btnRdSrutiAuto');
         if (btnRdSrutiAuto) {
-          btnRdSrutiAuto.addEventListener('click', () => {
-            const rd = state.ragaDetect;
-            rd.srutiLock = 'auto';
-            rd.viewSyncedToSelection = false;
-            rd.liveSmooth = null;
-            rd.liveWinnerKey = null;
-            if (rd.notes && rd.notes.length >= 6) {
-              computeRagaDetectorResults();
-            }
-            renderRagaDetectorUI();
-          });
+          btnRdSrutiAuto.addEventListener('click', clearClockRotationFilter);
         }
 
         const rdRagaPool = document.getElementById('rdRagaPool');
@@ -6124,6 +6955,7 @@ __RD_ENGINE_JS__
           btnRdReset.addEventListener('click', () => {
             const rd = state.ragaDetect;
             rd.srutiLock = 'auto';
+            rd.rotationFilterActive = false;
             if (rd.isRunning) {
               rdStartSession(rd.inputRate, rd.inputStereo);
             } else {
