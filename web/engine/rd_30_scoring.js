@@ -90,6 +90,11 @@
         rd.rotationMatchCount = 0;
         rd.candidates = [];
         rd.allCandidates = [];
+        rd.lastPrep = null;
+        rd.isPaused = false;
+        rd.chosenRagaLocked = false;
+        rd.streamEnded = false;
+        rd.signatureSubsequences = [];
         rd.verdict = rdEmptyVerdict('listening');
       }
 
@@ -573,6 +578,8 @@
         if (notes.length < 6) {
           rd.candidates = [];
           rd.allCandidates = [];
+          rd.lastPrep = null;
+          rd.signatureSubsequences = [];
           rd.detectedTonicPc = null;
           rd.chroma12Absolute = null;
           rd.chroma12Relative = null;
@@ -656,6 +663,7 @@
           noteQDur += sec;
           prevBrk = notes[i].brk === 1;
         }
+        rd.lastPrep = prep;
         for (let p = 0; p < 12; p++) {
           if (fullTot > 0) fullPc[p] /= fullTot;
           if (endTot > 0) endPc[p] /= endTot;
@@ -1213,6 +1221,199 @@
           const label = h.p.map(sw => model.swaraBySemitone[sw] || RD_DEFAULT_SWARA_LABELS[sw]).join(' ');
           return h.count > 1 ? `${label} ×${h.count}` : label;
         }).join(' · ');
+      }
+
+      /** Builds and caches deduplicated characteristic motifs (curated sancharas + scale fallback) for a raga model. */
+      function rdGetModelMotifs(model) {
+        if (!model) return [];
+        if (model._sigMotifs) return model._sigMotifs;
+        const motifMap = new Map();
+        const register = (pcs, tier) => {
+          if (!pcs || pcs.length < 3 || pcs.length > 7) return;
+          // Require at least 3 distinct pitch classes (or 2 with a genuine turn like R G R S)
+          const uniq = new Set(pcs);
+          if (uniq.size < 3 && pcs.length < 4) return;
+          const key = pcs.map(sw => String.fromCharCode(65 + sw)).join('');
+          const prev = motifMap.get(key);
+          if (!prev || tier > prev.tier) {
+            motifMap.set(key, { key, pcs: pcs.slice(), tier });
+          }
+        };
+
+        // 1. Curated sancharas (full phrases + 3..5-note contiguous sub-phrases)
+        if (model.phrases && model.phrases.length > 0) {
+          model.phrases.forEach(p => {
+            if (p.length >= 3 && p.length <= 7) register(p, 2);
+            if (p.length >= 4) {
+              const maxL = Math.min(5, p.length - 1);
+              for (let len = 3; len <= maxL; len++) {
+                for (let i = 0; i + len <= p.length; i++) {
+                  register(p.slice(i, i + len), 1);
+                }
+              }
+            }
+          });
+        }
+
+        // 2. Fallback contiguous 3..5-note motifs from Arohanam and Avarohanam
+        const extractTrack = (keys) => {
+          const out = [];
+          (keys || []).forEach(k => {
+            const sw = SWARAS[k];
+            if (!sw) return;
+            const pc = ((sw.semitones % 12) + 12) % 12;
+            if (out.length === 0 || out[out.length - 1] !== pc) out.push(pc);
+          });
+          return out;
+        };
+        const tracks = [extractTrack(model.raga && model.raga.arohanam), extractTrack(model.raga && model.raga.avarohanam)];
+        tracks.forEach(tr => {
+          if (tr.length < 3) return;
+          const maxL = Math.min(5, tr.length);
+          for (let len = 3; len <= maxL; len++) {
+            for (let i = 0; i + len <= tr.length; i++) {
+              register(tr.slice(i, i + len), 0);
+            }
+          }
+        });
+
+        model._sigMotifs = Array.from(motifMap.values());
+        return model._sigMotifs;
+      }
+
+      /**
+       * Extracts top characteristic signature subsequences heard in the current song relative to
+       * `tonicPc`, restricted to `scopeModels` (either the chosen raga or the filtered candidate
+       * sublist). Applies subsumption pruning and mild specificity + rank weighting.
+       */
+      function rdExtractSignatureSubsequences(rd, tonicPc, scopeModels, opts = {}) {
+        const maxItems = opts.maxItems || 6;
+        if (!rd || !scopeModels || scopeModels.length === 0) return [];
+        const t = ((Number(tonicPc) || 0) % 12 + 12) % 12;
+
+        // Reuse the prepared note buffer from computeRagaDetectorResults when available,
+        // or build a fresh one from rd.notes + rd.tuningOffsetCents for direct/offline calls.
+        let prep = rd.lastPrep;
+        if (!prep || prep.n < 3) {
+          const frameSec = rd.frameSec || 0.01;
+          let notes = rd.notes || [];
+          if (rd.sourceMode !== 'file' && notes.length > 0) {
+            const liveMin = notes[notes.length - 1].f - Math.round(RD_LIVE_WINDOW_SEC / frameSec);
+            const winStart = Math.max(rd.songStartFrame || 0, liveMin);
+            let first = notes.length - 1;
+            while (first > 0 && notes[first - 1].f >= winStart) first--;
+            if (first > 0) notes = notes.slice(first);
+          }
+          notes = rdSongNotes(rd, notes);
+          if (!notes || notes.length < 3) return [];
+          const tuningBins = (rd.tuningOffsetCents || 0) / 10;
+          prep = {
+            n: notes.length,
+            near: new Int8Array(notes.length),
+            frames: new Float32Array(notes.length),
+            newPhrase: new Uint8Array(notes.length)
+          };
+          let prevBrk = false;
+          for (let i = 0; i < notes.length; i++) {
+            const sAbs = Math.round((notes[i].b - tuningBins) / 10);
+            prep.near[i] = ((sAbs % 12) + 12) % 12;
+            prep.frames[i] = notes[i].d;
+            prep.newPhrase[i] = (prevBrk || (notes[i].lead === 1 && i > 0)) ? 1 : 0;
+            prevBrk = notes[i].brk === 1;
+          }
+        }
+
+        const reading = rdNewReading(prep.n);
+        rdReadNotes(prep, t, reading, false);
+        if (reading.len < 3) return [];
+
+        let text = '';
+        for (let i = 0; i < reading.len; i++) {
+          text += reading.syms[i] === RD_BOUNDARY ? '|' : String.fromCharCode(65 + reading.syms[i]);
+        }
+
+        const matchedMap = new Map();
+        const uniqueModels = [];
+        const seenModelIdx = new Set();
+        for (let i = 0; i < scopeModels.length; i++) {
+          const m = scopeModels[i];
+          if (!m || seenModelIdx.has(m.index)) continue;
+          seenModelIdx.add(m.index);
+          uniqueModels.push(m);
+        }
+        if (uniqueModels.length === 0) return [];
+
+        const countCache = new Map();
+        const countOccurrences = (needle) => {
+          if (countCache.has(needle)) return countCache.get(needle);
+          let count = 0;
+          let from = text.indexOf(needle);
+          while (from >= 0) {
+            count++;
+            from = text.indexOf(needle, from + 1);
+          }
+          countCache.set(needle, count);
+          return count;
+        };
+
+        for (let rankIdx = 0; rankIdx < uniqueModels.length; rankIdx++) {
+          const model = uniqueModels[rankIdx];
+          const motifs = rdGetModelMotifs(model);
+          for (let mi = 0; mi < motifs.length; mi++) {
+            const motif = motifs[mi];
+            const count = countOccurrences(motif.key);
+            if (count <= 0) continue;
+            const prev = matchedMap.get(motif.key);
+            if (!prev) {
+              matchedMap.set(motif.key, {
+                key: motif.key,
+                pcs: motif.pcs,
+                count,
+                tier: motif.tier,
+                bestRank: rankIdx,
+                primaryModel: model,
+                owners: [model]
+              });
+            } else {
+              if (motif.tier > prev.tier) prev.tier = motif.tier;
+              prev.owners.push(model);
+            }
+          }
+        }
+
+        const hits = Array.from(matchedMap.values());
+        if (hits.length === 0) return [];
+
+        // Subsumption pruning: drop shorter fragment if a longer matched phrase covers almost all its occurrences
+        const kept = hits.filter(a => {
+          for (let i = 0; i < hits.length; i++) {
+            const b = hits[i];
+            if (b.key.length <= a.key.length) continue;
+            if (b.key.includes(a.key) && a.count <= Math.max(b.count * 1.4, b.count + 1)) {
+              return false;
+            }
+          }
+          return true;
+        });
+
+        const multiRaga = uniqueModels.length > 1;
+        kept.forEach(h => {
+          const tierBoost = h.tier >= 2 ? 1.65 : (h.tier === 1 ? 1.35 : 1.0);
+          const specificityBoost = multiRaga ? (1 + 0.35 / h.owners.length) : 1.0;
+          const rankBoost = 1 + 0.5 / (1 + h.bestRank);
+          h.score = h.count * (h.pcs.length - 1.3) * tierBoost * specificityBoost * rankBoost;
+        });
+        kept.sort((a, b) => (b.score - a.score) || (b.pcs.length - a.pcs.length) || (b.count - a.count));
+
+        return kept.slice(0, maxItems).map(h => ({
+          key: h.key,
+          pcs: h.pcs,
+          count: h.count,
+          isCurated: h.tier > 0,
+          primaryRagaName: h.primaryModel.raga.name,
+          ownerRagaNames: h.owners.map(m => m.raga.name),
+          swaraBySemitone: h.primaryModel.swaraBySemitone
+        }));
       }
 
       /** Builds a single copy-pasteable pilot scorecard row for the current song. */

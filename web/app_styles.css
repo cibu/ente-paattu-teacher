@@ -5,6 +5,7 @@
        ========================================================================= */
     :root,
     html[data-theme="light"] {
+      color-scheme: light;
       --bg-deep: #F6F2EA;
       --bg-surface: #FFFDF9;
       --bg-recessed: #EFE9DD;
@@ -61,6 +62,7 @@
     }
 
     html[data-theme="dark"] {
+      color-scheme: dark;
       --bg-deep: #130F0D;
       --bg-surface: #1B1613;
       --bg-recessed: #15110E;
@@ -370,12 +372,6 @@
       white-space: nowrap;
     }
 
-    .raga-mini-tag.tag-sym {
-      background: var(--bg-surface);
-      border-color: var(--accent-plum-border);
-      color: var(--accent-plum);
-    }
-
     .raga-mini-tag.tag-diff {
       background: var(--bg-surface);
       border-color: var(--accent-teal-border);
@@ -394,11 +390,24 @@
     }
 
     .btn-guide {
+      position: relative;
       border-color: var(--accent-teal-border);
       background: var(--bg-card);
       color: var(--accent-teal);
       padding: 0 10px;
       gap: 5px;
+    }
+
+    .guide-unseen-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-teal);
+      box-shadow: 0 0 0 1.5px var(--bg-card);
+      pointer-events: none;
     }
 
     .btn-guide:hover,
@@ -530,93 +539,6 @@
       line-height: 1.35;
     }
 
-    /* Non-Blocking First-Visit Kuyil Welcome Strip */
-    .tut-welcome-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 6px 10px;
-      background: var(--bg-surface);
-      border: 1px solid var(--accent-teal-border);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow-card);
-    }
-
-    .tut-welcome-main {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 7px;
-      min-width: 0;
-      flex: 1 1 auto;
-    }
-
-    .tut-welcome-bird {
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
-      background: var(--accent-teal-soft);
-      color: var(--accent-teal);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .tut-welcome-lead {
-      font-size: 0.76rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      white-space: nowrap;
-    }
-
-    .tut-welcome-chips {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
-
-    .tut-welcome-chip {
-      padding: 3px 9px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--accent-teal-border);
-      background: var(--bg-card);
-      color: var(--accent-teal);
-      font-size: 0.73rem;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
-    }
-
-    .tut-welcome-chip:hover {
-      background: var(--accent-teal-fill);
-      border-color: var(--accent-teal-fill);
-      color: var(--accent-teal-fill-text);
-    }
-
-    .tut-welcome-dismiss {
-      width: 26px;
-      height: 26px;
-      border: 1px solid transparent;
-      border-radius: 50%;
-      background: transparent;
-      color: var(--text-muted);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      transition: background-color 0.12s ease, color 0.12s ease;
-    }
-
-    .tut-welcome-dismiss:hover {
-      background: var(--bg-recessed);
-      color: var(--text-primary);
-    }
-
     .btn {
       display: inline-flex;
       align-items: center;
@@ -652,79 +574,163 @@
       padding: 0;
     }
 
-    /* Segmented Listen Group (Mic + Tab Audio) */
-    .listen-segmented {
+    /* Tactile Transport Deck (Record | Play | Pause | Stop) + Source Switcher */
+    .transport-deck {
       display: inline-flex;
       align-items: center;
+      height: 34px;
+      padding: 2px;
+      gap: 2px;
       background: var(--bg-recessed);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
-      padding: 2px;
-      gap: 2px;
+      flex-shrink: 0;
     }
 
-    .btn-mic,
-    .btn-tab-audio {
-      height: 30px;
+    .btn-transport {
+      width: 34px;
+      height: 28px;
+      padding: 0;
       border: 1px solid transparent;
       border-radius: var(--radius-sm);
       background: transparent;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .btn-transport:hover:not(:disabled) {
+      background: var(--bg-card);
       color: var(--text-primary);
-      padding: 0 10px;
-      font-weight: 700;
     }
 
-    .btn-mic {
-      background: var(--accent-brass-fill);
-      color: var(--accent-brass-fill-text);
-      border-color: var(--accent-brass-fill);
+    .btn-transport:focus-visible {
+      outline: 2px solid var(--accent-brass);
+      outline-offset: 1px;
     }
 
-    .btn-mic:hover {
-      background: var(--accent-brass);
-      color: var(--accent-brass-fill-text);
-      border-color: var(--accent-brass);
+    .btn-transport:disabled {
+      opacity: 0.34;
+      cursor: not-allowed;
     }
 
-    .btn-mic.listening {
+    .btn-transport-rec {
+      color: var(--off-terra);
+    }
+
+    .btn-transport-rec:hover:not(:disabled) {
+      background: var(--off-terra-soft);
+      border-color: var(--off-terra);
+      color: var(--off-terra);
+    }
+
+    .btn-transport-rec.is-active {
       background: var(--off-terra-fill);
-      color: var(--off-terra-fill-text);
       border-color: var(--off-terra-fill);
+      color: var(--off-terra-fill-text);
+      box-shadow: 0 0 0 2px var(--off-terra-soft);
     }
 
-    .btn-tab-audio {
-      color: var(--accent-teal);
+    .btn-transport-rec.is-active .ic {
+      animation: recBreath 1.4s ease-in-out infinite;
     }
 
-    .btn-tab-audio:hover {
-      background: var(--accent-teal-soft);
+    @keyframes recBreath {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(0.82); opacity: 0.74; }
+    }
+
+    .btn-transport-play {
+      color: var(--accent-brass);
+    }
+
+    .btn-transport-play:hover:not(:disabled) {
+      background: var(--accent-brass-soft);
+      border-color: var(--accent-brass-border);
+      color: var(--accent-brass);
+    }
+
+    .btn-transport-play.is-active {
+      background: var(--accent-brass-fill);
+      border-color: var(--accent-brass-fill);
+      color: var(--accent-brass-fill-text);
+      box-shadow: var(--shadow-card);
+    }
+
+    .btn-transport-pause.is-active {
+      background: var(--warn-ochre-soft);
+      border-color: var(--warn-ochre);
+      color: var(--warn-ochre);
+      box-shadow: var(--shadow-card);
+    }
+
+    .btn-transport-stop.is-active {
+      background: var(--bg-card);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      box-shadow: var(--shadow-card);
+    }
+
+    .input-source-switch {
+      display: inline-flex;
+      align-items: center;
+      height: 34px;
+      padding: 2px;
+      gap: 2px;
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      flex-shrink: 0;
+    }
+
+    .src-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 28px;
+      padding: 0 9px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      touch-action: manipulation;
+    }
+
+    .src-switch-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .src-switch-btn:focus-visible {
+      outline: 2px solid var(--accent-teal);
+      outline-offset: 1px;
+    }
+
+    .src-switch-btn.active {
+      background: var(--bg-card);
       border-color: var(--accent-teal-border);
       color: var(--accent-teal);
+      box-shadow: var(--shadow-card);
     }
 
-    .btn-tab-audio.listening {
-      background: var(--accent-teal-fill);
-      color: var(--accent-teal-fill-text);
-      border-color: var(--accent-teal-fill);
+    body[data-transport="recording"] .src-switch-btn.active {
+      border-color: var(--accent-teal);
+      background: var(--accent-teal-soft);
     }
 
-    .live-pulse-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: currentColor;
-      display: none;
-    }
-
-    /* Header labels come in two lengths: .label-wide parts show on wide screens and .label-compact
-       parts on phones (640px breakpoint), e.g. "ആപ്പ് ഓഡിയോ" and "ആപ്പ്". */
+    /* Header labels come in two lengths on narrow screens */
     .label-compact {
       display: none;
-    }
-
-    .listening .live-pulse-dot {
-      display: inline-block;
-      animation: softPulse 1.4s ease-in-out infinite;
     }
 
     @keyframes softPulse {
@@ -998,13 +1004,13 @@
       gap: 11px;
     }
 
-    /* Status & Sruthi Meta Bar (locked height, zero shift) */
+    /* Status & Raga Formula Meta Bar */
     .stage-meta-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      min-height: 26px;
+      min-height: 22px;
       flex-wrap: wrap;
     }
 
@@ -1036,80 +1042,6 @@
       flex-shrink: 0;
     }
 
-    /* Inline Sruthi Lock Cue (toggled via visibility/opacity -> zero jitter) */
-    .sruthi-lock-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 24px;
-      padding: 0 4px 0 9px;
-      border-radius: var(--radius-pill);
-      background: var(--accent-teal-soft);
-      border: 1px solid var(--accent-teal-border);
-      color: var(--accent-teal);
-      font-size: 0.72rem;
-      font-weight: 700;
-      visibility: hidden;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.14s ease;
-    }
-
-    .sruthi-lock-chip.visible {
-      visibility: visible;
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .sruthi-auto-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      height: 18px;
-      padding: 0 7px;
-      border: none;
-      border-radius: var(--radius-pill);
-      background: var(--accent-teal-fill);
-      color: var(--accent-teal-fill-text);
-      font-size: 0.68rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .sruthi-auto-btn:hover {
-      opacity: 0.9;
-    }
-
-    /* Fixed-size live pitch tuning cue (never layout-shifts) */
-    .live-contour-pill {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      visibility: hidden;
-      opacity: 0;
-      transition: opacity 0.1s ease;
-    }
-
-    .live-contour-pill.in-tune {
-      visibility: visible;
-      opacity: 1;
-      background: var(--tune-jade-soft);
-      color: var(--tune-jade);
-      border: 1px solid var(--tune-jade);
-    }
-
-    .live-contour-pill.off-pitch {
-      visibility: visible;
-      opacity: 1;
-      background: var(--off-terra-soft);
-      color: var(--off-terra);
-      border: 1px solid var(--off-terra);
-    }
-
     .accuracy-stat {
       font-size: 0.76rem;
       font-weight: 600;
@@ -1119,39 +1051,13 @@
     }
 
     /* =========================================================================
-       SEGMENTED PIANO-STYLE SRUTHI RAIL (auto 1fr auto — zero orphan buttons)
+       FULL-WIDTH 12-KEY CHROMATIC SRUTHI RAIL
        ========================================================================= */
     .sruthi-rail {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      align-items: stretch;
-      gap: 5px;
+      display: block;
       padding: 5px;
       background: var(--bg-recessed);
       border-radius: var(--radius-md);
-    }
-
-    .sruti-step-btn {
-      width: 30px;
-      min-height: 40px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-hairline);
-      background: var(--bg-card);
-      color: var(--text-secondary);
-      font-family: var(--font-mono);
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
-      touch-action: manipulation;
-    }
-
-    .sruti-step-btn:hover {
-      border-color: var(--accent-brass);
-      color: var(--accent-brass);
     }
 
     .scale-pills-grid {
@@ -1380,57 +1286,19 @@
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 2px;
+      gap: 1px;
       flex: 1 1 auto;
-      max-width: 50%;
+      max-width: 54%;
       min-width: 0;
-    }
-
-    .clock-caption-raga-btn {
-      pointer-events: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      max-width: 100%;
-      min-width: 0;
-      padding: 2px 5px 2px 4px;
-      margin: -2px 0 0 -4px;
-      border: 1px solid transparent;
-      border-radius: var(--radius-sm);
-      background: transparent;
-      color: var(--text-primary);
-      font-size: inherit;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: left;
-      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-    }
-
-    .clock-caption-raga-btn:hover {
-      background: var(--bg-card);
-      border-color: var(--accent-brass-border);
-      color: var(--accent-brass);
-    }
-
-    .clock-caption-raga-btn:focus-visible {
-      outline: 2px solid var(--accent-brass);
-      outline-offset: 1px;
     }
 
     .clock-caption-raga {
-      flex: 0 1 auto;
-      min-width: 0;
+      max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      color: inherit;
-    }
-
-    .clock-caption-sub {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 4px;
+      color: var(--text-primary);
+      font-weight: 700;
     }
 
     .clock-caption-mela {
@@ -1439,43 +1307,6 @@
       font-weight: 700;
       color: var(--accent-brass);
       white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .clock-raga-chev {
-      color: var(--text-muted);
-      flex-shrink: 0;
-      transition: transform 0.12s ease, color 0.12s ease;
-    }
-
-    .clock-caption-raga-btn:hover .clock-raga-chev {
-      color: var(--accent-brass);
-      transform: translateX(1px);
-    }
-
-    body[data-pane="ragas"] .clock-raga-chev {
-      display: none;
-    }
-
-    .clock-caption-axis {
-      pointer-events: auto;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      padding: 1px 6px;
-      border-radius: var(--radius-pill);
-      background: var(--accent-plum-soft);
-      border: 1px solid var(--accent-plum-border);
-      color: var(--accent-plum);
-      font-size: 0.66rem;
-      font-weight: 700;
-      line-height: 1.35;
-      white-space: nowrap;
-      cursor: help;
-    }
-
-    .clock-caption-axis[hidden] {
-      display: none;
     }
 
     .clock-caption-sruthi {
@@ -1646,21 +1477,34 @@
       color: var(--accent-plum);
     }
 
-    .pane-mode-btn[data-pane="detective"].active {
+    /* Live Raga & Thala Heading (auto-shown while Record / Record Paused is active) */
+    .rd-live-heading {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 34px;
+      padding: 0 2px;
+      font-size: 0.86rem;
+      font-weight: 700;
       color: var(--accent-teal);
     }
 
-    .pane-live-badge {
-      width: 7px;
-      height: 7px;
+    .rd-live-dot {
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: var(--off-terra);
-      display: none;
+      flex-shrink: 0;
+      animation: softPulse 1.4s ease-in-out infinite;
     }
 
-    .pane-live-badge.active {
-      display: inline-block;
-      animation: softPulse 1.4s ease-in-out infinite;
+    .rd-live-heading.is-paused {
+      color: var(--warn-ochre);
+    }
+
+    .rd-live-heading.is-paused .rd-live-dot {
+      background: var(--warn-ochre);
+      animation: none;
     }
 
     .pane-body {
@@ -2177,32 +2021,10 @@
       color: var(--text-primary);
     }
 
-    .btn-play-sequence {
-      height: 34px;
-      min-width: 98px;
-      padding: 0 13px;
-      background: var(--accent-brass-fill);
-      border-color: var(--accent-brass-fill);
-      color: var(--accent-brass-fill-text);
-      font-weight: 700;
-    }
-
-    .btn-play-sequence:hover {
-      background: var(--accent-brass);
-      border-color: var(--accent-brass);
-      color: var(--accent-brass-fill-text);
-    }
-
-    .btn-play-sequence.playing {
-      background: var(--off-terra-fill);
-      border-color: var(--off-terra-fill);
-      color: var(--off-terra-fill-text);
-    }
-
     .sequence-speed-control {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       height: 34px;
       padding: 0 9px;
       background: var(--bg-card);
@@ -2214,14 +2036,14 @@
     }
 
     .speed-step-btn {
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       border-radius: 5px;
       border: 1px solid var(--border-hairline);
       background: var(--bg-recessed);
       color: var(--text-primary);
       font-family: var(--font-mono);
-      font-size: 0.88rem;
+      font-size: 0.9rem;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
@@ -2235,16 +2057,9 @@
       color: var(--accent-brass);
     }
 
-    .sequence-speed-range {
-      width: 68px;
-      accent-color: var(--accent-brass);
-      cursor: pointer;
-      margin: 0;
-    }
-
     .sequence-speed-value {
       font-family: var(--font-mono);
-      font-size: 0.76rem;
+      font-size: 0.78rem;
       font-weight: 700;
       color: var(--accent-brass);
       min-width: 3.4ch;
@@ -2302,6 +2117,16 @@
       box-shadow: 0 0 0 2px var(--accent-brass-border);
     }
 
+    .swara-card.paused-tone {
+      border-color: var(--warn-ochre);
+      background: var(--warn-ochre-soft);
+      box-shadow: 0 0 0 2px var(--warn-ochre);
+    }
+
+    .swara-card.paused-tone .swara-main-syllable {
+      color: var(--warn-ochre);
+    }
+
     .swara-main-syllable {
       position: relative;
       display: inline-flex;
@@ -2349,17 +2174,8 @@
     }
 
     /* =========================================================================
-       RIGHT PANE MODE 2: SONG DETECTIVE (2-COL DEDUCED | RECENT + PILOT LOG)
+       RIGHT PANE AUTO VIEW: SONG DETECTIVE (2-COL DEDUCED | RECENT + PHRASES)
        ========================================================================= */
-    .rd-top-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 7px;
-    }
-
-    .rd-top-left,
     .rd-top-right {
       display: flex;
       flex-wrap: wrap;
@@ -2417,14 +2233,10 @@
       background: var(--accent-teal-soft);
     }
 
-    .rd-source-hint {
-      font-size: 0.76rem;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .rd-source-hint.active {
-      color: var(--accent-teal);
+    .rd-status-pill.paused {
+      border-color: var(--warn-ochre);
+      color: var(--warn-ochre);
+      background: var(--warn-ochre-soft);
     }
 
     .rd-pool-select {
@@ -2560,15 +2372,6 @@
       background: var(--accent-brass);
     }
 
-    .rd-preview-sa-btn {
-      height: 24px;
-      padding: 0 8px;
-      font-size: 0.72rem;
-      visibility: hidden;
-      opacity: 0;
-      transition: opacity 0.14s ease;
-    }
-
     .rd-chroma-strip {
       display: grid;
       grid-template-columns: repeat(12, minmax(18px, 1fr));
@@ -2629,7 +2432,17 @@
       font-weight: 700;
     }
 
-    /* Swara-set family bar (locked height via visibility -> zero jitter) */
+    /* Scale Evidence Strip: Swara-Set Family + Signature Subsequences (Zero Layout Shift) */
+    .rd-evidence-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 7px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+    }
+
     .rd-family-bar {
       display: flex;
       flex-wrap: wrap;
@@ -2657,6 +2470,145 @@
     .rd-rotation-hint {
       color: var(--accent-brass);
       font-weight: 600;
+    }
+
+    .rd-phrases-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+      padding-top: 5px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .rd-phrases-head {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      flex-shrink: 0;
+      font-size: 0.73rem;
+    }
+
+    .rd-phrases-title {
+      font-weight: 700;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .rd-phrases-scope {
+      font-size: 0.69rem;
+      font-weight: 600;
+      color: var(--accent-teal);
+      white-space: nowrap;
+      max-width: 145px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .rd-phrases-rail {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 30px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+      overscroll-behavior-x: contain;
+      padding: 1px 0;
+    }
+
+    .rd-phrases-rail::-webkit-scrollbar,
+    .rd-candidates-list::-webkit-scrollbar,
+    .raga-cat-list::-webkit-scrollbar,
+    .raga-janya-chips::-webkit-scrollbar {
+      height: 5px;
+      width: 5px;
+    }
+
+    .rd-phrases-rail::-webkit-scrollbar-track,
+    .rd-candidates-list::-webkit-scrollbar-track,
+    .raga-cat-list::-webkit-scrollbar-track,
+    .raga-janya-chips::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .rd-phrases-rail::-webkit-scrollbar-thumb,
+    .rd-candidates-list::-webkit-scrollbar-thumb,
+    .raga-cat-list::-webkit-scrollbar-thumb,
+    .raga-janya-chips::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 99px;
+    }
+
+    .rd-phrases-empty {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .rd-phrase-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background-color 0.12s ease, color 0.12s ease;
+      touch-action: manipulation;
+    }
+
+    .rd-phrase-chip:hover {
+      border-color: var(--accent-brass);
+      background: var(--bg-card-hover);
+    }
+
+    .rd-phrase-chip:focus-visible {
+      outline: 2px solid var(--accent-brass);
+      outline-offset: 1px;
+    }
+
+    .rd-phrase-chip.is-playing {
+      border-color: var(--accent-brass);
+      background: var(--accent-brass-soft);
+      color: var(--accent-brass);
+    }
+
+    .rd-phrase-play-ic {
+      width: 10px;
+      height: 10px;
+      color: var(--accent-brass);
+      flex-shrink: 0;
+    }
+
+    .rd-phrase-swaras {
+      color: inherit;
+    }
+
+    .rd-phrase-count {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--accent-teal);
+      background: var(--accent-teal-soft);
+      border-radius: var(--radius-pill);
+      padding: 1px 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rd-phrase-raga {
+      font-size: 0.67rem;
+      font-weight: 600;
+      color: var(--text-muted);
     }
 
     /* 2-Column Split: Deduced [3] (Left) | Previously Selected [3] (Right) */
@@ -3526,15 +3478,21 @@
         width: 30px;
         padding: 0;
       }
-      .listen-segmented {
+      .transport-deck,
+      .input-source-switch {
+        height: 30px;
         padding: 2px;
         gap: 2px;
       }
-      .btn-mic, .btn-tab-audio {
-        height: 26px;
-        padding: 0 8px;
-        font-size: 0.74rem;
-        gap: 4px;
+      .btn-transport {
+        width: 32px;
+        height: 24px;
+      }
+      .src-switch-btn {
+        height: 24px;
+        padding: 0 7px;
+        font-size: 0.72rem;
+        gap: 3px;
       }
       .btn-drone-main {
         padding: 0 7px;
@@ -3550,12 +3508,12 @@
         padding: 0 5px;
         font-size: 0.72rem;
       }
+      .stage-meta-bar:not(.has-accuracy) {
+        display: none;
+      }
       .stage-meta-right {
         width: 100%;
-        justify-content: space-between;
-      }
-      .accuracy-stat {
-        margin-left: auto;
+        justify-content: flex-end;
       }
       .instrument-shell {
         padding: 9px 9px 11px;
@@ -3573,9 +3531,6 @@
       .scale-pills-grid {
         grid-template-columns: repeat(6, minmax(0, 1fr));
       }
-      .sruti-step-btn {
-        width: 28px;
-      }
       .scale-btn {
         min-height: 40px;
       }
@@ -3590,6 +3545,26 @@
       .rd-chroma-strip {
         max-width: none;
         width: 100%;
+      }
+      .rd-phrases-bar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+      }
+      .rd-top-right {
+        gap: 4px;
+      }
+      .rd-state-pill,
+      .rd-status-pill {
+        height: 22px;
+        padding: 0 7px;
+        font-size: 0.69rem;
+      }
+      .rd-pool-select,
+      .rd-mini-btn {
+        height: 24px;
+        padding: 0 7px;
+        font-size: 0.7rem;
       }
       .stage-raga-summary {
         display: none;
@@ -3624,13 +3599,6 @@
         width: auto;
         padding: 10px 12px;
       }
-      .tut-welcome-lead {
-        font-size: 0.72rem;
-      }
-      .tut-welcome-chip {
-        font-size: 0.7rem;
-        padding: 3px 8px;
-      }
     }
 
     @media (pointer: coarse) {
@@ -3641,6 +3609,10 @@
       .clock-rot-btn {
         min-height: 40px;
         min-width: 44px;
+      }
+      .rd-phrase-chip {
+        min-height: 34px;
+        padding: 0 11px;
       }
     }
 
@@ -3722,30 +3694,63 @@
       .header-audio {
         gap: 4px;
       }
-      /* While one source is live, it shows a stop icon instead of the pulsing dot so the audio
-         row stays clean on narrow 360px screens. */
-      .listen-segmented .listening .live-pulse-dot {
-        display: none;
+      .btn-transport {
+        width: 28px;
+      }
+      .src-switch-btn {
+        padding: 0 6px;
+        font-size: 0.71rem;
       }
     }
 
-    @media (max-width: 350px) {
-      /* Narrowest phones (320px): drop secondary icons so labels stay clear without wrapping */
-      .brand-icon-wrap {
-        display: none;
-      }
-      .btn-tab-audio .ic,
+    @media (max-width: 405px) {
+      /* Compact 360px-405px phones: keep all labels legible while dropping secondary drone icon */
       .btn-drone-main .ic {
         display: none;
       }
-      .btn-mic .ic {
+      .btn-drone-main {
+        padding: 0 6px;
+        font-size: 0.72rem;
+      }
+      .btn-drone-caret {
+        width: 20px;
+      }
+      .src-switch-btn {
+        padding: 0 5px;
+        font-size: 0.70rem;
+        gap: 3px;
+      }
+      .src-switch-btn .ic {
+        width: 12px;
+        height: 12px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      /* 360px phones: keep crisp text labels (മൈക്ക് | ടാബ് / Mic | Tab) by hiding source icons */
+      .src-switch-btn .ic {
+        display: none;
+      }
+      .src-switch-btn {
+        padding: 0 6px;
+      }
+    }
+
+    @media (max-width: 340px) {
+      /* Narrowest phones (320px): keep transport icons crisp, fold source switcher to icons */
+      .brand-icon-wrap {
+        display: none;
+      }
+      .src-switch-lbl {
+        display: none;
+      }
+      .src-switch-btn .ic {
+        display: inline-block;
         width: 13px;
         height: 13px;
       }
-      .listen-segmented:has(.listening) .btn:not(.listening) .listen-label {
-        display: none;
-      }
-      .listen-segmented:has(.listening) .btn:not(.listening) .ic {
-        display: block;
+      .src-switch-btn {
+        width: 28px;
+        padding: 0;
       }
     }

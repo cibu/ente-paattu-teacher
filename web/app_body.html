@@ -9,12 +9,18 @@
       <symbol id="ic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M6 9l6 6 6-6"/>
       </symbol>
-      <symbol id="ic-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M9 6l6 6-6 6"/>
+      <symbol id="ic-record" viewBox="0 0 24 24" fill="currentColor">
+        <circle cx="12" cy="12" r="6.5"/>
+      </symbol>
+      <symbol id="ic-play" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M7 5.5v13l11-6.5z"/>
       </symbol>
       <symbol id="ic-pause" viewBox="0 0 24 24" fill="currentColor">
         <rect x="6" y="5" width="4.2" height="14" rx="1.2"/>
         <rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/>
+      </symbol>
+      <symbol id="ic-stop" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="6" y="6" width="12" height="12" rx="2.5"/>
       </symbol>
       <symbol id="ic-kuyil" viewBox="0 0 32 32" fill="none">
         <path d="M7 22c2-7 7.2-11.5 13-11.5 2.7 0 4.6 1.5 5.4 3.5l3.1.9-2.8 1.9c-.8 5.2-5 8.7-11.3 8.7-2.6 0-5-.6-7.4-1.5l-3.4 1.6 1.8-3.6z" fill="currentColor" opacity="0.92"/>
@@ -29,9 +35,6 @@
       <symbol id="ic-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
         <rect x="9" y="3" width="6" height="11" rx="3"/>
         <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/>
-      </symbol>
-      <symbol id="ic-stop" viewBox="0 0 24 24" fill="currentColor">
-        <rect x="6" y="6" width="12" height="12" rx="2.5"/>
       </symbol>
       <symbol id="ic-screen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
         <rect x="3" y="4" width="18" height="12" rx="2"/>
@@ -61,12 +64,6 @@
       <symbol id="ic-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 4v11M7 11l5 5 5-5M4 20h16"/>
       </symbol>
-      <symbol id="ic-play" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M7 5.5v13l11-6.5z"/>
-      </symbol>
-      <symbol id="ic-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M11 5L6 9H3v6h3l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
-      </symbol>
       <symbol id="ic-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
         <path d="M3 3v5h5"/>
@@ -76,12 +73,6 @@
       </symbol>
       <symbol id="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
         <path d="M5 13l4 4L19 7"/>
-      </symbol>
-      <symbol id="ic-arrow-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 19V5M6 11l6-6 6 6"/>
-      </symbol>
-      <symbol id="ic-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 5v14M6 13l6 6 6-6"/>
       </symbol>
       <symbol id="ic-practice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
         <path d="M9 18V5l12-2v13"/>
@@ -123,11 +114,6 @@
         <rect x="3" y="14" width="7" height="7" rx="1.5"/>
         <rect x="14" y="14" width="7" height="7" rx="1.5"/>
       </symbol>
-      <symbol id="ic-symmetry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3v18" stroke-dasharray="2.5 2.5"/>
-        <path d="M8 7L4 12l4 5"/>
-        <path d="M16 7l4 5-4 5"/>
-      </symbol>
       <symbol id="ic-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
         <path d="M4 6h16M7 12h10M10 18h4"/>
       </symbol>
@@ -143,7 +129,7 @@
   </div>
 
   <div class="app-shell">
-    <!-- Single-Row Top Bar (Unified Brand + Audio Controls + Utilities) -->
+    <!-- Single-Row Top Bar (Brand + Familiar Transport Deck & Source Switch + Utilities) -->
     <header class="top-header">
       <div class="header-brand">
         <div class="brand-mark">
@@ -155,29 +141,76 @@
       </div>
 
       <div class="header-audio">
-        <!-- Unified Listen Control: Mic | Tab Audio -->
-        <div class="listen-segmented">
+        <!-- Familiar Tactile Transport Deck: Record | Play | Pause | Stop -->
+        <div id="transportDeck" class="transport-deck" role="group" data-i18n-aria="transport_deck_aria">
           <button
-            id="btnStartMic"
-            class="btn btn-mic"
+            id="btnTransportRecord"
+            class="btn-transport btn-transport-rec"
             type="button"
-            data-bubble-key="tip_mic"
+            aria-pressed="false"
+            data-i18n-aria="transport_record_aria"
+            data-bubble-key="tip_transport_rec"
           >
-            <span class="live-pulse-dot" aria-hidden="true"></span>
-            <svg id="micBtnIcon" class="ic" aria-hidden="true"><use href="#ic-mic"/></svg>
-            <span id="micBtnLabel" class="listen-label" data-i18n="mic_listen">മൈക്ക്</span>
+            <svg class="ic" aria-hidden="true"><use href="#ic-record"/></svg>
           </button>
-
           <button
-            id="btnTabAudio"
-            class="btn btn-tab-audio"
+            id="btnTransportPlay"
+            class="btn-transport btn-transport-play"
             type="button"
-            data-bubble-key="tip_tab"
+            aria-pressed="false"
+            data-i18n-aria="transport_play_aria"
+            data-bubble-key="tip_transport_play"
           >
-            <span class="live-pulse-dot" aria-hidden="true"></span>
-            <svg id="tabBtnIcon" class="ic" aria-hidden="true"><use href="#ic-screen"/></svg>
-            <span id="tabBtnLabel" class="listen-label label-wide" data-i18n="tab_audio">ടാബ് ഓഡിയോ</span>
-            <span id="tabBtnLabelCompact" class="listen-label label-compact" data-i18n="tab_audio_short">ടാബ്</span>
+            <svg class="ic" aria-hidden="true"><use href="#ic-play"/></svg>
+          </button>
+          <button
+            id="btnTransportPause"
+            class="btn-transport btn-transport-pause"
+            type="button"
+            aria-pressed="false"
+            disabled
+            data-i18n-aria="transport_pause_aria"
+            data-bubble-key="tip_transport_pause"
+          >
+            <svg class="ic" aria-hidden="true"><use href="#ic-pause"/></svg>
+          </button>
+          <button
+            id="btnTransportStop"
+            class="btn-transport btn-transport-stop is-active"
+            type="button"
+            aria-pressed="true"
+            data-i18n-aria="transport_stop_aria"
+            data-bubble-key="tip_transport_stop"
+          >
+            <svg class="ic" aria-hidden="true"><use href="#ic-stop"/></svg>
+          </button>
+        </div>
+
+        <!-- Input Source Switcher (Arms Record Source: Mic | Tab/App) -->
+        <div id="inputSourceSwitch" class="input-source-switch" role="radiogroup" data-i18n-aria="input_source_aria">
+          <button
+            id="btnSourceMic"
+            class="src-switch-btn active"
+            type="button"
+            role="radio"
+            aria-checked="true"
+            data-source="mic"
+            data-bubble-key="tip_src_mic"
+          >
+            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-mic"/></svg>
+            <span id="srcMicLabel" class="src-switch-lbl" data-i18n="src_mic">മൈക്ക്</span>
+          </button>
+          <button
+            id="btnSourceTab"
+            class="src-switch-btn"
+            type="button"
+            role="radio"
+            aria-checked="false"
+            data-source="tab"
+            data-bubble-key="tip_src_tab"
+          >
+            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-screen"/></svg>
+            <span id="srcTabLabel" class="src-switch-lbl" data-i18n="src_tab">ടാബ്</span>
           </button>
         </div>
 
@@ -225,7 +258,7 @@
       </div>
 
       <div class="header-utils">
-        <!-- Kuyil Mascot Interactive Guide Trigger + Recipe Menu -->
+        <!-- Single Kuyil Interactive Guide Entry -->
         <div id="tutorialMenuWrap" class="tutorial-menu-wrap">
           <button
             id="btnTutorialGuide"
@@ -239,6 +272,7 @@
           >
             <svg class="ic ic-kuyil" aria-hidden="true"><use href="#ic-kuyil"/></svg>
             <span class="guide-btn-label label-wide" data-i18n="tut_btn_label">വഴികാട്ടി</span>
+            <span id="guideUnseenDot" class="guide-unseen-dot" aria-hidden="true" hidden></span>
           </button>
 
           <div id="tutorialMenuPopover" class="tutorial-menu-popover" role="menu">
@@ -256,7 +290,7 @@
                 <span class="tut-recipe-icon"><svg class="ic" aria-hidden="true"><use href="#ic-mic"/></svg></span>
                 <span class="tut-recipe-txt">
                   <span class="tut-recipe-name" data-i18n="tut_r_sing_title">1. പാടി രാഗം കണ്ടെത്താം</span>
-                  <span class="tut-recipe-desc" data-i18n="tut_r_sing_desc">നിങ്ങൾ പാടുമ്പോൾ രാഗവും ശ്രുതിയും തത്സമയം അറിയാം</span>
+                  <span class="tut-recipe-desc" data-i18n="tut_r_sing_desc">നിങ്ങൾ പാടുമ്പോൾ രാഗവും ശ്രുതിയും സഞ്ചാരങ്ങളും തത്സമയം അറിയാം</span>
                 </span>
               </button>
               <button type="button" class="tut-recipe-item" role="menuitem" data-tut-recipe="youtube">
@@ -277,7 +311,7 @@
                 <span class="tut-recipe-icon"><svg class="ic" aria-hidden="true"><use href="#ic-catalog"/></svg></span>
                 <span class="tut-recipe-txt">
                   <span class="tut-recipe-name" data-i18n="tut_r_explore_title">4. രാഗങ്ങൾ തിരയാനും വരിശ പഠിക്കാനും</span>
-                  <span class="tut-recipe-desc" data-i18n="tut_r_explore_desc">ഒരൊറ്റ ഇടത്ത് രാഗങ്ങൾ തിരഞ്ഞ് ഫിൽട്ടർ ചെയ്ത് വരിശകൾ കേട്ടു പഠിക്കാം</span>
+                  <span class="tut-recipe-desc" data-i18n="tut_r_explore_desc">രാഗങ്ങൾ തിരഞ്ഞ് ഫിൽട്ടർ ചെയ്ത് വരിശകൾ പ്ലേ ചെയ്തു പഠിക്കാം</span>
                 </span>
               </button>
             </div>
@@ -301,7 +335,7 @@
           <svg id="themeToggleIcon" class="ic" aria-hidden="true"><use href="#ic-moon"/></svg>
         </button>
 
-        <!-- Secondary Tools Popover (Self-Calibrate, Export JSON) -->
+        <!-- Secondary Tools Popover (Self-Calibrate, Export JSON only) -->
         <div id="toolsMenuWrap" class="tools-menu-wrap">
           <button
             id="btnToolsMenu"
@@ -325,34 +359,10 @@
               <svg class="ic" aria-hidden="true"><use href="#ic-download"/></svg>
               <span data-i18n="tools_export_json">ഡയഗ്നോസ്റ്റിക് JSON ഡൗൺലോഡ്</span>
             </button>
-            <div class="tools-divider web-only-el" role="separator"></div>
-            <a id="linkToolsDownloadAndroid" class="tools-item-btn web-only-el" role="menuitem" href="downloads/EntePaattuTeacher.apk" download="EntePaattuTeacher.apk">
-              <svg class="ic" aria-hidden="true"><use href="#ic-phone"/></svg>
-              <span data-i18n="tools_android_app">ആൻഡ്രോയിഡ് ആപ്പ് (APK)</span>
-            </a>
           </div>
         </div>
       </div>
     </header>
-
-    <!-- Non-Blocking First-Visit Kuyil Welcome Strip (permanently dismissible) -->
-    <div id="tutorialWelcomeBanner" class="tut-welcome-banner" role="region" aria-label="Quick Start Guide" hidden>
-      <div class="tut-welcome-main">
-        <span class="tut-welcome-bird" aria-hidden="true">
-          <svg class="ic"><use href="#ic-kuyil"/></svg>
-        </span>
-        <span class="tut-welcome-lead" data-i18n="tut_welcome_lead">ആദ്യമായാണോ? കുയിലിനൊപ്പം തുടങ്ങാം:</span>
-        <div class="tut-welcome-chips">
-          <button type="button" class="tut-welcome-chip" data-tut-recipe="sing" data-i18n="tut_r_sing_chip">പാടി രാഗം അറിയാം</button>
-          <button type="button" class="tut-welcome-chip" data-tut-recipe="youtube" data-i18n="tut_r_yt_chip">YouTube പാട്ടിന്റെ രാഗം</button>
-          <button type="button" class="tut-welcome-chip" data-tut-recipe="pitch" data-i18n="tut_r_pitch_chip">ശ്രുതി കൃത്യത അളക്കാം</button>
-          <button type="button" class="tut-welcome-chip" data-tut-recipe="explore" data-i18n="tut_r_explore_chip">രാഗവും വരിശയും പഠിക്കാം</button>
-        </div>
-      </div>
-      <button id="btnDismissWelcomeGuide" class="tut-welcome-dismiss" type="button" data-i18n-aria="tut_welcome_dismiss_aria">
-        <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-close"/></svg>
-      </button>
-    </div>
 
     <!-- Optional Secure Context Banner (HTTP fallback notice) -->
     <div id="secureContextBanner" class="secure-context-banner" role="status">
@@ -365,50 +375,21 @@
 
     <!-- L1 Main Instrument Shell -->
     <main class="instrument-shell" data-i18n-aria="workspace_aria">
-      <!-- Compact Meta Row: Raga Formula + Inline Sruthi Lock Cue + Live Tuning Badge + Accuracy -->
-      <div class="stage-meta-bar">
+      <!-- Clean Meta Row: Raga Formula + Pitch Accuracy (no duplicate indicators) -->
+      <div id="stageMetaBar" class="stage-meta-bar">
         <div class="stage-raga-summary">
           <span id="stageRagaFormula" class="stage-raga-formula"></span>
         </div>
         <div class="stage-meta-right">
-          <span id="sruthiLockChip" class="sruthi-lock-chip">
-            <span id="sruthiLockText"></span>
-            <button
-              id="btnRdSrutiAuto"
-              class="sruthi-auto-btn"
-              type="button"
-              data-bubble-key="tip_sruthi_auto"
-            >
-              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-reset"/></svg>
-              <span data-i18n="sruthi_auto_btn">ഓട്ടോ</span>
-            </button>
-          </span>
-          <span id="liveContourStatusBadge" class="live-contour-pill" aria-live="polite"></span>
-          <span id="sessionAccuracyStat" class="accuracy-stat" data-i18n="accuracy_empty">ശ്രുതി കൃത്യത: –</span>
+          <span id="sessionAccuracyStat" class="accuracy-stat" data-i18n="accuracy_empty" hidden>ശ്രുതി കൃത്യത: –</span>
         </div>
       </div>
 
-      <!-- Segmented Piano-Style Sruthi Rail -->
+      <!-- Full-Width 12-Key Chromatic Sruthi Rail (12-col desktop, 6x2 mobile) -->
       <div class="sruthi-rail" aria-label="Sruthi Selection">
-        <button
-          id="btnSrutiDown"
-          class="sruti-step-btn"
-          type="button"
-          data-i18n-aria="sruthi_down_aria"
-          data-bubble-key="tip_sruthi_down"
-        >−</button>
-
         <div id="scalePillsGrid" class="scale-pills-grid" role="radiogroup" data-i18n-aria="sruthi_grid_aria">
           <!-- Populated by JS -->
         </div>
-
-        <button
-          id="btnSrutiUp"
-          class="sruti-step-btn"
-          type="button"
-          data-i18n-aria="sruthi_up_aria"
-          data-bubble-key="tip_sruthi_up"
-        >+</button>
       </div>
 
       <!-- Self-Calibration Drawer (Opens when triggered from Tools menu) -->
@@ -461,29 +442,23 @@
         </div>
       </div>
 
-      <!-- Persistent Split Stage: Swara Clock (Left) + Segmented Practice | Song Detective (Right) -->
+      <!-- Persistent Split Stage: Single-Ring Swara Clock (Left) + Right Pane (Ragas | Varisai; Auto Song Detective on Record) -->
       <div class="workspace-split">
-        <!-- LEFT WELL: Swara Clock (Always Visible Above the Fold) -->
+        <!-- LEFT WELL: Redesigned Single-Ring Swara Clock -->
         <section class="clock-well" aria-label="Swara Clock">
           <div class="swara-clock-wrap">
             <canvas id="swaraClockCanvas"></canvas>
-            <!-- Raga (left, 1-tap jump to Ragas tab) and sruthi (right) in empty top corners -->
+            <!-- Clean static corner caption: Raga + Mela (left) and Sruthi (right); symmetry axis lives ONLY inside canvas -->
             <div class="clock-caption">
               <div class="clock-caption-left">
-                <button id="btnClockRagaJump" class="clock-caption-raga-btn" type="button" data-i18n-aria="clock_raga_jump_aria">
-                  <span id="clockCaptionRaga" class="clock-caption-raga"></span>
-                  <svg class="ic ic-xs clock-raga-chev" aria-hidden="true"><use href="#ic-chevron-right"/></svg>
-                </button>
-                <div class="clock-caption-sub">
-                  <span id="clockCaptionMela" class="clock-caption-mela"></span>
-                  <span id="clockCaptionAxis" class="clock-caption-axis" hidden></span>
-                </div>
+                <span id="clockCaptionRaga" class="clock-caption-raga"></span>
+                <span id="clockCaptionMela" class="clock-caption-mela"></span>
               </div>
               <span id="clockCaptionSruthi" class="clock-caption-sruthi"></span>
             </div>
           </div>
 
-          <!-- Ragam Identifying Mode Rotation UI: Rotate detected note distribution left (Sa ↑) or right (Sa ↓) -->
+          <!-- Ragam Identifying Mode Rotation Bar (sits cleanly beneath dial during Record / Record Paused) -->
           <div id="clockRotateBar" class="clock-rotate-bar" role="group" aria-label="Rotate Swara Clock Distribution">
             <button id="btnClockRotateLeft" class="clock-rot-btn" type="button" data-i18n-aria="clock_rotate_left_aria">
               <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-rotate-ccw"/></svg>
@@ -504,26 +479,28 @@
           </div>
         </section>
 
-        <!-- RIGHT WELL: Segmented Panel (Practice | Ragas Classifier | Song Detective) -->
-        <section class="right-pane-well" aria-label="Practice, Raga Classifier, and Song Detective">
+        <!-- RIGHT WELL: Strictly 2 Submenu Tabs (Ragas [default] | Varisai) + Auto-Opened Raga & Thala View -->
+        <section class="right-pane-well" aria-label="Ragas and Varisai">
           <div class="pane-header">
-            <div class="pane-mode-switch" role="tablist">
-              <button id="btnPanePractice" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" data-pane="practice">
-                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-practice"/></svg>
-                <span data-i18n="mode_practice">വരിശകൾ</span>
-              </button>
-              <button id="btnPaneRagas" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="ragas">
+            <div id="paneModeSwitch" class="pane-mode-switch" role="tablist">
+              <button id="btnPaneRagas" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" data-pane="ragas">
                 <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
                 <span data-i18n="mode_ragas">രാഗങ്ങൾ</span>
               </button>
-              <button id="btnPaneDetective" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="detective">
-                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-detective"/></svg>
-                <span data-i18n="mode_detective">രാഗം &amp; താളം</span>
-                <span id="paneDetectiveLiveDot" class="pane-live-badge" aria-hidden="true"></span>
+              <button id="btnPanePractice" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="practice">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-practice"/></svg>
+                <span data-i18n="mode_practice">വരിശകൾ</span>
               </button>
             </div>
 
-            <!-- Context controls shown cleanly in header when Detective is active -->
+            <!-- Auto-shown heading replacing tabs while Record / Record Paused is open -->
+            <div id="rdLiveHeading" class="rd-live-heading" hidden>
+              <span id="rdLiveStateDot" class="rd-live-dot" aria-hidden="true"></span>
+              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-detective"/></svg>
+              <span data-i18n="rd_live_heading">രാഗം &amp; താളം</span>
+            </div>
+
+            <!-- Context controls shown cleanly in header when Detective is open -->
             <div id="rdHeaderTools" class="rd-top-right" hidden>
               <span id="rdStatePill" class="rd-state-pill state-cannot-tell" aria-live="polite" data-bubble-key="tip_rd_state" data-i18n="rd_state_cannot_tell">പറയാനാവില്ല</span>
               <span id="rdStatusPill" class="rd-status-pill" aria-live="polite" data-i18n="rd_status_ready">തയ്യാറാണ്</span>
@@ -538,53 +515,8 @@
             </div>
           </div>
 
-          <!-- PANE 1: Practice (Varisai Exercises + Raised L3 Swara Cards) -->
-          <div id="panePractice" class="pane-body active" role="tabpanel">
-            <div class="practice-toolbar">
-              <div class="practice-controls-group">
-                <div class="compact-select-wrap" data-bubble-key="tip_varisai">
-                  <label for="varisaiSelect" data-i18n="varisai_label">വരിശ:</label>
-                  <select id="varisaiSelect" class="compact-select" aria-label="Select Varisai Exercise"></select>
-                </div>
-
-                <button id="btnPlaySequence" class="btn btn-play-sequence" type="button" data-bubble-key="tip_play_seq">
-                  <svg id="playSeqIcon" class="ic ic-sm" aria-hidden="true"><use href="#ic-play"/></svg>
-                  <span id="playSeqLabel" data-i18n="play_sequence">കേൾക്കുക</span>
-                </button>
-              </div>
-
-              <div class="practice-controls-group">
-                <div class="compact-select-wrap" data-bubble-key="tip_instrument">
-                  <label for="instrumentSelect" data-i18n="instrument_label">നാദം:</label>
-                  <select id="instrumentSelect" class="compact-select" aria-label="Instrument or Voice">
-                    <option value="harmonium" selected data-i18n="inst_harmonium">ഹാർമോണിയം</option>
-                    <option value="piano" data-i18n="inst_piano">പിയാനോ</option>
-                    <option value="violin" data-i18n="inst_violin">വയലിൻ</option>
-                    <option value="guitar" data-i18n="inst_guitar">ഗിറ്റാർ</option>
-                    <option value="flute" data-i18n="inst_flute">പുല്ലാങ്കുഴൽ</option>
-                    <option value="veena" data-i18n="inst_veena">വീണ</option>
-                    <option value="vocal_male" data-i18n="inst_vocal_male">പുരുഷ ശബ്ദം</option>
-                    <option value="vocal_female" data-i18n="inst_vocal_female">സ്ത്രീ ശബ്ദം</option>
-                  </select>
-                </div>
-
-                <div class="sequence-speed-control" data-bubble-key="tip_speed">
-                  <span data-i18n="speed_label">വേഗത:</span>
-                  <button id="btnSpeedDown" class="speed-step-btn" type="button" data-i18n-aria="speed_down_aria">−</button>
-                  <input id="sequenceSpeedRange" class="sequence-speed-range" type="range" min="0.1" max="2.5" step="0.1" value="1.0" aria-label="Playback Speed" />
-                  <span id="sequenceSpeedValue" class="sequence-speed-value">1.0×</span>
-                  <button id="btnSpeedUp" class="speed-step-btn" type="button" data-i18n-aria="speed_up_aria">+</button>
-                </div>
-              </div>
-            </div>
-
-            <div id="swaraRibbon" class="swara-ribbon" role="list" aria-label="Swara Note Cards">
-              <!-- Populated by JS -->
-            </div>
-          </div>
-
-          <!-- PANE 1B: Granthappura-Style Raga Classifier & Explorer -->
-          <div id="paneRagas" class="pane-body raga-explorer-pane" role="tabpanel">
+          <!-- PANE 1 (DEFAULT ON STOP): Granthappura-Style Raga Classifier & Explorer -->
+          <div id="paneRagas" class="pane-body raga-explorer-pane active" role="tabpanel">
             <div class="raga-cat-toolbar">
               <div class="raga-cat-search-box">
                 <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-search"/></svg>
@@ -620,7 +552,7 @@
               </div>
             </div>
 
-            <!-- Active Raga Melakarta & Sibling Janya Lineage Strip (Unified inside Ragas Tab) -->
+            <!-- Active Raga Melakarta & Sibling Janya Lineage Strip -->
             <div id="ragaCatLineage" class="raga-cat-lineage">
               <div class="raga-cat-lineage-top">
                 <button id="btnCatParentMela" class="raga-parent-btn" type="button"></button>
@@ -629,7 +561,7 @@
               <div id="ragaCatJanyaChips" class="raga-janya-chips" role="list"></div>
             </div>
 
-            <!-- 4-Dimension Interactive 3-State Mosaic Facets (Granthappura Listing Style) -->
+            <!-- 4-Dimension Interactive 3-State Mosaic Facets -->
             <div id="ragaFacetGrid" class="raga-facet-grid" aria-label="Raga Classifications">
               <!-- Populated dynamically by JS -->
             </div>
@@ -647,12 +579,47 @@
             </div>
           </div>
 
-          <!-- PANE 2: Song Detective (Preserves #ragaDetectorDrawer ID & .open state) -->
-          <div id="ragaDetectorDrawer" class="pane-body raga-detector-drawer" role="tabpanel">
-            <div class="rd-top-controls">
-              <span id="rdSourceHint" class="rd-source-hint" data-i18n="rd_source_idle">മുകളിലെ മൈക്ക് അല്ലെങ്കിൽ ടാബ് ഓഡിയോ അമർത്തുക</span>
+          <!-- PANE 2: Varisai Practice (Controlled by top Transport Play/Pause/Stop) -->
+          <div id="panePractice" class="pane-body" role="tabpanel">
+            <div class="practice-toolbar">
+              <div class="practice-controls-group">
+                <div class="compact-select-wrap" data-bubble-key="tip_varisai">
+                  <label for="varisaiSelect" data-i18n="varisai_label">വരിശ:</label>
+                  <select id="varisaiSelect" class="compact-select" aria-label="Select Varisai Exercise"></select>
+                </div>
+              </div>
+
+              <div class="practice-controls-group">
+                <div class="compact-select-wrap" data-bubble-key="tip_instrument">
+                  <label for="instrumentSelect" data-i18n="instrument_label">നാദം:</label>
+                  <select id="instrumentSelect" class="compact-select" aria-label="Instrument or Voice">
+                    <option value="harmonium" selected data-i18n="inst_harmonium">ഹാർമോണിയം</option>
+                    <option value="piano" data-i18n="inst_piano">പിയാനോ</option>
+                    <option value="violin" data-i18n="inst_violin">വയലിൻ</option>
+                    <option value="guitar" data-i18n="inst_guitar">ഗിറ്റാർ</option>
+                    <option value="flute" data-i18n="inst_flute">പുല്ലാങ്കുഴൽ</option>
+                    <option value="veena" data-i18n="inst_veena">വീണ</option>
+                    <option value="vocal_male" data-i18n="inst_vocal_male">പുരുഷ ശബ്ദം</option>
+                    <option value="vocal_female" data-i18n="inst_vocal_female">സ്ത്രീ ശബ്ദം</option>
+                  </select>
+                </div>
+
+                <div class="sequence-speed-control" data-bubble-key="tip_speed">
+                  <span data-i18n="speed_label">വേഗത:</span>
+                  <button id="btnSpeedDown" class="speed-step-btn" type="button" data-i18n-aria="speed_down_aria">−</button>
+                  <span id="sequenceSpeedValue" class="sequence-speed-value">1.0×</span>
+                  <button id="btnSpeedUp" class="speed-step-btn" type="button" data-i18n-aria="speed_up_aria">+</button>
+                </div>
+              </div>
             </div>
 
+            <div id="swaraRibbon" class="swara-ribbon" role="list" aria-label="Swara Note Cards">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- PANE 3 (AUTO-OPENED ON RECORD): Song Detective (Raga & Thala + Signature Subsequences) -->
+          <div id="ragaDetectorDrawer" class="pane-body raga-detector-drawer" role="tabpanel">
             <div class="rd-progress-track">
               <div id="rdProgressFill" class="rd-progress-fill"></div>
             </div>
@@ -662,10 +629,6 @@
                 <div class="rd-metric-item">
                   <span class="rd-tonic-label" data-i18n="rd_tonic_label">ശ്രുതി:</span>
                   <span id="rdTonicValue" class="rd-tonic-value">–</span>
-                  <button id="btnRdPreviewSa" class="rd-mini-btn rd-preview-sa-btn" type="button" data-bubble-key="tip_rd_preview_sa">
-                    <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-volume"/></svg>
-                    <span data-i18n="rd_preview_sa">സ</span>
-                  </button>
                 </div>
 
                 <div class="rd-metric-item" data-bubble-key="tip_rd_thala">
@@ -680,9 +643,22 @@
               </div>
             </div>
 
-            <div id="rdFamilyBar" class="rd-family-bar" aria-live="polite">
-              <span><span data-i18n="rd_family_label">സ്വരക്കൂട്ടം:</span> <span id="rdFamilySwaras" class="rd-family-swaras">–</span></span>
-              <span id="rdRotationHint" class="rd-rotation-hint"></span>
+            <!-- Scale Evidence Strip: Row 1 Swara Set + Row 2 Signature Subsequences -->
+            <div id="rdEvidenceStrip" class="rd-evidence-strip">
+              <div id="rdFamilyBar" class="rd-family-bar" aria-live="polite">
+                <span><span data-i18n="rd_family_label">സ്വരക്കൂട്ടം:</span> <span id="rdFamilySwaras" class="rd-family-swaras">–</span></span>
+                <span id="rdRotationHint" class="rd-rotation-hint"></span>
+              </div>
+
+              <div id="rdPhrasesBar" class="rd-phrases-bar" aria-live="polite" data-bubble-key="tip_rd_phrases">
+                <div class="rd-phrases-head">
+                  <span class="rd-phrases-title" data-i18n="rd_phrases_label">സഞ്ചാരങ്ങൾ:</span>
+                  <span id="rdPhrasesScope" class="rd-phrases-scope"></span>
+                </div>
+                <div id="rdPhrasesRail" class="rd-phrases-rail" role="list">
+                  <span id="rdPhrasesEmpty" class="rd-phrases-empty" data-i18n="rd_phrases_empty">കൂടുതൽ സ്വരങ്ങൾ കേൾക്കുമ്പോൾ പ്രധാന സഞ്ചാരങ്ങൾ തെളിയും</span>
+                </div>
+              </div>
             </div>
 
             <!-- 2-Column Scrollable Split: Deduced Possibilities (Left) | Previously Selected (Right) -->
@@ -698,9 +674,8 @@
                   <div id="rdAbstainCard" class="rd-abstain-card">
                     <div>
                       <span id="rdAbstainTitle" class="rd-abstain-title" data-i18n="rd_abstain_ready_title">പറയാനാവില്ല · കേൾക്കാൻ തയ്യാറാണ്</span>
-                      <span id="rdAbstainDesc" data-i18n="rd_abstain_ready_desc">പാട്ടിന്റെ പല്ലവി മുതൽ 30 മുതൽ 60 സെക്കൻഡ് വരെ കേൾപ്പിക്കുക (മൈക്ക് അല്ലെങ്കിൽ ടാബ് ഓഡിയോ). സ്വരങ്ങൾ വ്യക്തമാകുമ്പോൾ യോജിക്കുന്ന രാഗ സാധ്യതകൾ ഇവിടെ തെളിയും.</span>
+                      <span id="rdAbstainDesc" data-i18n="rd_abstain_ready_desc">പാട്ടിന്റെ പല്ലവി മുതൽ 30 മുതൽ 60 സെക്കൻഡ് വരെ കേൾപ്പിക്കുക. സ്വരങ്ങൾ വ്യക്തമാകുമ്പോൾ യോജിക്കുന്ന രാഗ സാധ്യതകളും സഞ്ചാരങ്ങളും ഇവിടെ തെളിയും.</span>
                     </div>
-                    <button id="btnRdTryAllPool" type="button" class="rd-mini-btn apply" hidden data-i18n="rd_try_all_btn">എല്ലാം (223) പരീക്ഷിക്കൂ</button>
                   </div>
                   <div id="rdCandidatesRows" class="rd-cand-rows"></div>
                 </div>
@@ -718,7 +693,7 @@
                   <div id="rdRecentEmptyCard" class="rd-abstain-card">
                     <div>
                       <span class="rd-abstain-title" data-i18n="rd_recent_empty_title">തിരഞ്ഞെടുത്ത രാഗങ്ങൾ ഇതുവരെയില്ല</span>
-                      <span data-i18n="rd_recent_empty_desc">ഇടതുവശത്തെ ഏതെങ്കിലും സാധ്യതയിലോ "രാഗങ്ങൾ" ടാബിലോ ശ്രുതി പട്ടികയിലോ അമർത്തുമ്പോൾ ആ രാഗവും ശ്രുതിയും ഇവിടെ സേവ് ചെയ്യും.</span>
+                      <span data-i18n="rd_recent_empty_desc">ഇടതുവശത്തെ ഏതെങ്കിലും സാധ്യതയിൽ അമർത്തുമ്പോൾ ആ രാഗവും ശ്രുതിയും ഇവിടെ സേവ് ചെയ്യും.</span>
                     </div>
                   </div>
                   <div id="rdRecentRows" class="rd-cand-rows"></div>
@@ -784,7 +759,7 @@
       </div>
     </main>
 
-    <!-- Web-Only Android App Download Bar (hidden inside the Android app) -->
+    <!-- Single Web-Only Android App Download Link (hidden inside the Android app) -->
     <footer id="appFooter" class="app-footer web-only-el">
       <a
         id="linkDownloadAndroid"
@@ -807,29 +782,20 @@
     <div id="tutClickRipple" class="tut-click-ripple"></div>
     <div id="tutMascot" class="tut-mascot" data-mood="idle" aria-hidden="true">
       <svg class="tut-kuyil-svg" viewBox="0 0 64 64" fill="none">
-        <!-- Soft circular halo for visibility on both Ivory and Rosewood themes -->
         <circle cx="32" cy="34" r="26" class="kuyil-halo"/>
-        <!-- Acoustic sound-wave arcs (visible during 'listen' mood) -->
         <g class="kuyil-waves">
           <path d="M51 22c2.5 2 3.8 4.8 3.8 8s-1.3 6-3.8 8" stroke="var(--accent-brass)" stroke-width="2.2" stroke-linecap="round"/>
           <path d="M55.5 18.5c3.5 3 5.3 7 5.3 11.5s-1.8 8.5-5.3 11.5" stroke="var(--accent-teal)" stroke-width="1.9" stroke-linecap="round" opacity="0.8"/>
         </g>
-        <!-- Tail feathers -->
         <path d="M18 41l-11 7 4-9.5-5.5-1.5 10.5-3.5z" class="kuyil-tail"/>
-        <!-- Main songbird body -->
         <path d="M15 41c2.5-12.5 11.5-21 22.5-21 6.5 0 11.2 3.6 12.8 8.6l6.7 1.8-6.2 4.2c-1.5 9.8-9.5 16.4-21.3 16.4-5.4 0-10.3-1.4-14.5-3.8z" class="kuyil-body"/>
-        <!-- Crest tuft -->
         <path d="M34 20.5c1.8-4.5 5.2-6.8 8.5-6.2-1.5 2.5-2.5 4.4-3.2 6.5" stroke="var(--accent-teal-fill)" stroke-width="2.8" stroke-linecap="round"/>
-        <!-- Warm brass beak -->
         <path d="M49.5 28.2l7.8 2.1-6.9 4.5z" class="kuyil-beak"/>
-        <!-- Soft cream breast highlight -->
         <path d="M27 36c4.5-1.5 11.5-.8 15.8 3-2.6 5.2-8.2 8.2-15.2 7.8-2.4-.2-4.4-.9-6-2 1.2-4.2 3-7.3 5.4-8.8z" class="kuyil-belly"/>
-        <!-- Animated folded wing -->
         <g class="kuyil-wing">
           <path d="M21 35c5.5-5.8 13.5-6.5 19.2-2.6-3.4 6.2-10.2 9.4-17.8 8.2-1.4-1.8-1.9-3.7-1.4-5.6z" class="kuyil-wing-shape"/>
           <path d="M24.5 36.2c4-2.5 8.8-2.8 12.6-1" stroke="var(--bg-card)" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/>
         </g>
-        <!-- Expressive eye with glint -->
         <g class="kuyil-eye">
           <circle cx="43.2" cy="28.2" r="3.4" fill="var(--bg-card)"/>
           <circle cx="44" cy="28.1" r="1.9" fill="#18120E"/>
@@ -859,7 +825,7 @@
           <button id="btnTutPrev" class="rd-mini-btn" type="button" data-i18n="tut_prev">മുമ്പത്തെ</button>
           <button id="btnTutPause" class="rd-mini-btn" type="button">
             <svg id="tutPauseIcon" class="ic ic-xs" aria-hidden="true"><use href="#ic-pause"/></svg>
-            <span id="tutPauseLabel" data-i18n="tut_pause">നിർത്തുക</span>
+            <span id="tutPauseLabel" data-i18n="tut_pause">പോസ്</span>
           </button>
           <button id="btnTutNext" class="rd-mini-btn apply" type="button" data-i18n="tut_next">അടുത്തത്</button>
         </div>

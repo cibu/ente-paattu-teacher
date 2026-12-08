@@ -134,7 +134,7 @@
       /** Receives live PCM blocks (Mic or Tab Audio) and feeds the detector's front end. */
       function rdOnLivePcm(left, right, meta) {
         const rd = state.ragaDetect;
-        if (!rd.isRunning || !rd.frontEnd) return;
+        if (!rd.isRunning || rd.isPaused || !rd.frontEnd) return;
         // The app's own Tambura must not be analysed as a song
         if (rd.sourceMode === 'mic' && state.isDroneOn) return;
         if (meta && typeof meta.totalSamples === 'number') {
