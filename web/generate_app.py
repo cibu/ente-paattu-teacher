@@ -596,15 +596,12 @@ __APP_BODY_HTML__
         ragaId: 'mayamalavagowla',    // Default Raga: മായാമാളവഗൗള
         scaleId: 'E',                 // Default Scale: E (3 കട്ട)
         activePane: 'practice',       // 'practice' | 'ragas' | 'detective'
-        ragaComboOpen: false,
-        ragaComboTab: 'popular',      // 'popular' | 'melakarta' | 'all'
-        ragaComboQuery: '',
-        ragaComboFocusIdx: -1,
         ragaExplorer: {
           query: '',
           scope: 'all',               // 'all' | 'popular' | 'melakarta'
           sort: 'popular',            // 'popular' | 'mela' | 'notes' | 'name'
-          facetsOpen: true,
+          facetsOpen: !(window.matchMedia && window.matchMedia('(max-width: 860px)').matches),
+          focusIdx: -1,
           notesInc: [], notesExc: [],
           aroavaInc: [], aroavaExc: [],
           orderInc: [], orderExc: [],
@@ -612,6 +609,7 @@ __APP_BODY_HTML__
         },
         droneMenuOpen: false,
         toolsMenuOpen: false,
+        tutorialMenuOpen: false,
         calibState: 'idle',           // 'idle' | 'running' | 'done'
         octaveMode: 'auto',           // 'auto', '2', '3', '4'
         temperament: 'ji',            // 'ji' (Just Intonation) or 'et' (12-TET)
@@ -752,8 +750,8 @@ __APP_BODY_HTML__
           rotationTopNotes: [],         // <= 7 top frequent swara offsets (0..11) relative to selected Sa
           rotationTopMask: 0,           // 12-bit mask of rotationTopNotes
           rotationMatchCount: 0,        // Number of ragas in active pool matching rotationTopMask
-          candidates: [],             // At most 3 shown in 'possibilities', [] in 'cannot_tell'
-          allCandidates: [],          // Top 5 internally for diagnostics
+          candidates: [],             // Scrollable shortlist (up to 12 in Auto, 20 in rotation mode), [] in 'cannot_tell'
+          allCandidates: [],          // Top 5 internally for diagnostics & benchmark parity
           verdict: null               // { state: 'cannot_tell'|'possibilities'|'sure', reason, familySwaras, ... }
         }
       };
@@ -798,23 +796,59 @@ __APP_BODY_HTML__
         const rect = targetEl.getBoundingClientRect();
         const bRect = bubbleEl.getBoundingClientRect();
         const margin = 10;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
 
-        let placement = 'top';
-        let top = rect.top - bRect.height - 10;
-        if (top < margin) {
-          placement = 'bottom';
-          top = rect.bottom + 10;
-        }
+        const clockEl = document.querySelector('.swara-clock-wrap');
+        const cRect = clockEl ? clockEl.getBoundingClientRect() : null;
+        const hasClock = !!(cRect && cRect.width > 0 && cRect.height > 0);
+        const overlapsClock = (l, t, w, h) => {
+          if (!hasClock) return false;
+          const pad = 4;
+          return !(l + w <= cRect.left - pad || l >= cRect.right + pad || t + h <= cRect.top - pad || t >= cRect.bottom + pad);
+        };
+        const fitsViewport = (l, t, w, h) => (
+          l >= margin && t >= margin && (l + w) <= (vw - margin) && (t + h) <= (vh - margin)
+        );
 
         const targetCenterX = rect.left + rect.width / 2;
-        let left = targetCenterX - bRect.width / 2;
-        left = Math.max(margin, Math.min(window.innerWidth - bRect.width - margin, left));
+        const clampX = (x) => Math.max(margin, Math.min(vw - bRect.width - margin, x));
+        const clampY = (y) => Math.max(margin, Math.min(vh - bRect.height - margin, y));
+        const centeredLeft = clampX(targetCenterX - bRect.width / 2);
 
-        bubbleEl.setAttribute('data-placement', placement);
-        bubbleEl.style.top = `${Math.round(top)}px`;
-        bubbleEl.style.left = `${Math.round(left)}px`;
+        const candidates = [
+          { placement: 'top',    left: centeredLeft, top: rect.top - bRect.height - 10 },
+          { placement: 'bottom', left: centeredLeft, top: rect.bottom + 10 }
+        ];
+        if (hasClock) {
+          candidates.push(
+            { placement: 'bottom', left: clampX(cRect.right + 12), top: clampY(rect.top) },
+            { placement: 'top',    left: centeredLeft, top: cRect.top - bRect.height - 10 },
+            { placement: 'bottom', left: centeredLeft, top: cRect.bottom + 10 }
+          );
+        }
 
-        const tailX = Math.max(16, Math.min(bRect.width - 24, targetCenterX - left - 6));
+        let chosen = null;
+        for (let i = 0; i < candidates.length; i++) {
+          const c = candidates[i];
+          if (fitsViewport(c.left, c.top, bRect.width, bRect.height) && !overlapsClock(c.left, c.top, bRect.width, bRect.height)) {
+            chosen = c;
+            break;
+          }
+        }
+
+        // Strict Swara Chakram invariant: never obscure the Swara Chakram with any popup.
+        if (!chosen) {
+          bubbleEl.classList.remove('visible');
+          bubbleEl.setAttribute('aria-hidden', 'true');
+          return;
+        }
+
+        bubbleEl.setAttribute('data-placement', chosen.placement);
+        bubbleEl.style.top = `${Math.round(chosen.top)}px`;
+        bubbleEl.style.left = `${Math.round(chosen.left)}px`;
+
+        const tailX = Math.max(16, Math.min(bRect.width - 24, targetCenterX - chosen.left - 6));
         bubbleTailEl.style.left = `${Math.round(tailX)}px`;
       }
 
@@ -2692,51 +2726,20 @@ __APP_BODY_HTML__
         });
       }
 
-      function getFilteredComboboxRagas() {
-        const q = (state.ragaComboQuery || '').trim().toLowerCase();
-        const qNorm = normalizePhoneticEn(q);
-        const tab = state.ragaComboTab || 'popular';
-        return CARNATIC_RAGAS.filter(r => {
-          if (q) {
-            const mlMatch = r.name.toLowerCase().includes(q);
-            const enName = (r.nameEn || '').toLowerCase();
-            const enRaw = (r.en || '').toLowerCase();
-            const enMatch = enName.includes(q) || enRaw.includes(q) || (qNorm.length >= 2 && (normalizePhoneticEn(enName).includes(qNorm) || normalizePhoneticEn(enRaw).includes(qNorm)));
-            const idMatch = r.id.toLowerCase().includes(q);
-            const melaMatch = (r.melaNum && (String(r.melaNum) === q || `#${r.melaNum}` === q));
-            const parentMatch = (r.parentMelaNum && (`#${r.parentMelaNum}` === q));
-            return mlMatch || enMatch || idMatch || melaMatch || parentMatch;
-          }
-          if (tab === 'melakarta') return !!r.isMelakarta;
-          if (tab === 'popular') return r.inPopular !== false;
-          return true;
-        }).sort((a, b) => {
-          if (!q && tab === 'melakarta') return (a.melaNum || 999) - (b.melaNum || 999);
-          return (a.rank || 9999) - (b.rank || 9999);
-        });
-      }
+      // =========================================================================
+      // 9B. UNIFIED RAGA SELECTOR, LINEAGE & GRANTHAPPURA-STYLE 4-FACET EXPLORER
+      // =========================================================================
 
-      function renderRagaCombobox() {
+      function renderRagaCatLineage() {
+        const lineageBox = document.getElementById('ragaCatLineage');
+        const parentBtn = document.getElementById('btnCatParentMela');
+        const janyaHead = document.getElementById('ragaCatJanyaHeading');
+        const janyaChips = document.getElementById('ragaCatJanyaChips');
+        if (!lineageBox) return;
+
         const raga = getActiveRaga();
-        const parentBtn = document.getElementById('btnComboParentMela');
-        const formulaEl = document.getElementById('ragaLineageFormula');
-        const janyaHead = document.getElementById('ragaComboJanyaHeading');
-        const janyaChips = document.getElementById('ragaComboJanyaChips');
-        const listEl = document.getElementById('ragaComboList');
-        const clearBtn = document.getElementById('btnClearRagaSearch');
-        const lineageBox = document.getElementById('ragaPopLineage');
-
-        if (clearBtn) {
-          clearBtn.classList.toggle('visible', (state.ragaComboQuery || '').trim().length > 0);
-        }
-
         const melaNum = raga.isMelakarta ? raga.melaNum : raga.parentMelaNum;
         const janyas = melaNum != null ? (JANYAS_BY_MELA_NUM.get(melaNum) || []) : [];
-
-        // Show lineage card when not actively filtering by a query (or keep it visible for context!)
-        if (lineageBox) {
-          lineageBox.style.display = (state.ragaComboQuery || '').trim().length > 0 ? 'none' : '';
-        }
 
         if (parentBtn) {
           if (!raga.isMelakarta && raga.parentMelaId) {
@@ -2747,11 +2750,11 @@ __APP_BODY_HTML__
             parentBtn.disabled = true;
             parentBtn.textContent = `${t('raga_lineage_mela', { num: raga.melaNum })} · ${getRagaName(raga)}`;
             parentBtn.dataset.targetRagaId = '';
+          } else {
+            parentBtn.disabled = true;
+            parentBtn.textContent = getRagaName(raga);
+            parentBtn.dataset.targetRagaId = '';
           }
-        }
-
-        if (formulaEl) {
-          formulaEl.textContent = formatSwaraSequenceText(raga.arohanam);
         }
 
         if (janyaHead) {
@@ -2775,89 +2778,12 @@ __APP_BODY_HTML__
               chip.textContent = getRagaName(j);
               chip.addEventListener('click', () => {
                 selectRagaById(j.id, true, true);
-                closeRagaPopover();
               });
               janyaChips.appendChild(chip);
             });
           }
         }
-
-        document.querySelectorAll('.raga-pop-tab').forEach(tabBtn => {
-          const isAct = tabBtn.getAttribute('data-raga-tab') === state.ragaComboTab;
-          tabBtn.classList.toggle('active', isAct);
-          tabBtn.setAttribute('aria-selected', isAct ? 'true' : 'false');
-        });
-
-        if (!listEl) return;
-        const items = getFilteredComboboxRagas();
-        listEl.innerHTML = '';
-        if (items.length === 0) {
-          const empty = document.createElement('div');
-          empty.className = 'raga-pop-empty';
-          empty.textContent = t('raga_no_matches');
-          listEl.appendChild(empty);
-          state.ragaComboFocusIdx = -1;
-          return;
-        }
-        if (state.ragaComboFocusIdx >= items.length) state.ragaComboFocusIdx = 0;
-
-        items.forEach((r, idx) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'raga-pop-option'
-            + (r.id === state.ragaId ? ' active' : '')
-            + (idx === state.ragaComboFocusIdx ? ' focused' : '');
-          btn.setAttribute('role', 'option');
-          btn.setAttribute('aria-selected', r.id === state.ragaId ? 'true' : 'false');
-          btn.dataset.ragaId = r.id;
-
-          const metaText = r.isMelakarta
-            ? `#${r.melaNum}`
-            : (r.parentMelaNum ? `↳ #${r.parentMelaNum}` : '');
-
-          const leftDiv = document.createElement('span');
-          leftDiv.className = 'raga-opt-left';
-          const nameSpan = document.createElement('span');
-          nameSpan.className = 'raga-opt-name';
-          nameSpan.textContent = getRagaName(r);
-          const swSpan = document.createElement('span');
-          swSpan.className = 'raga-opt-swaras';
-          swSpan.textContent = formatSwaraSequenceText(r.arohanam);
-          leftDiv.appendChild(nameSpan);
-          leftDiv.appendChild(swSpan);
-
-          const rightDiv = document.createElement('span');
-          rightDiv.className = 'raga-opt-right';
-          if (r.meta) {
-            const nTag = document.createElement('span');
-            nTag.className = 'raga-mini-tag';
-            nTag.textContent = String(r.meta.noteCount);
-            rightDiv.appendChild(nTag);
-            if (r.meta.hasSymmetry) {
-              const sTag = document.createElement('span');
-              sTag.className = 'raga-mini-tag tag-sym';
-              sTag.textContent = formatSymmetryAxisLabel(r, r.meta.symmetryAxes[0]);
-              rightDiv.appendChild(sTag);
-            }
-          }
-          const metaSpan = document.createElement('span');
-          metaSpan.className = 'raga-opt-meta';
-          metaSpan.textContent = metaText;
-          rightDiv.appendChild(metaSpan);
-
-          btn.appendChild(leftDiv);
-          btn.appendChild(rightDiv);
-          btn.addEventListener('click', () => {
-            selectRagaById(r.id, true, true);
-            closeRagaPopover();
-          });
-          listEl.appendChild(btn);
-        });
       }
-
-      // =========================================================================
-      // 9B. GRANTHAPPURA-STYLE 4-FACET 3-STATE RAGA CLASSIFIER & EXPLORER
-      // =========================================================================
 
       function cycleThreeStateList(incArr, excArr, key) {
         const incIdx = incArr.indexOf(key);
@@ -2884,18 +2810,22 @@ __APP_BODY_HTML__
       function getRagaExplorerMatches(ignoreFacet = null) {
         const ex = state.ragaExplorer;
         const q = (ex.query || '').trim().toLowerCase();
+        const qNorm = normalizePhoneticEn(q);
         const scope = ex.scope || 'all';
         return CARNATIC_RAGAS.filter(r => {
           if (scope === 'melakarta' && !r.isMelakarta) return false;
           if (scope === 'popular' && r.inPopular === false) return false;
           if (q) {
             const mlMatch = r.name.toLowerCase().includes(q);
-            const enNameMatch = (r.nameEn || '').toLowerCase().includes(q);
-            const enMatch = (r.enKeywords || '').toLowerCase().includes(q);
+            const enName = (r.nameEn || '').toLowerCase();
+            const enRaw = (r.en || '').toLowerCase();
+            const enKw = (r.enKeywords || '').toLowerCase();
+            const enMatch = enName.includes(q) || enRaw.includes(q) || enKw.includes(q)
+              || (qNorm.length >= 2 && (normalizePhoneticEn(enName).includes(qNorm) || normalizePhoneticEn(enRaw).includes(qNorm)));
             const idMatch = r.id.toLowerCase().includes(q);
             const melaMatch = (r.melaNum && (`#${r.melaNum}` === q || String(r.melaNum) === q));
             const parentMatch = (r.parentMelaNum && (`#${r.parentMelaNum}` === q));
-            if (!(mlMatch || enNameMatch || enMatch || idMatch || melaMatch || parentMatch)) return false;
+            if (!(mlMatch || enMatch || idMatch || melaMatch || parentMatch)) return false;
           }
           const m = r.meta;
           if (!m) return true;
@@ -3038,6 +2968,8 @@ __APP_BODY_HTML__
             ? t('raga_cat_filters_hide')
             : (activeFilterCount > 0 ? t('raga_cat_filters_active', { n: activeFilterCount }) : t('raga_cat_filters_show'));
         }
+
+        renderRagaCatLineage();
 
         // 1. Render 4 Granthappura-style Mosaic + 3-State Tile Facet Cards
         const specs = buildRagaFacetSpecs();
@@ -3228,17 +3160,21 @@ __APP_BODY_HTML__
         // 4. Render classified raga rows (clicking updates Swara Clock live on the left)
         listEl.innerHTML = '';
         if (matched.length === 0) {
+          ex.focusIdx = -1;
           const empty = document.createElement('div');
           empty.className = 'raga-pop-empty';
           empty.textContent = t('raga_cat_empty');
           listEl.appendChild(empty);
           return;
         }
+        if (ex.focusIdx >= matched.length) ex.focusIdx = 0;
 
-        matched.forEach(r => {
+        matched.forEach((r, idx) => {
           const row = document.createElement('button');
           row.type = 'button';
-          row.className = 'raga-cat-row' + (r.id === state.ragaId ? ' active' : '');
+          row.className = 'raga-cat-row'
+            + (r.id === state.ragaId ? ' active' : '')
+            + (idx === ex.focusIdx ? ' focused' : '');
           row.setAttribute('role', 'option');
           row.setAttribute('aria-selected', r.id === state.ragaId ? 'true' : 'false');
           row.dataset.ragaId = r.id;
@@ -3303,49 +3239,50 @@ __APP_BODY_HTML__
         });
       }
 
-      function openRagaPopover() {
-        closeToolsMenu();
-        closeDroneMenu();
-        hideSpeechBubble();
-        state.ragaComboOpen = true;
-        state.ragaComboFocusIdx = -1;
-        const pop = document.getElementById('ragaPopover');
-        const trig = document.getElementById('btnRagaCombobox');
-        if (pop) pop.classList.add('open');
-        if (trig) trig.setAttribute('aria-expanded', 'true');
-        renderRagaCombobox();
-        const searchEl = document.getElementById('ragaComboSearch');
-        if (searchEl) {
-          searchEl.value = state.ragaComboQuery || '';
-          // With a keyboard at hand, typing filters at once. On a touch screen the focus would
-          // raise the on-screen keyboard over the list, so there the field waits for a tap.
-          if (!isTouchFirstDevice()) {
-            setTimeout(() => { try { searchEl.focus(); } catch (_) {} }, 10);
-          }
-        }
-      }
-
       /** True on phones and tablets, where focusing a text field opens the on-screen keyboard. */
       function isTouchFirstDevice() {
         return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
       }
 
-      function closeRagaPopover() {
-        if (!state.ragaComboOpen) return;
-        state.ragaComboOpen = false;
-        state.ragaComboQuery = '';
-        state.ragaComboFocusIdx = -1;
-        const pop = document.getElementById('ragaPopover');
-        const trig = document.getElementById('btnRagaCombobox');
-        const searchEl = document.getElementById('ragaComboSearch');
+      function openRagaExplorerAndFocusSearch(scrollIntoView = false) {
+        closeDroneMenu();
+        closeToolsMenu();
+        closeTutorialMenu();
+        hideSpeechBubble();
+        setActivePane('ragas');
+        const paneEl = document.getElementById('paneRagas');
+        if (scrollIntoView && paneEl && window.matchMedia && window.matchMedia('(max-width: 860px)').matches) {
+          try { paneEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+        }
+        const searchEl = document.getElementById('ragaCatSearch');
+        if (searchEl && !isTouchFirstDevice()) {
+          setTimeout(() => { try { searchEl.focus(); } catch (_) {} }, 10);
+        }
+      }
+
+      function openTutorialMenu() {
+        closeDroneMenu();
+        closeToolsMenu();
+        hideSpeechBubble();
+        state.tutorialMenuOpen = true;
+        const pop = document.getElementById('tutorialMenuPopover');
+        const btn = document.getElementById('btnTutorialGuide');
+        if (pop) pop.classList.add('open');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
+      }
+
+      function closeTutorialMenu() {
+        if (!state.tutorialMenuOpen) return;
+        state.tutorialMenuOpen = false;
+        const pop = document.getElementById('tutorialMenuPopover');
+        const btn = document.getElementById('btnTutorialGuide');
         if (pop) pop.classList.remove('open');
-        if (trig) trig.setAttribute('aria-expanded', 'false');
-        if (searchEl) searchEl.value = '';
+        if (btn) btn.setAttribute('aria-expanded', 'false');
       }
 
       function openDroneMenu() {
-        closeRagaPopover();
         closeToolsMenu();
+        closeTutorialMenu();
         hideSpeechBubble();
         state.droneMenuOpen = true;
         const pop = document.getElementById('droneModePopover');
@@ -3364,8 +3301,8 @@ __APP_BODY_HTML__
       }
 
       function openToolsMenu() {
-        closeRagaPopover();
         closeDroneMenu();
+        closeTutorialMenu();
         hideSpeechBubble();
         state.toolsMenuOpen = true;
         const pop = document.getElementById('toolsPopover');
@@ -3398,40 +3335,13 @@ __APP_BODY_HTML__
         const aroText = formatSwaraSequenceText(raga.arohanam);
         const avaText = formatSwaraSequenceText(raga.avarohanam);
 
-        const trigName = document.getElementById('ragaTriggerName');
-        const trigBadge = document.getElementById('ragaTriggerBadge');
-        const trigBtn = document.getElementById('btnRagaCombobox');
-        if (trigName) trigName.textContent = ragaName;
-        if (trigBadge) {
-          trigBadge.textContent = raga.isMelakarta
-            ? `#${raga.melaNum}`
-            : (raga.parentMelaNum ? `↳ #${raga.parentMelaNum}` : '');
-        }
-        if (trigBtn) {
-          const lineageHtml = raga.isMelakarta
-            ? t('tip_raga_trigger_mela', { num: raga.melaNum, name: ragaName })
-            : (raga.parentMelaNum
-                ? t('tip_raga_trigger_janya', { num: raga.parentMelaNum, name: getParentMelaName(raga) })
-                : '');
-          trigBtn.setAttribute('data-bubble-eyebrow', t('tip_raga_trigger_eyebrow'));
-          trigBtn.setAttribute('data-bubble-title', t('tip_raga_trigger_title', { name: ragaName }));
-          trigBtn.setAttribute('data-bubble-html', t('tip_raga_trigger_body', {
-            lineage: lineageHtml,
-            aro: aroText,
-            ava: avaText
-          }));
-        }
-
         const stageFormula = document.getElementById('stageRagaFormula');
         if (stageFormula) {
           stageFormula.innerHTML = `<strong>${ragaName}</strong> · ${t('raga_arohanam')}: ${aroText} · ${t('raga_avarohanam')}: ${avaText}`;
         }
 
         updateClockCaption(raga, getClockDialScale());
-
-        if (state.ragaComboOpen) {
-          renderRagaCombobox();
-        }
+        renderRagaCatLineage();
       }
 
       function setActivePane(paneName) {
@@ -3881,9 +3791,8 @@ __APP_BODY_HTML__
         ctx.closePath();
       }
 
-      function drawDirectedSequencePaths(ctx, seqKeys, keyToTrackPt, cx, cy, hubR, strokeStyle, arrowFill) {
-        if (!seqKeys || seqKeys.length < 2) return;
-        const normKeys = seqKeys.map(normalizeClockSwaraKey);
+      function drawDirectedEdgeList(ctx, edges, keyToTrackPt, cx, cy, hubR, strokeStyle, arrowFill) {
+        if (!edges || edges.length === 0) return;
         ctx.save();
         ctx.strokeStyle = strokeStyle;
         ctx.fillStyle = arrowFill;
@@ -3891,12 +3800,9 @@ __APP_BODY_HTML__
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        for (let i = 0; i < normKeys.length - 1; i++) {
-          const k0 = normKeys[i];
-          const k1 = normKeys[i + 1];
-          if (k0 === k1) continue;
-          const p0 = keyToTrackPt.get(k0);
-          const p1 = keyToTrackPt.get(k1);
+        for (let i = 0; i < edges.length; i++) {
+          const p0 = keyToTrackPt.get(edges[i].k0);
+          const p1 = keyToTrackPt.get(edges[i].k1);
           if (!p0 || !p1) continue;
 
           const dx = p1.x - p0.x;
@@ -3949,6 +3855,84 @@ __APP_BODY_HTML__
         ctx.restore();
       }
 
+      /**
+       * Draws asymmetric/vakra raga paths cleanly: any segment traversed forward (u -> v) in
+       * Arohanam AND backward (v -> u) in Avarohanam (e.g. S-R2, R2-M1, M1-P, P-N2, N2-S in Sree)
+       * is rendered once as a crisp straight line matching simple symmetric ragas; only exclusive
+       * or unidirectional vakra edges are rendered as curved brass/teal arrows.
+       */
+      function drawAsymmetricRagaPaths(ctx, aroKeys, avaKeys, keyToTrackPt, keyToSlotIdx, cx, cy, hubR, sharedStroke, aroCurve, aroStroke, avaCurve, avaStroke) {
+        const extractEdges = (seq) => {
+          const norm = (seq || []).map(normalizeClockSwaraKey);
+          const out = [];
+          const seen = new Set();
+          for (let i = 0; i < norm.length - 1; i++) {
+            const k0 = norm[i];
+            const k1 = norm[i + 1];
+            if (!k0 || !k1 || k0 === k1) continue;
+            const s0 = keyToSlotIdx.get(k0);
+            const s1 = keyToSlotIdx.get(k1);
+            if (s0 === undefined || s1 === undefined || s0 === s1) continue;
+            const dirKey = `${s0}>${s1}`;
+            if (seen.has(dirKey)) continue;
+            seen.add(dirKey);
+            out.push({
+              k0, k1, s0, s1, dirKey,
+              revKey: `${s1}>${s0}`,
+              undirKey: s0 < s1 ? `${s0}-${s1}` : `${s1}-${s0}`
+            });
+          }
+          return out;
+        };
+
+        const aroEdges = extractEdges(aroKeys);
+        const avaEdges = extractEdges(avaKeys);
+        const avaDirSet = new Set(avaEdges.map(e => e.dirKey));
+        const aroDirSet = new Set(aroEdges.map(e => e.dirKey));
+
+        const sharedDrawn = new Set();
+        const exclusiveAro = [];
+        const exclusiveAva = [];
+
+        ctx.save();
+        ctx.strokeStyle = sharedStroke;
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        aroEdges.forEach(e => {
+          if (avaDirSet.has(e.revKey)) {
+            if (!sharedDrawn.has(e.undirKey)) {
+              sharedDrawn.add(e.undirKey);
+              const p0 = keyToTrackPt.get(e.k0);
+              const p1 = keyToTrackPt.get(e.k1);
+              if (p0 && p1) {
+                ctx.beginPath();
+                ctx.moveTo(p0.x, p0.y);
+                ctx.lineTo(p1.x, p1.y);
+                ctx.stroke();
+              }
+            }
+          } else {
+            exclusiveAro.push(e);
+          }
+        });
+        ctx.restore();
+
+        avaEdges.forEach(e => {
+          if (!aroDirSet.has(e.revKey)) {
+            exclusiveAva.push(e);
+          }
+        });
+
+        drawDirectedEdgeList(ctx, exclusiveAro, keyToTrackPt, cx, cy, hubR, aroCurve, aroStroke);
+        drawDirectedEdgeList(ctx, exclusiveAva, keyToTrackPt, cx, cy, hubR, avaCurve, avaStroke);
+        return {
+          sharedCount: sharedDrawn.size,
+          exclusiveAroCount: exclusiveAro.length,
+          exclusiveAvaCount: exclusiveAva.length
+        };
+      }
+
       // Phone (single-column) layout, where the dial fills the width of its well. Keep in step with
       // the 860px breakpoint of .workspace-split / .swara-clock-wrap in the stylesheet.
       const CLOCK_FILL_LAYOUT_QUERY = '(max-width: 860px)';
@@ -3976,15 +3960,20 @@ __APP_BODY_HTML__
         return followsDetectedTonic ? SCALES[rd.detectedTonicPc] : getSelectedScale();
       }
 
-      /** Shows the dial's raga and sruthi in its top corners, e.g. "കല്യാണി" and "D♯ · 2½ കട്ട". */
+      /** Shows the dial's raga and sruthi in its top corners, e.g. "കല്യാണി #65" and "D♯ · 2½ കട്ട". */
       function updateClockCaption(raga, scale) {
         const ragaEl = document.getElementById('clockCaptionRaga');
+        const melaEl = document.getElementById('clockCaptionMela');
         const sruthiEl = document.getElementById('clockCaptionSruthi');
         const axisEl = document.getElementById('clockCaptionAxis');
         if (!ragaEl || !sruthiEl) return;
         const ragaText = getRagaName(raga);
+        const melaText = raga.isMelakarta
+          ? `#${raga.melaNum}`
+          : (raga.parentMelaNum ? `↳ #${raga.parentMelaNum}` : '');
         const sruthiText = `${scale.name} · ${t('clock_kattai_fmt', { k: scale.shortKattai })}`;
         if (ragaEl.textContent !== ragaText) ragaEl.textContent = ragaText;
+        if (melaEl && melaEl.textContent !== melaText) melaEl.textContent = melaText;
         if (sruthiEl.textContent !== sruthiText) sruthiEl.textContent = sruthiText;
         if (axisEl) {
           if (raga && raga.meta && raga.meta.hasSymmetry) {
@@ -4178,14 +4167,18 @@ __APP_BODY_HTML__
           }
         }
 
-        // Map every swara key to its clock track coordinate
+        // Map every swara key to its clock track coordinate and 12-semitone slot index
         const keyToTrackPt = new Map();
+        const keyToSlotIdx = new Map();
         clockSlots.forEach(s => {
           const pt = {
             x: cx + Math.cos(s.angleRad) * trackR,
             y: cy + Math.sin(s.angleRad) * trackR
           };
-          s.keys.forEach(k => keyToTrackPt.set(k, pt));
+          s.keys.forEach(k => {
+            keyToTrackPt.set(k, pt);
+            keyToSlotIdx.set(k, s.slot);
+          });
         });
 
         // 2A. Mirror Axis of Symmetry (drawn whenever the active raga's Swara Chakram is symmetric)
@@ -4240,9 +4233,14 @@ __APP_BODY_HTML__
             ctx.lineWidth = 1.25;
             ctx.stroke();
           }
+          state.lastClockPathStats = { diffSeq: false, sharedCount: ragaSlots.length, exclusiveAroCount: 0, exclusiveAvaCount: 0 };
         } else {
-          drawDirectedSequencePaths(ctx, raga.arohanam, keyToTrackPt, cx, cy, centerClearR, aroCurve, aroStroke);
-          drawDirectedSequencePaths(ctx, raga.avarohanam, keyToTrackPt, cx, cy, centerClearR, avaCurve, avaStroke);
+          const sharedStroke = isLight ? 'rgba(143, 77, 5, 0.38)' : 'rgba(235, 176, 84, 0.40)';
+          const stats = drawAsymmetricRagaPaths(
+            ctx, raga.arohanam, raga.avarohanam, keyToTrackPt, keyToSlotIdx,
+            cx, cy, centerClearR, sharedStroke, aroCurve, aroStroke, avaCurve, avaStroke
+          );
+          state.lastClockPathStats = { diffSeq: true, ...stats };
         }
 
         let activeHitKey = null;
@@ -5682,7 +5680,7 @@ __RD_ENGINE_JS__
       }
 
       const RD_RECENT_KEY = 'paattu_recent_raga_sruthi_v1';
-      const RD_RECENT_MAX = 3;
+      const RD_RECENT_MAX = 20;
 
       function rdLoadRecentSelections() {
         try {
@@ -5774,23 +5772,81 @@ __RD_ENGINE_JS__
         });
       }
 
+      function rdEnsureCandidateRowElement(isRecent) {
+        const row = document.createElement('div');
+        row.className = isRecent ? 'rd-cand-row rd-recent-row' : 'rd-cand-row';
+        row.setAttribute('role', 'button');
+        row.setAttribute('tabindex', '0');
+
+        const line1 = document.createElement('div');
+        line1.className = 'rd-cand-line1';
+        const rank = document.createElement('span');
+        rank.className = 'rd-cand-rank';
+        const name = document.createElement('span');
+        name.className = 'rd-cand-name';
+        const sruti = document.createElement('span');
+        sruti.className = 'rd-cand-sruti';
+        line1.appendChild(rank);
+        line1.appendChild(name);
+        line1.appendChild(sruti);
+
+        if (isRecent) {
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'rd-recent-del-btn';
+          delBtn.setAttribute('data-i18n-aria', 'rd_recent_del_aria');
+          delBtn.setAttribute('aria-label', t('rd_recent_del_aria'));
+          delBtn.innerHTML = '<svg class="ic ic-sm" aria-hidden="true"><use href="#ic-close"/></svg>';
+          line1.appendChild(delBtn);
+        }
+
+        const line2 = document.createElement('div');
+        line2.className = 'rd-cand-line2';
+        const sub = document.createElement('span');
+        sub.className = 'rd-cand-sub';
+        const swaras = document.createElement('span');
+        swaras.className = 'rd-cand-swaras';
+        line2.appendChild(sub);
+        line2.appendChild(swaras);
+
+        row.appendChild(line1);
+        row.appendChild(line2);
+        return row;
+      }
+
+      function rdSetColCountBadge(elId, count) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        const n = Math.max(0, Number(count) || 0);
+        el.textContent = n > 0 ? String(n) : '';
+        el.classList.toggle('visible', n > 0);
+      }
+
       function renderRagaDetectorRecentList() {
-        const listEl = document.getElementById('rdRecentList');
+        const rowsHost = document.getElementById('rdRecentRows');
         const emptyCard = document.getElementById('rdRecentEmptyCard');
         const clearBtn = document.getElementById('btnRdClearRecent');
-        if (!listEl) return;
+        if (!rowsHost) return;
         const items = rdGetRecentSelections();
-        const rows = listEl.querySelectorAll('.rd-cand-row');
         if (clearBtn) clearBtn.classList.toggle('visible', items.length > 0);
+        rdSetColCountBadge('rdRecentCount', items.length);
+
+        const existing = rowsHost.children;
         if (items.length === 0) {
           if (emptyCard) emptyCard.hidden = false;
-          rows.forEach(rdClearRowSlot);
+          for (let i = 0; i < existing.length; i++) rdClearRowSlot(existing[i]);
           return;
         }
         if (emptyCard) emptyCard.hidden = true;
+
+        while (rowsHost.children.length < items.length) {
+          rowsHost.appendChild(rdEnsureCandidateRowElement(true));
+        }
+
         const rowTitle = t('rd_row_title');
-        for (let idx = 0; idx < rows.length; idx++) {
-          const row = rows[idx];
+        const delAria = t('rd_recent_del_aria');
+        for (let idx = 0; idx < rowsHost.children.length; idx++) {
+          const row = rowsHost.children[idx];
           const item = items[idx];
           const raga = item ? CARNATIC_RAGAS.find(r => r.id === item.ragaId) : null;
           const scaleIdx = item ? SCALES.findIndex(s => s.id === item.scaleId) : -1;
@@ -5802,6 +5858,8 @@ __RD_ENGINE_JS__
           row.hidden = false;
           row._selection = { ragaId: raga.id, scaleId: scaleObj.id };
           row.title = rowTitle;
+          const delBtn = row.querySelector('.rd-recent-del-btn');
+          if (delBtn) delBtn.setAttribute('aria-label', delAria);
           const isApplied = raga.id === state.ragaId && scaleObj.id === state.scaleId;
           row.classList.toggle('is-applied', isApplied);
 
@@ -5823,61 +5881,55 @@ __RD_ENGINE_JS__
       }
 
       function rdBindCandidateRowSlots() {
-        const listEl = document.getElementById('rdCandidatesList');
-        if (listEl && !listEl._slotsBound) {
-          listEl._slotsBound = true;
-          listEl.querySelectorAll('.rd-cand-row').forEach(row => {
-            const activate = () => {
-              const c = row._candidate;
-              if (c) applyDetectedRagaAndSruthi(c);
-            };
-            row.addEventListener('click', activate);
-            row.addEventListener('keydown', (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                activate();
-              }
-            });
+        const candHost = document.getElementById('rdCandidatesRows');
+        if (candHost && !candHost._slotsBound) {
+          candHost._slotsBound = true;
+          candHost.addEventListener('click', (e) => {
+            const row = e.target && e.target.closest ? e.target.closest('.rd-cand-row') : null;
+            if (row && row._candidate) applyDetectedRagaAndSruthi(row._candidate);
+          });
+          candHost.addEventListener('keydown', (e) => {
+            const row = e.target && e.target.closest ? e.target.closest('.rd-cand-row') : null;
+            if (!row || !row._candidate) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              applyDetectedRagaAndSruthi(row._candidate);
+            }
           });
         }
-        const recentEl = document.getElementById('rdRecentList');
-        if (recentEl && !recentEl._slotsBound) {
-          recentEl._slotsBound = true;
-          recentEl.querySelectorAll('.rd-cand-row').forEach(row => {
-            const activate = () => {
-              const sel = row._selection;
-              if (sel) applyRagaAndSruthiChoice(sel.ragaId, sel.scaleId, { source: 'recent' });
-            };
-            const removeItem = () => {
-              const sel = row._selection;
-              if (!sel) return;
-              const list = rdGetRecentSelections();
-              const next = list.filter(x => !(x.ragaId === sel.ragaId && x.scaleId === sel.scaleId));
-              state.ragaDetect.recentSelections = next;
-              rdSaveRecentSelections(next);
-              renderRagaDetectorRecentList();
-            };
-            const delBtn = row.querySelector('.rd-recent-del-btn');
+        const recentHost = document.getElementById('rdRecentRows');
+        if (recentHost && !recentHost._slotsBound) {
+          recentHost._slotsBound = true;
+          const removeRecentItem = (sel) => {
+            if (!sel) return;
+            const list = rdGetRecentSelections();
+            const next = list.filter(x => !(x.ragaId === sel.ragaId && x.scaleId === sel.scaleId));
+            state.ragaDetect.recentSelections = next;
+            rdSaveRecentSelections(next);
+            renderRagaDetectorRecentList();
+          };
+          recentHost.addEventListener('click', (e) => {
+            const delBtn = e.target && e.target.closest ? e.target.closest('.rd-recent-del-btn') : null;
+            const row = e.target && e.target.closest ? e.target.closest('.rd-cand-row') : null;
+            if (!row || !row._selection) return;
             if (delBtn) {
-              delBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                removeItem();
-              });
+              e.stopPropagation();
+              removeRecentItem(row._selection);
+            } else {
+              applyRagaAndSruthiChoice(row._selection.ragaId, row._selection.scaleId, { source: 'recent' });
             }
-            row.addEventListener('click', (e) => {
-              if (e.target && e.target.closest && e.target.closest('.rd-recent-del-btn')) return;
-              activate();
-            });
-            row.addEventListener('keydown', (e) => {
-              if (e.target && e.target.closest && e.target.closest('.rd-recent-del-btn')) return;
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                activate();
-              } else if (e.key === 'Delete' || e.key === 'Backspace') {
-                e.preventDefault();
-                removeItem();
-              }
-            });
+          });
+          recentHost.addEventListener('keydown', (e) => {
+            if (e.target && e.target.closest && e.target.closest('.rd-recent-del-btn')) return;
+            const row = e.target && e.target.closest ? e.target.closest('.rd-cand-row') : null;
+            if (!row || !row._selection) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              applyRagaAndSruthiChoice(row._selection.ragaId, row._selection.scaleId, { source: 'recent' });
+            } else if (e.key === 'Delete' || e.key === 'Backspace') {
+              e.preventDefault();
+              removeRecentItem(row._selection);
+            }
           });
         }
         const clearBtn = document.getElementById('btnRdClearRecent');
@@ -6142,10 +6194,12 @@ __RD_ENGINE_JS__
 
         renderRagaDetectorRecentList();
 
-        if (!listEl) return;
-        const rows = listEl.querySelectorAll('.rd-cand-row');
+        const candHost = document.getElementById('rdCandidatesRows');
+        if (!candHost) return;
+        const existingCandRows = candHost.children;
         if (!top || v.state === 'cannot_tell') {
-          rows.forEach(rdClearRowSlot);
+          rdSetColCountBadge('rdDeducedCount', 0);
+          for (let i = 0; i < existingCandRows.length; i++) rdClearRowSlot(existingCandRows[i]);
           if (abstainCard && abstainTitle && abstainDesc) {
             abstainCard.hidden = false;
             if (tryAllBtn) tryAllBtn.hidden = !(v.reason === 'out_of_pool' && (rd.ragaPool || 'film50') === 'film50');
@@ -6182,10 +6236,15 @@ __RD_ENGINE_JS__
         }
 
         if (abstainCard) abstainCard.hidden = true;
-        const cands = rd.candidates.slice(0, 3);
+        const cands = rd.candidates || [];
+        rdSetColCountBadge('rdDeducedCount', cands.length);
+        while (candHost.children.length < cands.length) {
+          candHost.appendChild(rdEnsureCandidateRowElement(false));
+        }
+
         const rowTitle = t('rd_row_title');
-        for (let idx = 0; idx < rows.length; idx++) {
-          const row = rows[idx];
+        for (let idx = 0; idx < candHost.children.length; idx++) {
+          const row = candHost.children[idx];
           const c = cands[idx];
           if (!c) {
             rdClearRowSlot(row);
@@ -6537,8 +6596,338 @@ __RD_ENGINE_JS__
         }
       };
 
+      // =========================================================================
+      // 13. KUYIL MASCOT INTERACTIVE ANIMATED TUTORIAL ENGINE
+      // =========================================================================
+      const TUT_SEEN_KEY = 'ept_guide_seen_v1';
+      const TUT_STEP_MS = 5800;
+
+      const TUTORIAL_RECIPES = {
+        sing: {
+          titleKey: 'tut_r_sing_chip',
+          steps: [
+            { target: '#btnPaneDetective', titleKey: 'tut_r_sing_s1_t', bodyKey: 'tut_r_sing_s1_b', safeAutoPane: 'detective', actionMood: 'tap' },
+            { target: '#btnStartMic',      titleKey: 'tut_r_sing_s2_t', bodyKey: 'tut_r_sing_s2_b', ensurePane: 'detective', actionMood: 'listen' },
+            { target: '#clockRotateBar',   titleKey: 'tut_r_sing_s3_t', bodyKey: 'tut_r_sing_s3_b', ensurePane: 'detective', actionMood: 'tap' },
+            { target: '#rdCandidatesList', titleKey: 'tut_r_sing_s4_t', bodyKey: 'tut_r_sing_s4_b', ensurePane: 'detective', actionMood: 'idle' }
+          ]
+        },
+        youtube: {
+          titleKey: 'tut_r_yt_chip',
+          steps: [
+            { target: '#btnPaneDetective', titleKey: 'tut_r_yt_s1_t', bodyKey: 'tut_r_yt_s1_b', safeAutoPane: 'detective', actionMood: 'tap' },
+            { target: '#btnTabAudio',      titleKey: 'tut_r_yt_s2_t', bodyKey: 'tut_r_yt_s2_b', appTitleKey: 'tut_r_yt_s2_app_t', appBodyKey: 'tut_r_yt_s2_app_b', ensurePane: 'detective', actionMood: 'listen' },
+            { target: '.rd-summary-bar',   titleKey: 'tut_r_yt_s3_t', bodyKey: 'tut_r_yt_s3_b', ensurePane: 'detective', actionMood: 'listen' },
+            { target: '#rdCandidatesList', titleKey: 'tut_r_yt_s4_t', bodyKey: 'tut_r_yt_s4_b', ensurePane: 'detective', actionMood: 'idle' }
+          ]
+        },
+        pitch: {
+          titleKey: 'tut_r_pitch_chip',
+          steps: [
+            { target: '.sruthi-rail',      titleKey: 'tut_r_pitch_s1_t', bodyKey: 'tut_r_pitch_s1_b', ensurePane: 'practice', actionMood: 'tap' },
+            { target: '#droneSplitWrap',   titleKey: 'tut_r_pitch_s2_t', bodyKey: 'tut_r_pitch_s2_b', ensurePane: 'practice', actionMood: 'listen' },
+            { target: '#btnStartMic',      titleKey: 'tut_r_pitch_s3_t', bodyKey: 'tut_r_pitch_s3_b', ensurePane: 'practice', actionMood: 'listen' },
+            { target: '.clock-well',       titleKey: 'tut_r_pitch_s4_t', bodyKey: 'tut_r_pitch_s4_b', ensurePane: 'practice', actionMood: 'listen' }
+          ]
+        },
+        explore: {
+          titleKey: 'tut_r_explore_chip',
+          steps: [
+            { target: '#btnPaneRagas',     titleKey: 'tut_r_explore_s1_t', bodyKey: 'tut_r_explore_s1_b', safeAutoPane: 'ragas', actionMood: 'tap' },
+            { target: '#ragaCatList',      titleKey: 'tut_r_explore_s2_t', bodyKey: 'tut_r_explore_s2_b', ensurePane: 'ragas', actionMood: 'tap' },
+            { target: '#btnPanePractice',  titleKey: 'tut_r_explore_s3_t', bodyKey: 'tut_r_explore_s3_b', safeAutoPane: 'practice', actionMood: 'tap' },
+            { target: '#btnPlaySequence',  titleKey: 'tut_r_explore_s4_t', bodyKey: 'tut_r_explore_s4_b', ensurePane: 'practice', actionMood: 'listen' }
+          ]
+        }
+      };
+
+      const tutState = {
+        active: false,
+        recipeId: null,
+        stepIdx: 0,
+        paused: false,
+        elapsedMs: 0,
+        lastTickMs: 0,
+        rafId: null,
+        stepTimers: []
+      };
+
+      function tutClearTimers() {
+        while (tutState.stepTimers.length > 0) {
+          clearTimeout(tutState.stepTimers.pop());
+        }
+        if (tutState.rafId) {
+          cancelAnimationFrame(tutState.rafId);
+          tutState.rafId = null;
+        }
+      }
+
+      function dismissWelcomeBanner() {
+        try { localStorage.setItem(TUT_SEEN_KEY, '1'); } catch (_) {}
+        const banner = document.getElementById('tutorialWelcomeBanner');
+        if (banner) banner.hidden = true;
+      }
+
+      function initWelcomeBanner() {
+        const banner = document.getElementById('tutorialWelcomeBanner');
+        if (!banner) return;
+        let seen = false;
+        try { seen = localStorage.getItem(TUT_SEEN_KEY) === '1'; } catch (_) {}
+        banner.hidden = seen;
+      }
+
+      function tutGetCurrentStep() {
+        const recipe = TUTORIAL_RECIPES[tutState.recipeId];
+        if (!recipe) return null;
+        return recipe.steps[tutState.stepIdx] || null;
+      }
+
+      function tutTriggerClickRipple(cx, cy) {
+        const ripple = document.getElementById('tutClickRipple');
+        if (!ripple) return;
+        ripple.style.left = `${Math.round(cx)}px`;
+        ripple.style.top = `${Math.round(cy)}px`;
+        ripple.classList.remove('is-pulsing');
+        void ripple.offsetWidth;
+        ripple.classList.add('is-pulsing');
+      }
+
+      function tutPositionOverlay() {
+        if (!tutState.active) return;
+        const step = tutGetCurrentStep();
+        if (!step) return;
+        const targetEl = document.querySelector(step.target);
+        const spotEl = document.getElementById('tutSpotlight');
+        const mascotEl = document.getElementById('tutMascot');
+        const dockEl = document.getElementById('tutCaptionDock');
+        if (!targetEl || !spotEl || !mascotEl || !dockEl) return;
+
+        const r = targetEl.getBoundingClientRect();
+        const pad = 5;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const sx = Math.max(4, r.left - pad);
+        const sy = Math.max(4, r.top - pad);
+        const sw = Math.min(vw - sx - 4, Math.max(24, r.width + pad * 2));
+        const sh = Math.min(vh - sy - 4, Math.max(24, r.height + pad * 2));
+
+        spotEl.style.left = `${Math.round(sx)}px`;
+        spotEl.style.top = `${Math.round(sy)}px`;
+        spotEl.style.width = `${Math.round(sw)}px`;
+        spotEl.style.height = `${Math.round(sh)}px`;
+
+        // Smart dock flip: keep caption dock clear of the highlighted target
+        const dockRectPrev = dockEl.getBoundingClientRect();
+        const dockH = dockRectPrev.height || 168;
+        const dockBottomTop = vh - dockH - 20;
+        const overlapsBottom = (sy + sh) > dockBottomTop && (sx + sw) > (vw - 410);
+        dockEl.classList.toggle('is-top', overlapsBottom && sy > (dockH + 80));
+
+        // Position Kuyil mascot adjacent to target while NEVER obscuring .swara-clock-wrap
+        const mw = mascotEl.offsetWidth || 52;
+        const mh = mascotEl.offsetHeight || 52;
+        const clockEl = document.querySelector('.swara-clock-wrap');
+        const cRect = clockEl ? clockEl.getBoundingClientRect() : null;
+        const hasClock = !!(cRect && cRect.width > 0 && cRect.height > 0);
+        const hitsClock = (x, y) => {
+          if (!hasClock) return false;
+          return !(x + mw <= cRect.left - 2 || x >= cRect.right + 2 || y + mh <= cRect.top - 2 || y >= cRect.bottom + 2);
+        };
+        const clampX = (x) => Math.max(8, Math.min(vw - mw - 8, x));
+        const clampY = (y) => Math.max(8, Math.min(vh - mh - 8, y));
+
+        const anchors = [
+          { x: clampX(sx + sw + 6), y: clampY(sy + sh * 0.5 - mh * 0.5) },
+          { x: clampX(sx - mw - 6), y: clampY(sy + sh * 0.5 - mh * 0.5) },
+          { x: clampX(sx + sw - mw * 0.6), y: clampY(sy - mh - 6) },
+          { x: clampX(sx + sw - mw * 0.6), y: clampY(sy + sh + 6) }
+        ];
+        if (hasClock) {
+          anchors.push(
+            { x: clampX(cRect.right + 8), y: clampY(cRect.top + 8) },
+            { x: clampX(cRect.right - mw), y: clampY(cRect.bottom + 8) }
+          );
+        }
+        const dockNow = dockEl.getBoundingClientRect();
+        anchors.push({ x: clampX(dockNow.left + 8), y: clampY(dockNow.top - mh - 6) });
+
+        let chosen = anchors[anchors.length - 1];
+        for (let i = 0; i < anchors.length; i++) {
+          if (!hitsClock(anchors[i].x, anchors[i].y)) {
+            chosen = anchors[i];
+            break;
+          }
+        }
+        mascotEl.style.transform = `translate3d(${Math.round(chosen.x)}px, ${Math.round(chosen.y)}px, 0)`;
+      }
+
+      function tutSyncDockText() {
+        if (!tutState.active) return;
+        const recipe = TUTORIAL_RECIPES[tutState.recipeId];
+        const step = tutGetCurrentStep();
+        if (!recipe || !step) return;
+        const total = recipe.steps.length;
+        const isLast = tutState.stepIdx >= total - 1;
+        const onAndroid = isAndroidApp();
+
+        const badgeEl = document.getElementById('tutRecipeBadge');
+        const counterEl = document.getElementById('tutStepCounter');
+        const titleEl = document.getElementById('tutStepTitle');
+        const bodyEl = document.getElementById('tutStepBody');
+        const prevBtn = document.getElementById('btnTutPrev');
+        const nextBtn = document.getElementById('btnTutNext');
+        const pauseIcon = document.getElementById('tutPauseIcon');
+        const pauseLabel = document.getElementById('tutPauseLabel');
+        const dotsEl = document.getElementById('tutStepDots');
+
+        if (badgeEl) badgeEl.textContent = t(recipe.titleKey);
+        if (counterEl) counterEl.textContent = t('tut_step_of', { cur: tutState.stepIdx + 1, total });
+        if (titleEl) titleEl.textContent = t((onAndroid && step.appTitleKey) ? step.appTitleKey : step.titleKey);
+        if (bodyEl) bodyEl.textContent = t((onAndroid && step.appBodyKey) ? step.appBodyKey : step.bodyKey);
+        if (prevBtn) {
+          prevBtn.textContent = t('tut_prev');
+          prevBtn.disabled = tutState.stepIdx <= 0;
+        }
+        if (nextBtn) {
+          nextBtn.textContent = isLast ? t('tut_done') : t('tut_next');
+        }
+        if (pauseLabel && pauseIcon) {
+          if (isLast && tutState.paused && tutState.elapsedMs >= TUT_STEP_MS) {
+            pauseLabel.textContent = t('tut_replay');
+            setSvgIcon(pauseIcon, 'ic-reset');
+          } else if (tutState.paused) {
+            pauseLabel.textContent = t('tut_resume');
+            setSvgIcon(pauseIcon, 'ic-play');
+          } else {
+            pauseLabel.textContent = t('tut_pause');
+            setSvgIcon(pauseIcon, 'ic-pause');
+          }
+        }
+        if (dotsEl) {
+          dotsEl.innerHTML = '';
+          for (let i = 0; i < total; i++) {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'tut-step-dot' + (i === tutState.stepIdx ? ' active' : '');
+            dot.setAttribute('aria-label', t('tut_step_of', { cur: i + 1, total }));
+            dot.addEventListener('click', () => tutGoToStep(i));
+            dotsEl.appendChild(dot);
+          }
+        }
+      }
+
+      function tutTickProgress(nowMs) {
+        if (!tutState.active) return;
+        const fillEl = document.getElementById('tutProgressFill');
+        if (!tutState.paused) {
+          const dt = tutState.lastTickMs ? Math.min(120, Math.max(0, nowMs - tutState.lastTickMs)) : 0;
+          tutState.elapsedMs += dt;
+          const pct = Math.min(100, (tutState.elapsedMs / TUT_STEP_MS) * 100);
+          if (fillEl) fillEl.style.width = `${pct.toFixed(1)}%`;
+          if (tutState.elapsedMs >= TUT_STEP_MS) {
+            const recipe = TUTORIAL_RECIPES[tutState.recipeId];
+            if (recipe && tutState.stepIdx < recipe.steps.length - 1) {
+              tutGoToStep(tutState.stepIdx + 1);
+              return;
+            }
+            tutState.paused = true;
+            tutSyncDockText();
+            return;
+          }
+        }
+        tutState.lastTickMs = nowMs;
+        tutState.rafId = requestAnimationFrame(tutTickProgress);
+      }
+
+      function tutGoToStep(idx) {
+        const recipe = TUTORIAL_RECIPES[tutState.recipeId];
+        if (!recipe) return;
+        tutClearTimers();
+        tutState.stepIdx = Math.max(0, Math.min(recipe.steps.length - 1, idx));
+        tutState.elapsedMs = 0;
+        tutState.lastTickMs = performance.now();
+
+        const step = tutGetCurrentStep();
+        if (step.ensurePane && state.activePane !== step.ensurePane) {
+          setActivePane(step.ensurePane);
+        }
+
+        const fillEl = document.getElementById('tutProgressFill');
+        if (fillEl) fillEl.style.width = '0%';
+        tutSyncDockText();
+
+        const targetEl = document.querySelector(step.target);
+        if (targetEl && targetEl.scrollIntoView) {
+          const r = targetEl.getBoundingClientRect();
+          if (r.top < 12 || r.bottom > window.innerHeight - 12) {
+            try { targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+          }
+        }
+
+        const mascotEl = document.getElementById('tutMascot');
+        if (mascotEl) mascotEl.setAttribute('data-mood', 'travel');
+        tutPositionOverlay();
+
+        // Choreographed tap ripple + safe pane click (NEVER auto-clicks Mic/Tab/Audio!)
+        tutState.stepTimers.push(setTimeout(() => {
+          if (!tutState.active) return;
+          tutPositionOverlay();
+          if (mascotEl) mascotEl.setAttribute('data-mood', 'tap');
+          const elNow = document.querySelector(step.target);
+          if (elNow) {
+            const r = elNow.getBoundingClientRect();
+            tutTriggerClickRipple(r.left + r.width * 0.5, r.top + r.height * 0.5);
+          }
+        }, 560));
+
+        tutState.stepTimers.push(setTimeout(() => {
+          if (!tutState.active) return;
+          if (step.safeAutoPane && state.activePane !== step.safeAutoPane) {
+            setActivePane(step.safeAutoPane);
+            tutPositionOverlay();
+          }
+          if (mascotEl) mascotEl.setAttribute('data-mood', step.actionMood || 'idle');
+        }, 1020));
+
+        tutState.rafId = requestAnimationFrame(tutTickProgress);
+      }
+
+      function startTutorial(recipeId) {
+        if (!TUTORIAL_RECIPES[recipeId]) return;
+        closeTutorialMenu();
+        closeDroneMenu();
+        closeToolsMenu();
+        hideSpeechBubble();
+        dismissWelcomeBanner();
+
+        tutState.active = true;
+        tutState.recipeId = recipeId;
+        tutState.paused = false;
+
+        const layer = document.getElementById('tutOverlayLayer');
+        if (layer) {
+          layer.hidden = false;
+          layer.setAttribute('aria-hidden', 'false');
+        }
+        tutGoToStep(0);
+      }
+
+      function stopTutorial() {
+        if (!tutState.active) return;
+        tutClearTimers();
+        tutState.active = false;
+        tutState.recipeId = null;
+        tutState.paused = false;
+        const layer = document.getElementById('tutOverlayLayer');
+        if (layer) {
+          layer.hidden = true;
+          layer.setAttribute('aria-hidden', 'true');
+        }
+      }
+
       window.__paattuHandleBack = function () {
-        if (state.ragaComboOpen) { closeRagaPopover(); return true; }
+        if (tutState.active) { stopTutorial(); return true; }
+        if (state.tutorialMenuOpen) { closeTutorialMenu(); return true; }
         if (state.droneMenuOpen) { closeDroneMenu(); return true; }
         if (state.toolsMenuOpen) { closeToolsMenu(); return true; }
         const calib = document.getElementById('calibrationDrawer');
@@ -6579,13 +6968,12 @@ __RD_ENGINE_JS__
           if (key) el.setAttribute('aria-label', t(key));
         });
 
-        // Re-render all dynamic components in the active language (including closed combobox)
+        // Re-render all dynamic components in the active language
         updateMicButtonUI();
         updateDroneButtonUI();
         updateDroneModePillsUI();
         updatePlaySequenceBtnUI();
         updateRagaMetadataUI();
-        renderRagaCombobox();
         renderRagaExplorer();
         renderVarisaiSelector();
         renderScalePills();
@@ -6594,6 +6982,10 @@ __RD_ENGINE_JS__
         rdPopulatePilotControls();
         renderRagaDetectorUI();
         updateAccuracyStatUI();
+        if (tutState.active) {
+          tutSyncDockText();
+          tutPositionOverlay();
+        }
         hideSpeechBubble();
       }
 
@@ -6698,79 +7090,80 @@ __RD_ENGINE_JS__
         const btnTabAudio = document.getElementById('btnTabAudio');
         if (btnTabAudio) btnTabAudio.addEventListener('click', toggleRagaDetectTab);
 
-        // Unified Raga Combobox bindings
-        const btnCombo = document.getElementById('btnRagaCombobox');
-        if (btnCombo) {
-          btnCombo.addEventListener('click', (e) => {
+        // 1-Tap Swara Clock Raga Name Jump -> opens single unified Ragas tab
+        const btnClockRagaJump = document.getElementById('btnClockRagaJump');
+        if (btnClockRagaJump) {
+          btnClockRagaJump.addEventListener('click', () => {
+            openRagaExplorerAndFocusSearch(true);
+          });
+        }
+
+        // Unified Raga Lineage parent Melakarta button inside #paneRagas
+        const btnCatParentMela = document.getElementById('btnCatParentMela');
+        if (btnCatParentMela) {
+          btnCatParentMela.addEventListener('click', () => {
+            const targetId = btnCatParentMela.dataset.targetRagaId;
+            if (targetId) selectRagaById(targetId, true, true);
+          });
+        }
+
+        // Kuyil Interactive Guide Menu, Welcome Banner & Dock controls
+        const btnTutGuide = document.getElementById('btnTutorialGuide');
+        if (btnTutGuide) {
+          btnTutGuide.addEventListener('click', (e) => {
             e.stopPropagation();
-            if (state.ragaComboOpen) closeRagaPopover();
-            else openRagaPopover();
+            if (state.tutorialMenuOpen) closeTutorialMenu();
+            else openTutorialMenu();
           });
         }
-        const comboSearch = document.getElementById('ragaComboSearch');
-        if (comboSearch) {
-          comboSearch.addEventListener('input', (e) => {
-            state.ragaComboQuery = e.target.value;
-            state.ragaComboFocusIdx = 0;
-            renderRagaCombobox();
-          });
-          comboSearch.addEventListener('keydown', (e) => {
-            const items = getFilteredComboboxRagas();
-            if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              if (items.length > 0) {
-                state.ragaComboFocusIdx = (state.ragaComboFocusIdx + 1) % items.length;
-                renderRagaCombobox();
-                const focusedEl = document.querySelector('#ragaComboList .raga-pop-option.focused');
-                if (focusedEl && focusedEl.scrollIntoView) focusedEl.scrollIntoView({ block: 'nearest' });
-              }
-            } else if (e.key === 'ArrowUp') {
-              e.preventDefault();
-              if (items.length > 0) {
-                state.ragaComboFocusIdx = (state.ragaComboFocusIdx - 1 + items.length) % items.length;
-                renderRagaCombobox();
-                const focusedEl = document.querySelector('#ragaComboList .raga-pop-option.focused');
-                if (focusedEl && focusedEl.scrollIntoView) focusedEl.scrollIntoView({ block: 'nearest' });
-              }
-            } else if (e.key === 'Enter') {
-              e.preventDefault();
-              const pick = items[state.ragaComboFocusIdx >= 0 ? state.ragaComboFocusIdx : 0];
-              if (pick) {
-                selectRagaById(pick.id, true, true);
-                closeRagaPopover();
-              }
-            } else if (e.key === 'Escape') {
-              e.preventDefault();
-              closeRagaPopover();
-            }
-          });
-        }
-        const btnClearSearch = document.getElementById('btnClearRagaSearch');
-        if (btnClearSearch) {
-          btnClearSearch.addEventListener('click', () => {
-            state.ragaComboQuery = '';
-            state.ragaComboFocusIdx = -1;
-            if (comboSearch) { comboSearch.value = ''; comboSearch.focus(); }
-            renderRagaCombobox();
-          });
-        }
-        document.querySelectorAll('.raga-pop-tab').forEach(tabBtn => {
-          tabBtn.addEventListener('click', () => {
-            state.ragaComboTab = tabBtn.getAttribute('data-raga-tab') || 'popular';
-            state.ragaComboFocusIdx = -1;
-            renderRagaCombobox();
+        document.querySelectorAll('[data-tut-recipe]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const recId = btn.getAttribute('data-tut-recipe');
+            if (recId) startTutorial(recId);
           });
         });
-        const btnComboParentMela = document.getElementById('btnComboParentMela');
-        if (btnComboParentMela) {
-          btnComboParentMela.addEventListener('click', () => {
-            const targetId = btnComboParentMela.dataset.targetRagaId;
-            if (targetId) {
-              selectRagaById(targetId, true, true);
-              closeRagaPopover();
+        const btnDismissWelcome = document.getElementById('btnDismissWelcomeGuide');
+        if (btnDismissWelcome) {
+          btnDismissWelcome.addEventListener('click', dismissWelcomeBanner);
+        }
+        const btnTutClose = document.getElementById('btnTutClose');
+        if (btnTutClose) btnTutClose.addEventListener('click', stopTutorial);
+        const btnTutPrev = document.getElementById('btnTutPrev');
+        if (btnTutPrev) {
+          btnTutPrev.addEventListener('click', () => {
+            if (tutState.stepIdx > 0) tutGoToStep(tutState.stepIdx - 1);
+          });
+        }
+        const btnTutNext = document.getElementById('btnTutNext');
+        if (btnTutNext) {
+          btnTutNext.addEventListener('click', () => {
+            const recipe = TUTORIAL_RECIPES[tutState.recipeId];
+            if (!recipe) return;
+            if (tutState.stepIdx >= recipe.steps.length - 1) stopTutorial();
+            else tutGoToStep(tutState.stepIdx + 1);
+          });
+        }
+        const btnTutPause = document.getElementById('btnTutPause');
+        if (btnTutPause) {
+          btnTutPause.addEventListener('click', () => {
+            const recipe = TUTORIAL_RECIPES[tutState.recipeId];
+            if (!recipe) return;
+            const isFinished = tutState.stepIdx >= recipe.steps.length - 1 && tutState.paused && tutState.elapsedMs >= TUT_STEP_MS;
+            if (isFinished) {
+              tutState.paused = false;
+              tutGoToStep(0);
+              return;
+            }
+            tutState.paused = !tutState.paused;
+            tutState.lastTickMs = performance.now();
+            tutSyncDockText();
+            if (!tutState.paused && !tutState.rafId) {
+              tutState.rafId = requestAnimationFrame(tutTickProgress);
             }
           });
         }
+        window.addEventListener('resize', () => { if (tutState.active) tutPositionOverlay(); }, { passive: true });
+        window.addEventListener('scroll', () => { if (tutState.active) tutPositionOverlay(); }, { passive: true });
 
         // Tambura split-button dropdown bindings
         const btnDroneMode = document.getElementById('btnDroneModeMenu');
@@ -6800,22 +7193,40 @@ __RD_ENGINE_JS__
           });
         }
 
-        // Close popovers on outside click or Escape
+        // Close popovers on outside click or Escape; keyboard shortcuts for tutorial & '/' raga search
         document.addEventListener('click', (e) => {
-          if (state.ragaComboOpen && !e.target.closest('#ragaComboWrap')) closeRagaPopover();
+          if (state.tutorialMenuOpen && !e.target.closest('#tutorialMenuWrap')) closeTutorialMenu();
           if (state.droneMenuOpen && !e.target.closest('#droneSplitWrap')) closeDroneMenu();
           if (state.toolsMenuOpen && !e.target.closest('#toolsMenuWrap')) closeToolsMenu();
         });
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
-            closeRagaPopover();
+            if (tutState.active) { stopTutorial(); return; }
+            closeTutorialMenu();
             closeDroneMenu();
             closeToolsMenu();
+          } else if (tutState.active) {
+            const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+            if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+              if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                const recipe = TUTORIAL_RECIPES[tutState.recipeId];
+                if (recipe && tutState.stepIdx < recipe.steps.length - 1) tutGoToStep(tutState.stepIdx + 1);
+                else stopTutorial();
+              } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                if (tutState.stepIdx > 0) tutGoToStep(tutState.stepIdx - 1);
+              } else if (e.key === ' ') {
+                e.preventDefault();
+                const pBtn = document.getElementById('btnTutPause');
+                if (pBtn) pBtn.click();
+              }
+            }
           } else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
             const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
             if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
               e.preventDefault();
-              openRagaPopover();
+              openRagaExplorerAndFocusSearch(false);
             }
           }
         });
@@ -6841,14 +7252,6 @@ __RD_ENGINE_JS__
           });
         }
 
-        const btnRagaOpenExplorer = document.getElementById('btnRagaOpenExplorer');
-        if (btnRagaOpenExplorer) {
-          btnRagaOpenExplorer.addEventListener('click', () => {
-            closeRagaPopover();
-            setActivePane('ragas');
-          });
-        }
-
         // Right-Pane Segmented Mode Switch (Practice | Ragas | Song Detective)
         const btnPanePractice = document.getElementById('btnPanePractice');
         const btnPaneRagas = document.getElementById('btnPaneRagas');
@@ -6857,18 +7260,56 @@ __RD_ENGINE_JS__
         if (btnPaneRagas) btnPaneRagas.addEventListener('click', () => setActivePane('ragas'));
         if (btnPaneDetective) btnPaneDetective.addEventListener('click', () => setActivePane('detective'));
 
-        // Granthappura-Style Raga Classifier & Explorer bindings
+        // Granthappura-Style Raga Classifier & Explorer bindings (Unified Single Ragam Selector)
         const ragaCatSearch = document.getElementById('ragaCatSearch');
         if (ragaCatSearch) {
           ragaCatSearch.addEventListener('input', (e) => {
             state.ragaExplorer.query = e.target.value;
+            state.ragaExplorer.focusIdx = 0;
             renderRagaExplorer();
+          });
+          ragaCatSearch.addEventListener('keydown', (e) => {
+            const rows = document.querySelectorAll('#ragaCatList .raga-cat-row');
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              if (rows.length > 0) {
+                state.ragaExplorer.focusIdx = (state.ragaExplorer.focusIdx + 1) % rows.length;
+                rows.forEach((r, i) => r.classList.toggle('focused', i === state.ragaExplorer.focusIdx));
+                const focusedEl = rows[state.ragaExplorer.focusIdx];
+                if (focusedEl && focusedEl.scrollIntoView) focusedEl.scrollIntoView({ block: 'nearest' });
+              }
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              if (rows.length > 0) {
+                state.ragaExplorer.focusIdx = (state.ragaExplorer.focusIdx - 1 + rows.length) % rows.length;
+                rows.forEach((r, i) => r.classList.toggle('focused', i === state.ragaExplorer.focusIdx));
+                const focusedEl = rows[state.ragaExplorer.focusIdx];
+                if (focusedEl && focusedEl.scrollIntoView) focusedEl.scrollIntoView({ block: 'nearest' });
+              }
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              const pickEl = rows[state.ragaExplorer.focusIdx >= 0 ? state.ragaExplorer.focusIdx : 0];
+              if (pickEl && pickEl.dataset.ragaId) {
+                selectRagaById(pickEl.dataset.ragaId, true, true);
+              }
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              if (state.ragaExplorer.query) {
+                state.ragaExplorer.query = '';
+                state.ragaExplorer.focusIdx = -1;
+                ragaCatSearch.value = '';
+                renderRagaExplorer();
+              } else {
+                ragaCatSearch.blur();
+              }
+            }
           });
         }
         const btnClearRagaCatSearch = document.getElementById('btnClearRagaCatSearch');
         if (btnClearRagaCatSearch) {
           btnClearRagaCatSearch.addEventListener('click', () => {
             state.ragaExplorer.query = '';
+            state.ragaExplorer.focusIdx = -1;
             if (ragaCatSearch) { ragaCatSearch.value = ''; ragaCatSearch.focus(); }
             renderRagaExplorer();
           });
@@ -7171,6 +7612,7 @@ __RD_ENGINE_JS__
 
       // Initialize App
       configurePlatformLinks();
+      initWelcomeBanner();
       bindUIEvents();
       setActivePane('practice');
       applyLanguage(currentLang);

@@ -9,6 +9,19 @@
       <symbol id="ic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M6 9l6 6 6-6"/>
       </symbol>
+      <symbol id="ic-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 6l6 6-6 6"/>
+      </symbol>
+      <symbol id="ic-pause" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="6" y="5" width="4.2" height="14" rx="1.2"/>
+        <rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/>
+      </symbol>
+      <symbol id="ic-kuyil" viewBox="0 0 32 32" fill="none">
+        <path d="M7 22c2-7 7.2-11.5 13-11.5 2.7 0 4.6 1.5 5.4 3.5l3.1.9-2.8 1.9c-.8 5.2-5 8.7-11.3 8.7-2.6 0-5-.6-7.4-1.5l-3.4 1.6 1.8-3.6z" fill="currentColor" opacity="0.92"/>
+        <path d="M12.5 17.5c2.2-1.8 5.2-2.2 7.5-.7-1.4 2.4-4 3.7-6.9 3.4-.5-.9-.7-1.8-.6-2.7z" fill="var(--bg-card)"/>
+        <circle cx="21.2" cy="14" r="1.4" fill="var(--bg-card)"/>
+        <path d="M18 9.8c1-1.9 2.6-2.8 4.2-2.6-.7 1.3-1.2 2.2-1.6 3.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </symbol>
       <symbol id="ic-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="7"/>
         <path d="M20 20l-3.5-3.5"/>
@@ -130,84 +143,18 @@
   </div>
 
   <div class="app-shell">
-    <!-- Single-Row Top Bar -->
+    <!-- Single-Row Top Bar (Unified Brand + Audio Controls + Utilities) -->
     <header class="top-header">
-      <div class="header-left">
+      <div class="header-brand">
         <div class="brand-mark">
           <span class="brand-icon-wrap" aria-hidden="true">
             <svg class="ic ic-lg"><use href="#ic-logo"/></svg>
           </span>
           <h1 class="brand-title" data-i18n="brand_name">എൻ്റെ പാട്ടുടീച്ചർ</h1>
         </div>
-
-        <span class="header-divider" aria-hidden="true"></span>
-
-        <!-- Unified Bilingual Raga Combobox (Search + Melakarta/Janya Lineage + Catalog) -->
-        <div id="ragaComboWrap" class="raga-combo-wrap">
-          <button
-            id="btnRagaCombobox"
-            class="raga-combo-trigger"
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded="false"
-            aria-controls="ragaPopover"
-            data-i18n-aria="raga_picker_aria"
-          >
-            <span class="raga-trigger-main">
-              <span id="ragaTriggerName" class="raga-trigger-name">മായാമാളവഗൗള</span>
-              <span id="ragaTriggerBadge" class="raga-trigger-badge">#15</span>
-            </span>
-            <svg class="ic raga-trigger-chev" aria-hidden="true"><use href="#ic-chevron"/></svg>
-          </button>
-
-          <div id="ragaPopover" class="raga-popover" role="dialog" aria-label="Raga Browser">
-            <div class="raga-pop-search-row">
-              <svg class="ic" aria-hidden="true"><use href="#ic-search"/></svg>
-              <input
-                id="ragaComboSearch"
-                class="raga-pop-search-input"
-                type="search"
-                autocomplete="off"
-                data-i18n-placeholder="raga_search_placeholder"
-                placeholder="രാഗം തിരയുക (മലയാളം / English / #1..72)..."
-                aria-label="Search Raga"
-              />
-              <button id="btnClearRagaSearch" class="raga-pop-clear-btn" type="button" aria-label="Clear Search">
-                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-close"/></svg>
-              </button>
-            </div>
-
-            <!-- Folded Active Melakarta & Sibling Popular Janya Chips -->
-            <div id="ragaPopLineage" class="raga-pop-lineage">
-              <div class="raga-lineage-top">
-                <button id="btnComboParentMela" class="raga-parent-btn" type="button"></button>
-                <span id="ragaLineageFormula" class="raga-lineage-formula"></span>
-              </div>
-              <div class="raga-janya-group">
-                <div id="ragaComboJanyaHeading" class="raga-janya-heading"></div>
-                <div id="ragaComboJanyaChips" class="raga-janya-chips" role="list"></div>
-              </div>
-            </div>
-
-            <div class="raga-pop-tabs" role="tablist">
-              <button class="raga-pop-tab active" type="button" role="tab" data-raga-tab="popular" data-i18n="raga_tab_popular">ജനപ്രിയം</button>
-              <button class="raga-pop-tab" type="button" role="tab" data-raga-tab="melakarta" data-i18n="raga_tab_melakarta">മേളകർത്താ (72)</button>
-              <button class="raga-pop-tab" type="button" role="tab" data-raga-tab="all" data-i18n="raga_tab_all">എല്ലാം (234)</button>
-            </div>
-
-            <div id="ragaComboList" class="raga-pop-list" role="listbox"></div>
-
-            <div class="raga-pop-footer">
-              <button id="btnRagaOpenExplorer" class="raga-pop-explorer-btn" type="button">
-                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
-                <span data-i18n="raga_open_explorer">വർഗ്ഗീകരിച്ച് തിരയുക →</span>
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
 
-      <div class="header-actions">
+      <div class="header-audio">
         <!-- Unified Listen Control: Mic | Tab Audio -->
         <div class="listen-segmented">
           <button
@@ -275,6 +222,67 @@
             </button>
           </div>
         </div>
+      </div>
+
+      <div class="header-utils">
+        <!-- Kuyil Mascot Interactive Guide Trigger + Recipe Menu -->
+        <div id="tutorialMenuWrap" class="tutorial-menu-wrap">
+          <button
+            id="btnTutorialGuide"
+            class="btn btn-guide"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="tutorialMenuPopover"
+            data-i18n-aria="tut_btn_aria"
+            data-bubble-key="tip_tut"
+          >
+            <svg class="ic ic-kuyil" aria-hidden="true"><use href="#ic-kuyil"/></svg>
+            <span class="guide-btn-label label-wide" data-i18n="tut_btn_label">വഴികാട്ടി</span>
+          </button>
+
+          <div id="tutorialMenuPopover" class="tutorial-menu-popover" role="menu">
+            <div class="tut-menu-head">
+              <span class="tut-menu-mascot-badge" aria-hidden="true">
+                <svg class="ic ic-lg"><use href="#ic-kuyil"/></svg>
+              </span>
+              <div class="tut-menu-head-txt">
+                <div class="tut-menu-title" data-i18n="tut_menu_title">കുയിൽ വഴികാട്ടി</div>
+                <div class="tut-menu-sub" data-i18n="tut_menu_subtitle">ആപ്പ് എളുപ്പത്തിൽ ഉപയോഗിക്കാൻ ഒരു വഴി തിരഞ്ഞെടുക്കൂ</div>
+              </div>
+            </div>
+            <div class="tut-menu-list">
+              <button type="button" class="tut-recipe-item" role="menuitem" data-tut-recipe="sing">
+                <span class="tut-recipe-icon"><svg class="ic" aria-hidden="true"><use href="#ic-mic"/></svg></span>
+                <span class="tut-recipe-txt">
+                  <span class="tut-recipe-name" data-i18n="tut_r_sing_title">1. പാടി രാഗം കണ്ടെത്താം</span>
+                  <span class="tut-recipe-desc" data-i18n="tut_r_sing_desc">നിങ്ങൾ പാടുമ്പോൾ രാഗവും ശ്രുതിയും തത്സമയം അറിയാം</span>
+                </span>
+              </button>
+              <button type="button" class="tut-recipe-item" role="menuitem" data-tut-recipe="youtube">
+                <span class="tut-recipe-icon"><svg class="ic" aria-hidden="true"><use href="#ic-screen"/></svg></span>
+                <span class="tut-recipe-txt">
+                  <span class="tut-recipe-name" data-i18n="tut_r_yt_title">2. YouTube / സംഗീത പാട്ടിലെ രാഗം</span>
+                  <span class="tut-recipe-desc" data-i18n="tut_r_yt_desc">മുറിയിലെ ശബ്ദമില്ലാതെ പാട്ടിൽ നിന്ന് നേരിട്ട് രാഗം അറിയാം</span>
+                </span>
+              </button>
+              <button type="button" class="tut-recipe-item" role="menuitem" data-tut-recipe="pitch">
+                <span class="tut-recipe-icon"><svg class="ic" aria-hidden="true"><use href="#ic-drone"/></svg></span>
+                <span class="tut-recipe-txt">
+                  <span class="tut-recipe-name" data-i18n="tut_r_pitch_title">3. നിങ്ങളുടെ ശ്രുതി കൃത്യത അളക്കാം</span>
+                  <span class="tut-recipe-desc" data-i18n="tut_r_pitch_desc">ആധാര ശ്രുതിയും തമ്പുരുവും വെച്ച് ഓരോ സ്വരത്തിന്റെയും കൃത്യത നോക്കാം</span>
+                </span>
+              </button>
+              <button type="button" class="tut-recipe-item" role="menuitem" data-tut-recipe="explore">
+                <span class="tut-recipe-icon"><svg class="ic" aria-hidden="true"><use href="#ic-catalog"/></svg></span>
+                <span class="tut-recipe-txt">
+                  <span class="tut-recipe-name" data-i18n="tut_r_explore_title">4. രാഗങ്ങൾ തിരയാനും വരിശ പഠിക്കാനും</span>
+                  <span class="tut-recipe-desc" data-i18n="tut_r_explore_desc">ഒരൊറ്റ ഇടത്ത് രാഗങ്ങൾ വർഗ്ഗീകരിച്ച് വരിശകൾ കേട്ടു പഠിക്കാം</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
 
         <!-- Bilingual Segmented Switcher (മ | EN) -->
         <div class="lang-toggle" role="group" data-i18n-aria="lang_toggle_aria" data-bubble-key="tip_lang">
@@ -326,6 +334,25 @@
         </div>
       </div>
     </header>
+
+    <!-- Non-Blocking First-Visit Kuyil Welcome Strip (permanently dismissible) -->
+    <div id="tutorialWelcomeBanner" class="tut-welcome-banner" role="region" aria-label="Quick Start Guide" hidden>
+      <div class="tut-welcome-main">
+        <span class="tut-welcome-bird" aria-hidden="true">
+          <svg class="ic"><use href="#ic-kuyil"/></svg>
+        </span>
+        <span class="tut-welcome-lead" data-i18n="tut_welcome_lead">ആദ്യമായാണോ? കുയിലിനൊപ്പം തുടങ്ങാം:</span>
+        <div class="tut-welcome-chips">
+          <button type="button" class="tut-welcome-chip" data-tut-recipe="sing" data-i18n="tut_r_sing_chip">പാടി രാഗം അറിയാം</button>
+          <button type="button" class="tut-welcome-chip" data-tut-recipe="youtube" data-i18n="tut_r_yt_chip">YouTube പാട്ടിന്റെ രാഗം</button>
+          <button type="button" class="tut-welcome-chip" data-tut-recipe="pitch" data-i18n="tut_r_pitch_chip">ശ്രുതി കൃത്യത അളക്കാം</button>
+          <button type="button" class="tut-welcome-chip" data-tut-recipe="explore" data-i18n="tut_r_explore_chip">രാഗവും വരിശയും പഠിക്കാം</button>
+        </div>
+      </div>
+      <button id="btnDismissWelcomeGuide" class="tut-welcome-dismiss" type="button" data-i18n-aria="tut_welcome_dismiss_aria">
+        <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-close"/></svg>
+      </button>
+    </div>
 
     <!-- Optional Secure Context Banner (HTTP fallback notice) -->
     <div id="secureContextBanner" class="secure-context-banner" role="status">
@@ -438,13 +465,19 @@
       <div class="workspace-split">
         <!-- LEFT WELL: Swara Clock (Always Visible Above the Fold) -->
         <section class="clock-well" aria-label="Swara Clock">
-          <div class="swara-clock-wrap" data-bubble-key="tip_clock">
+          <div class="swara-clock-wrap">
             <canvas id="swaraClockCanvas"></canvas>
-            <!-- Raga (left) and sruthi (right) the dial is showing, in its empty top corners -->
+            <!-- Raga (left, 1-tap jump to Ragas tab) and sruthi (right) in empty top corners -->
             <div class="clock-caption">
               <div class="clock-caption-left">
-                <span id="clockCaptionRaga" class="clock-caption-raga"></span>
-                <span id="clockCaptionAxis" class="clock-caption-axis" hidden></span>
+                <button id="btnClockRagaJump" class="clock-caption-raga-btn" type="button" data-i18n-aria="clock_raga_jump_aria">
+                  <span id="clockCaptionRaga" class="clock-caption-raga"></span>
+                  <svg class="ic ic-xs clock-raga-chev" aria-hidden="true"><use href="#ic-chevron-right"/></svg>
+                </button>
+                <div class="clock-caption-sub">
+                  <span id="clockCaptionMela" class="clock-caption-mela"></span>
+                  <span id="clockCaptionAxis" class="clock-caption-axis" hidden></span>
+                </div>
               </div>
               <span id="clockCaptionSruthi" class="clock-caption-sruthi"></span>
             </div>
@@ -452,18 +485,18 @@
 
           <!-- Ragam Identifying Mode Rotation UI: Rotate detected note distribution left (Sa ↑) or right (Sa ↓) -->
           <div id="clockRotateBar" class="clock-rotate-bar" role="group" aria-label="Rotate Swara Clock Distribution">
-            <button id="btnClockRotateLeft" class="clock-rot-btn" type="button" data-bubble-key="tip_clock_rotate_left">
+            <button id="btnClockRotateLeft" class="clock-rot-btn" type="button" data-i18n-aria="clock_rotate_left_aria">
               <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-rotate-ccw"/></svg>
               <span class="clock-rot-lbl" data-i18n="clock_rotate_left">ഇടത്തോട്ട്</span>
               <span class="clock-rot-sub" data-i18n="clock_rotate_sa_up">സ ↑</span>
             </button>
             <div class="clock-rot-center">
-              <span id="clockRotateBadge" class="clock-rot-badge" data-i18n="clock_rotate_idle_hint">ശ്രുതി തിരിച്ച് സ ക്രമീകരിക്കാം</span>
-              <button id="btnClockRotateAuto" class="clock-rot-auto-btn" type="button" data-bubble-key="tip_clock_rotate_auto" hidden>
+              <span id="clockRotateBadge" class="clock-rot-badge" data-i18n="clock_rotate_idle_hint">സ തിരിക്കാം</span>
+              <button id="btnClockRotateAuto" class="clock-rot-auto-btn" type="button" data-i18n-aria="clock_rotate_auto_aria" hidden>
                 <span data-i18n="clock_rotate_auto">സ്വയം</span>
               </button>
             </div>
-            <button id="btnClockRotateRight" class="clock-rot-btn" type="button" data-bubble-key="tip_clock_rotate_right">
+            <button id="btnClockRotateRight" class="clock-rot-btn" type="button" data-i18n-aria="clock_rotate_right_aria">
               <span class="clock-rot-sub" data-i18n="clock_rotate_sa_down">സ ↓</span>
               <span class="clock-rot-lbl" data-i18n="clock_rotate_right">വലത്തോട്ട്</span>
               <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-rotate-cw"/></svg>
@@ -587,6 +620,15 @@
               </div>
             </div>
 
+            <!-- Active Raga Melakarta & Sibling Janya Lineage Strip (Unified inside Ragas Tab) -->
+            <div id="ragaCatLineage" class="raga-cat-lineage">
+              <div class="raga-cat-lineage-top">
+                <button id="btnCatParentMela" class="raga-parent-btn" type="button"></button>
+                <span id="ragaCatJanyaHeading" class="raga-janya-heading"></span>
+              </div>
+              <div id="ragaCatJanyaChips" class="raga-janya-chips" role="list"></div>
+            </div>
+
             <!-- 4-Dimension Interactive 3-State Mosaic Facets (Granthappura Listing Style) -->
             <div id="ragaFacetGrid" class="raga-facet-grid" aria-label="Raga Classifications">
               <!-- Populated dynamically by JS -->
@@ -643,112 +685,43 @@
               <span id="rdRotationHint" class="rd-rotation-hint"></span>
             </div>
 
-            <!-- 2-Column Split: Deduced Possibilities (Left) | Previously Selected (Right) -->
+            <!-- 2-Column Scrollable Split: Deduced Possibilities (Left) | Previously Selected (Right) -->
             <div class="rd-candidates-split">
               <div class="rd-cand-col">
                 <div class="rd-cand-col-hdr">
-                  <span data-i18n="rd_col_deduced">കണ്ടെത്തിയ സാധ്യതകൾ</span>
+                  <span class="rd-cand-col-title">
+                    <span data-i18n="rd_col_deduced">കണ്ടെത്തിയ സാധ്യതകൾ</span>
+                    <span id="rdDeducedCount" class="rd-col-count" aria-live="polite"></span>
+                  </span>
                 </div>
                 <div id="rdCandidatesList" class="rd-candidates-list" aria-live="polite">
                   <div id="rdAbstainCard" class="rd-abstain-card">
                     <div>
                       <span id="rdAbstainTitle" class="rd-abstain-title" data-i18n="rd_abstain_ready_title">പറയാനാവില്ല · കേൾക്കാൻ തയ്യാറാണ്</span>
-                      <span id="rdAbstainDesc" data-i18n="rd_abstain_ready_desc">പാട്ടിന്റെ പല്ലവി മുതൽ 30 മുതൽ 60 സെക്കൻഡ് വരെ കേൾപ്പിക്കുക (മൈക്ക് അല്ലെങ്കിൽ ടാബ് ഓഡിയോ). സ്വരങ്ങൾ വ്യക്തമാകുമ്പോൾ 3 സാധ്യതകൾ വരെ ഇവിടെ തെളിയും.</span>
+                      <span id="rdAbstainDesc" data-i18n="rd_abstain_ready_desc">പാട്ടിന്റെ പല്ലവി മുതൽ 30 മുതൽ 60 സെക്കൻഡ് വരെ കേൾപ്പിക്കുക (മൈക്ക് അല്ലെങ്കിൽ ടാബ് ഓഡിയോ). സ്വരങ്ങൾ വ്യക്തമാകുമ്പോൾ യോജിക്കുന്ന രാഗ സാധ്യതകൾ ഇവിടെ തെളിയും.</span>
                     </div>
                     <button id="btnRdTryAllPool" type="button" class="rd-mini-btn apply" hidden data-i18n="rd_try_all_btn">എല്ലാം (223) പരീക്ഷിക്കൂ</button>
                   </div>
-                  <!-- 3 reusable in-place deduced rows -->
-                  <div class="rd-cand-row" data-slot="0" role="button" tabindex="0" hidden>
-                    <div class="rd-cand-line1">
-                      <span class="rd-cand-rank">#1</span>
-                      <span class="rd-cand-name"></span>
-                      <span class="rd-cand-sruti"></span>
-                    </div>
-                    <div class="rd-cand-line2">
-                      <span class="rd-cand-sub"></span>
-                      <span class="rd-cand-swaras"></span>
-                    </div>
-                  </div>
-                  <div class="rd-cand-row" data-slot="1" role="button" tabindex="0" hidden>
-                    <div class="rd-cand-line1">
-                      <span class="rd-cand-rank">#2</span>
-                      <span class="rd-cand-name"></span>
-                      <span class="rd-cand-sruti"></span>
-                    </div>
-                    <div class="rd-cand-line2">
-                      <span class="rd-cand-sub"></span>
-                      <span class="rd-cand-swaras"></span>
-                    </div>
-                  </div>
-                  <div class="rd-cand-row" data-slot="2" role="button" tabindex="0" hidden>
-                    <div class="rd-cand-line1">
-                      <span class="rd-cand-rank">#3</span>
-                      <span class="rd-cand-name"></span>
-                      <span class="rd-cand-sruti"></span>
-                    </div>
-                    <div class="rd-cand-line2">
-                      <span class="rd-cand-sub"></span>
-                      <span class="rd-cand-swaras"></span>
-                    </div>
-                  </div>
+                  <div id="rdCandidatesRows" class="rd-cand-rows"></div>
                 </div>
               </div>
 
               <div class="rd-cand-col">
                 <div class="rd-cand-col-hdr">
-                  <span data-i18n="rd_col_recent">മുമ്പ് തിരഞ്ഞെടുത്തവ</span>
+                  <span class="rd-cand-col-title">
+                    <span data-i18n="rd_col_recent">മുമ്പ് തിരഞ്ഞെടുത്തവ</span>
+                    <span id="rdRecentCount" class="rd-col-count" aria-live="polite"></span>
+                  </span>
                   <button id="btnRdClearRecent" type="button" class="rd-recent-clear-btn" data-i18n="rd_clear_recent">മായ്ക്കുക</button>
                 </div>
                 <div id="rdRecentList" class="rd-candidates-list" aria-live="polite">
                   <div id="rdRecentEmptyCard" class="rd-abstain-card">
                     <div>
                       <span class="rd-abstain-title" data-i18n="rd_recent_empty_title">തിരഞ്ഞെടുത്ത രാഗങ്ങൾ ഇതുവരെയില്ല</span>
-                      <span data-i18n="rd_recent_empty_desc">ഇടതുവശത്തെ ഏതെങ്കിലും സാധ്യതയിലോ മുകളിലെ രാഗം/ശ്രുതി പട്ടികയിലോ അമർത്തുമ്പോൾ ആ രാഗവും ശ്രുതിയും ഇവിടെ സൂക്ഷിക്കും.</span>
+                      <span data-i18n="rd_recent_empty_desc">ഇടതുവശത്തെ ഏതെങ്കിലും സാധ്യതയിലോ "രാഗങ്ങൾ" ടാബിലോ ശ്രുതി പട്ടികയിലോ അമർത്തുമ്പോൾ ആ രാഗവും ശ്രുതിയും ഇവിടെ സൂക്ഷിക്കും.</span>
                     </div>
                   </div>
-                  <!-- 3 reusable in-place previously-selected rows -->
-                  <div class="rd-cand-row rd-recent-row" data-recent-slot="0" role="button" tabindex="0" hidden>
-                    <div class="rd-cand-line1">
-                      <span class="rd-cand-rank">1</span>
-                      <span class="rd-cand-name"></span>
-                      <span class="rd-cand-sruti"></span>
-                      <button type="button" class="rd-recent-del-btn" data-i18n-aria="rd_recent_del_aria">
-                        <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-close"/></svg>
-                      </button>
-                    </div>
-                    <div class="rd-cand-line2">
-                      <span class="rd-cand-sub"></span>
-                      <span class="rd-cand-swaras"></span>
-                    </div>
-                  </div>
-                  <div class="rd-cand-row rd-recent-row" data-recent-slot="1" role="button" tabindex="0" hidden>
-                    <div class="rd-cand-line1">
-                      <span class="rd-cand-rank">2</span>
-                      <span class="rd-cand-name"></span>
-                      <span class="rd-cand-sruti"></span>
-                      <button type="button" class="rd-recent-del-btn" data-i18n-aria="rd_recent_del_aria">
-                        <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-close"/></svg>
-                      </button>
-                    </div>
-                    <div class="rd-cand-line2">
-                      <span class="rd-cand-sub"></span>
-                      <span class="rd-cand-swaras"></span>
-                    </div>
-                  </div>
-                  <div class="rd-cand-row rd-recent-row" data-recent-slot="2" role="button" tabindex="0" hidden>
-                    <div class="rd-cand-line1">
-                      <span class="rd-cand-rank">3</span>
-                      <span class="rd-cand-name"></span>
-                      <span class="rd-cand-sruti"></span>
-                      <button type="button" class="rd-recent-del-btn" data-i18n-aria="rd_recent_del_aria">
-                        <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-close"/></svg>
-                      </button>
-                    </div>
-                    <div class="rd-cand-line2">
-                      <span class="rd-cand-sub"></span>
-                      <span class="rd-cand-swaras"></span>
-                    </div>
-                  </div>
+                  <div id="rdRecentRows" class="rd-cand-rows"></div>
                 </div>
               </div>
             </div>
@@ -826,4 +799,70 @@
         <svg class="ic ic-sm android-dl-arrow" aria-hidden="true"><use href="#ic-download"/></svg>
       </a>
     </footer>
+  </div>
+
+  <!-- Interactive Kuyil Mascot Tutorial Layer (non-blocking spotlight + animated songbird + docked caption) -->
+  <div id="tutOverlayLayer" class="tut-overlay-layer" aria-hidden="true" hidden>
+    <div id="tutSpotlight" class="tut-spotlight"></div>
+    <div id="tutClickRipple" class="tut-click-ripple"></div>
+    <div id="tutMascot" class="tut-mascot" data-mood="idle" aria-hidden="true">
+      <svg class="tut-kuyil-svg" viewBox="0 0 64 64" fill="none">
+        <!-- Soft circular halo for visibility on both Ivory and Rosewood themes -->
+        <circle cx="32" cy="34" r="26" class="kuyil-halo"/>
+        <!-- Acoustic sound-wave arcs (visible during 'listen' mood) -->
+        <g class="kuyil-waves">
+          <path d="M51 22c2.5 2 3.8 4.8 3.8 8s-1.3 6-3.8 8" stroke="var(--accent-brass)" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M55.5 18.5c3.5 3 5.3 7 5.3 11.5s-1.8 8.5-5.3 11.5" stroke="var(--accent-teal)" stroke-width="1.9" stroke-linecap="round" opacity="0.8"/>
+        </g>
+        <!-- Tail feathers -->
+        <path d="M18 41l-11 7 4-9.5-5.5-1.5 10.5-3.5z" class="kuyil-tail"/>
+        <!-- Main songbird body -->
+        <path d="M15 41c2.5-12.5 11.5-21 22.5-21 6.5 0 11.2 3.6 12.8 8.6l6.7 1.8-6.2 4.2c-1.5 9.8-9.5 16.4-21.3 16.4-5.4 0-10.3-1.4-14.5-3.8z" class="kuyil-body"/>
+        <!-- Crest tuft -->
+        <path d="M34 20.5c1.8-4.5 5.2-6.8 8.5-6.2-1.5 2.5-2.5 4.4-3.2 6.5" stroke="var(--accent-teal-fill)" stroke-width="2.8" stroke-linecap="round"/>
+        <!-- Warm brass beak -->
+        <path d="M49.5 28.2l7.8 2.1-6.9 4.5z" class="kuyil-beak"/>
+        <!-- Soft cream breast highlight -->
+        <path d="M27 36c4.5-1.5 11.5-.8 15.8 3-2.6 5.2-8.2 8.2-15.2 7.8-2.4-.2-4.4-.9-6-2 1.2-4.2 3-7.3 5.4-8.8z" class="kuyil-belly"/>
+        <!-- Animated folded wing -->
+        <g class="kuyil-wing">
+          <path d="M21 35c5.5-5.8 13.5-6.5 19.2-2.6-3.4 6.2-10.2 9.4-17.8 8.2-1.4-1.8-1.9-3.7-1.4-5.6z" class="kuyil-wing-shape"/>
+          <path d="M24.5 36.2c4-2.5 8.8-2.8 12.6-1" stroke="var(--bg-card)" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/>
+        </g>
+        <!-- Expressive eye with glint -->
+        <g class="kuyil-eye">
+          <circle cx="43.2" cy="28.2" r="3.4" fill="var(--bg-card)"/>
+          <circle cx="44" cy="28.1" r="1.9" fill="#18120E"/>
+          <circle cx="44.8" cy="27.2" r="0.75" fill="#FFFFFF"/>
+        </g>
+      </svg>
+    </div>
+
+    <aside id="tutCaptionDock" class="tut-caption-dock" role="dialog" aria-modal="false" aria-labelledby="tutStepTitle">
+      <div class="tut-dock-top">
+        <span id="tutRecipeBadge" class="tut-recipe-badge"></span>
+        <div class="tut-dock-top-right">
+          <span id="tutStepCounter" class="tut-step-counter"></span>
+          <button id="btnTutClose" class="tut-close-btn" type="button" data-i18n-aria="tut_close_aria">
+            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-close"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="tut-progress-track">
+        <div id="tutProgressFill" class="tut-progress-fill"></div>
+      </div>
+      <div id="tutStepTitle" class="tut-step-title"></div>
+      <div id="tutStepBody" class="tut-step-body"></div>
+      <div class="tut-dock-footer">
+        <div id="tutStepDots" class="tut-step-dots" role="tablist" aria-label="Tutorial Steps"></div>
+        <div class="tut-dock-controls">
+          <button id="btnTutPrev" class="rd-mini-btn" type="button" data-i18n="tut_prev">മുമ്പത്തെ</button>
+          <button id="btnTutPause" class="rd-mini-btn" type="button">
+            <svg id="tutPauseIcon" class="ic ic-xs" aria-hidden="true"><use href="#ic-pause"/></svg>
+            <span id="tutPauseLabel" data-i18n="tut_pause">നിർത്തുക</span>
+          </button>
+          <button id="btnTutNext" class="rd-mini-btn apply" type="button" data-i18n="tut_next">അടുത്തത്</button>
+        </div>
+      </div>
+    </aside>
   </div>

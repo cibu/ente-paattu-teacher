@@ -159,6 +159,11 @@
       height: 13px;
     }
 
+    .ic-xs {
+      width: 11px;
+      height: 11px;
+    }
+
     .ic-lg {
       width: 18px;
       height: 18px;
@@ -191,12 +196,12 @@
       z-index: 40;
     }
 
-    .header-left {
+    .header-brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       min-width: 0;
-      flex: 1 1 auto;
+      margin-right: auto;
     }
 
     .brand-mark {
@@ -235,140 +240,21 @@
       letter-spacing: -0.01em;
     }
 
-    .header-divider {
-      width: 1px;
-      height: 22px;
-      background: var(--border-hairline);
-      flex-shrink: 0;
-    }
-
-    /* Unified Bilingual Raga Combobox Trigger */
-    .raga-combo-wrap {
-      position: relative;
-      min-width: 0;
-      flex: 0 1 320px;
-    }
-
-    .raga-combo-trigger {
-      display: inline-flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      width: 100%;
-      max-width: 100%;
-      height: 36px;
-      padding: 0 11px;
-      background: var(--bg-recessed);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      cursor: pointer;
-      text-align: left;
-      transition: border-color 0.14s ease, background-color 0.14s ease;
-    }
-
-    .raga-combo-trigger:hover,
-    .raga-combo-trigger[aria-expanded="true"] {
-      border-color: var(--accent-brass);
-      background: var(--bg-card);
-    }
-
-    .raga-combo-trigger:focus-visible {
-      outline: 2px solid var(--accent-brass);
-      outline-offset: 2px;
-    }
-
-    .raga-trigger-main {
-      display: inline-flex;
-      align-items: baseline;
-      gap: 7px;
-      min-width: 0;
-      overflow: hidden;
-    }
-
-    .raga-trigger-name {
-      font-family: var(--font-display);
-      font-size: 1.02rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    html[lang="en"] .raga-trigger-name {
-      font-size: 1.14rem;
-    }
-
-    .raga-trigger-badge {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: var(--accent-brass);
-      background: var(--accent-brass-soft);
-      padding: 1px 6px;
-      border-radius: var(--radius-pill);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .raga-trigger-chev {
-      color: var(--text-muted);
-      transition: transform 0.16s ease;
-    }
-
-    .raga-combo-trigger[aria-expanded="true"] .raga-trigger-chev {
-      transform: rotate(180deg);
-      color: var(--accent-brass);
-    }
-
-    /* Unified Raga Combobox Popover (Contains Search + Active Melakarta/Janya Lineage + Full List) */
-    .raga-popover {
-      position: absolute;
-      top: calc(100% + 7px);
-      left: 0;
-      width: min(470px, calc(100vw - 28px));
-      max-height: min(74dvh, 540px);
-      background: var(--bg-card);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-popover);
-      display: none;
-      flex-direction: column;
-      overflow: hidden;
-      z-index: 120;
-    }
-
-    .raga-popover.open {
-      display: flex;
-    }
-
-    .raga-pop-search-row {
+    .header-audio {
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border-hairline);
-      background: var(--bg-surface);
+      flex-shrink: 0;
     }
 
-    .raga-pop-search-row .ic {
-      color: var(--text-muted);
+    .header-utils {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
-    .raga-pop-search-input {
-      flex: 1 1 auto;
-      min-width: 0;
-      border: none;
-      background: transparent;
-      color: var(--text-primary);
-      font-size: 0.88rem;
-      outline: none;
-    }
-
-    .raga-pop-search-input::placeholder {
-      color: var(--text-muted);
-    }
-
+    /* Shared Raga Clear Button, Lineage Chips & Classification Tags (used in #paneRagas) */
     .raga-pop-clear-btn {
       width: 24px;
       height: 24px;
@@ -390,24 +276,6 @@
       opacity: 1;
     }
 
-    /* Active Raga Melakarta + Sibling Janya Lineage Section (folded cleanly inside combobox) */
-    .raga-pop-lineage {
-      padding: 9px 12px 10px;
-      background: var(--bg-recessed);
-      border-bottom: 1px solid var(--border-hairline);
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
-
-    .raga-lineage-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
     .raga-parent-btn {
       display: inline-flex;
       align-items: center;
@@ -416,12 +284,12 @@
       padding: 3px 9px;
       border-radius: var(--radius-pill);
       border: 1px solid var(--accent-brass-border);
-      background: var(--accent-brass-soft);
+      background: var(--bg-card);
       color: var(--accent-brass);
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 700;
       cursor: pointer;
-      transition: background-color 0.12s ease, border-color 0.12s ease;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     }
 
     .raga-parent-btn:hover:not(:disabled) {
@@ -432,22 +300,7 @@
 
     .raga-parent-btn:disabled {
       cursor: default;
-      opacity: 0.95;
-    }
-
-    .raga-lineage-formula {
-      font-size: 0.74rem;
-      color: var(--text-secondary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
-
-    .raga-janya-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
+      opacity: 0.96;
     }
 
     .raga-janya-heading {
@@ -458,10 +311,10 @@
 
     .raga-janya-chips {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 5px;
-      max-height: 76px;
-      overflow-y: auto;
+      overflow-x: auto;
+      padding-bottom: 2px;
       scrollbar-width: thin;
     }
 
@@ -471,10 +324,11 @@
       border: 1px solid var(--border-strong);
       background: var(--bg-card);
       color: var(--text-secondary);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      flex-shrink: 0;
       transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
     }
 
@@ -490,113 +344,9 @@
     }
 
     .raga-janya-empty {
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       color: var(--text-muted);
       font-style: italic;
-    }
-
-    /* Filter tabs inside combobox */
-    .raga-pop-tabs {
-      display: flex;
-      gap: 4px;
-      padding: 7px 12px;
-      border-bottom: 1px solid var(--border-hairline);
-      background: var(--bg-surface);
-    }
-
-    .raga-pop-tab {
-      padding: 4px 10px;
-      border-radius: var(--radius-pill);
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.76rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.12s ease;
-    }
-
-    .raga-pop-tab:hover {
-      color: var(--text-primary);
-      background: var(--bg-recessed);
-    }
-
-    .raga-pop-tab.active {
-      background: var(--accent-brass-soft);
-      color: var(--accent-brass);
-      border-color: var(--accent-brass-border);
-      font-weight: 700;
-    }
-
-    .raga-pop-list {
-      flex: 1 1 auto;
-      overflow-y: auto;
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      scrollbar-width: thin;
-    }
-
-    .raga-pop-option {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      width: 100%;
-      padding: 7px 10px;
-      border: 1px solid transparent;
-      border-radius: var(--radius-sm);
-      background: transparent;
-      cursor: pointer;
-      text-align: left;
-      transition: background-color 0.1s ease, border-color 0.1s ease;
-    }
-
-    .raga-pop-option:hover,
-    .raga-pop-option.focused {
-      background: var(--bg-recessed);
-    }
-
-    .raga-pop-option.active {
-      background: var(--accent-brass-soft);
-      border-color: var(--accent-brass-border);
-    }
-
-    .raga-opt-left {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-
-    .raga-opt-name {
-      font-size: 0.86rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .raga-pop-option.active .raga-opt-name {
-      color: var(--accent-brass);
-    }
-
-    .raga-opt-swaras {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .raga-opt-meta {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      white-space: nowrap;
-      flex-shrink: 0;
     }
 
     .raga-pop-empty {
@@ -604,42 +354,6 @@
       text-align: center;
       font-size: 0.82rem;
       color: var(--text-muted);
-    }
-
-    .raga-pop-footer {
-      padding: 7px 10px;
-      border-top: 1px solid var(--border-hairline);
-      background: var(--bg-surface);
-      display: flex;
-      justify-content: flex-end;
-    }
-
-    .raga-pop-explorer-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 11px;
-      border-radius: var(--radius-pill);
-      border: 1px solid var(--accent-teal-border);
-      background: var(--accent-teal-soft);
-      color: var(--accent-teal);
-      font-size: 0.76rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background-color 0.12s ease, color 0.12s ease;
-    }
-
-    .raga-pop-explorer-btn:hover {
-      background: var(--accent-teal-fill);
-      color: var(--accent-teal-fill-text);
-      border-color: var(--accent-teal-fill);
-    }
-
-    .raga-opt-right {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
     }
 
     .raga-mini-tag {
@@ -674,12 +388,233 @@
       color: var(--accent-brass);
     }
 
-    /* Header Action Controls */
-    .header-actions {
+    /* Kuyil Interactive Guide Trigger & Recipe Menu */
+    .tutorial-menu-wrap {
+      position: relative;
+    }
+
+    .btn-guide {
+      border-color: var(--accent-teal-border);
+      background: var(--bg-card);
+      color: var(--accent-teal);
+      padding: 0 10px;
+      gap: 5px;
+    }
+
+    .btn-guide:hover,
+    .btn-guide[aria-expanded="true"] {
+      background: var(--accent-teal-soft);
+      border-color: var(--accent-teal);
+      color: var(--accent-teal);
+    }
+
+    .ic-kuyil {
+      width: 17px;
+      height: 17px;
+    }
+
+    .tutorial-menu-popover {
+      position: absolute;
+      top: calc(100% + 7px);
+      right: 0;
+      width: min(330px, calc(100vw - 24px));
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-popover);
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 130;
+    }
+
+    .tutorial-menu-popover.open {
+      display: flex;
+    }
+
+    .tut-menu-head {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
+      padding: 2px 3px 8px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .tut-menu-mascot-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent-teal-soft);
+      border: 1px solid var(--accent-teal-border);
+      color: var(--accent-teal);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       flex-shrink: 0;
+    }
+
+    .tut-menu-head-txt {
+      min-width: 0;
+    }
+
+    .tut-menu-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .tut-menu-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      line-height: 1.3;
+    }
+
+    .tut-menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .tut-recipe-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      width: 100%;
+      padding: 8px 9px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .tut-recipe-item:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-teal);
+    }
+
+    .tut-recipe-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent-brass-soft);
+      color: var(--accent-brass);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .tut-recipe-txt {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .tut-recipe-name {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .tut-recipe-desc {
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    /* Non-Blocking First-Visit Kuyil Welcome Strip */
+    .tut-welcome-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--accent-teal-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+    }
+
+    .tut-welcome-main {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .tut-welcome-bird {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--accent-teal-soft);
+      color: var(--accent-teal);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .tut-welcome-lead {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .tut-welcome-chips {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .tut-welcome-chip {
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--accent-teal-border);
+      background: var(--bg-card);
+      color: var(--accent-teal);
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .tut-welcome-chip:hover {
+      background: var(--accent-teal-fill);
+      border-color: var(--accent-teal-fill);
+      color: var(--accent-teal-fill-text);
+    }
+
+    .tut-welcome-dismiss {
+      width: 26px;
+      height: 26px;
+      border: 1px solid transparent;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .tut-welcome-dismiss:hover {
+      background: var(--bg-recessed);
+      color: var(--text-primary);
     }
 
     .btn {
@@ -1446,16 +1381,80 @@
       flex-direction: column;
       align-items: flex-start;
       gap: 2px;
-      max-width: 46%;
+      flex: 1 1 auto;
+      max-width: 50%;
       min-width: 0;
     }
 
-    .clock-caption-raga {
+    .clock-caption-raga-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
       max-width: 100%;
+      min-width: 0;
+      padding: 2px 5px 2px 4px;
+      margin: -2px 0 0 -4px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-primary);
+      font-size: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .clock-caption-raga-btn:hover {
+      background: var(--bg-card);
+      border-color: var(--accent-brass-border);
+      color: var(--accent-brass);
+    }
+
+    .clock-caption-raga-btn:focus-visible {
+      outline: 2px solid var(--accent-brass);
+      outline-offset: 1px;
+    }
+
+    .clock-caption-raga {
+      flex: 0 1 auto;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      color: var(--text-primary);
+      color: inherit;
+    }
+
+    .clock-caption-sub {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .clock-caption-mela {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--accent-brass);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .clock-raga-chev {
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: transform 0.12s ease, color 0.12s ease;
+    }
+
+    .clock-caption-raga-btn:hover .clock-raga-chev {
+      color: var(--accent-brass);
+      transform: translateX(1px);
+    }
+
+    body[data-pane="ragas"] .clock-raga-chev {
+      display: none;
     }
 
     .clock-caption-axis {
@@ -1492,9 +1491,9 @@
       display: none;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 4px;
       margin-top: 8px;
-      padding: 5px 6px;
+      padding: 5px;
       background: var(--bg-surface);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
@@ -1508,14 +1507,14 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
+      gap: 3px;
       height: 32px;
-      padding: 0 9px;
+      padding: 0 7px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-strong);
       background: var(--bg-card);
       color: var(--text-primary);
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -1777,6 +1776,25 @@
 
     .raga-facet-toggle {
       height: 32px;
+    }
+
+    /* Folded Active Raga Melakarta + Sibling Janya Lineage Strip inside #paneRagas */
+    .raga-cat-lineage {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 6px 9px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .raga-cat-lineage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .raga-facet-grid {
@@ -2052,7 +2070,8 @@
       transition: border-color 0.12s ease, background-color 0.12s ease;
     }
 
-    .raga-cat-row:hover {
+    .raga-cat-row:hover,
+    .raga-cat-row.focused {
       background: var(--bg-card-hover);
       border-color: var(--border-strong);
     }
@@ -2659,11 +2678,44 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      min-height: 20px;
+      gap: 6px;
+      min-height: 22px;
       padding: 0 2px;
       font-size: 0.74rem;
       font-weight: 700;
       color: var(--text-secondary);
+    }
+
+    .rd-cand-col-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .rd-col-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      visibility: hidden;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+    }
+
+    .rd-col-count.visible {
+      visibility: visible;
+      opacity: 1;
     }
 
     .rd-recent-clear-btn {
@@ -2694,6 +2746,17 @@
       flex-direction: column;
       gap: 6px;
       min-height: 82px;
+      max-height: clamp(230px, 34dvh, 340px);
+      overflow-y: auto;
+      padding-right: 3px;
+      scrollbar-width: thin;
+      overscroll-behavior: contain;
+    }
+
+    .rd-cand-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
     .rd-abstain-card {
@@ -3059,6 +3122,321 @@
     }
 
     /* =========================================================================
+       KUYIL MASCOT INTERACTIVE TUTORIAL LAYER (NON-BLOCKING & SWARA-CLOCK SAFE)
+       ========================================================================= */
+    .tut-overlay-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 260;
+      pointer-events: none;
+    }
+
+    .tut-spotlight {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0;
+      height: 0;
+      border-radius: var(--radius-md);
+      border: 2.5px solid var(--accent-brass);
+      box-shadow: 0 0 0 9999px rgba(18, 12, 8, 0.28), 0 0 0 4px var(--accent-brass-soft);
+      pointer-events: none;
+      transition: top 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                  left 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                  width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                  height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.2s ease;
+    }
+
+    .tut-click-ripple {
+      position: fixed;
+      width: 34px;
+      height: 34px;
+      margin-left: -17px;
+      margin-top: -17px;
+      border-radius: 50%;
+      border: 2.5px solid var(--accent-brass);
+      background: var(--accent-brass-soft);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.35);
+    }
+
+    .tut-click-ripple.is-pulsing {
+      animation: tutRipplePulse 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes tutRipplePulse {
+      0% { opacity: 0.95; transform: scale(0.35); }
+      65% { opacity: 0.55; transform: scale(1.65); }
+      100% { opacity: 0; transform: scale(2.15); }
+    }
+
+    .tut-mascot {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 52px;
+      height: 52px;
+      pointer-events: none;
+      z-index: 270;
+      filter: drop-shadow(0 4px 10px rgba(18, 12, 8, 0.26));
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      will-change: transform;
+    }
+
+    .tut-kuyil-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .kuyil-halo {
+      fill: var(--bg-card);
+      stroke: var(--accent-teal-border);
+      stroke-width: 1.5;
+      opacity: 0.96;
+    }
+
+    .kuyil-body,
+    .kuyil-tail {
+      fill: var(--accent-teal-fill);
+    }
+
+    .kuyil-beak {
+      fill: var(--accent-brass-fill);
+    }
+
+    .kuyil-belly {
+      fill: var(--bg-recessed);
+      opacity: 0.92;
+    }
+
+    .kuyil-wing-shape {
+      fill: var(--accent-brass-fill);
+    }
+
+    .kuyil-wing {
+      transform-origin: 28px 34px;
+    }
+
+    .kuyil-waves {
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .tut-mascot[data-mood="idle"] .tut-kuyil-svg {
+      animation: kuyilIdleBob 2.3s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="travel"] .tut-kuyil-svg {
+      transform: rotate(-7deg);
+    }
+
+    .tut-mascot[data-mood="travel"] .kuyil-wing {
+      animation: kuyilWingFlutter 0.22s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="tap"] .tut-kuyil-svg {
+      animation: kuyilTapDip 0.45s cubic-bezier(0.22, 1, 0.36, 1) 1;
+    }
+
+    .tut-mascot[data-mood="listen"] .tut-kuyil-svg {
+      animation: kuyilListenSway 1.9s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="listen"] .kuyil-waves {
+      opacity: 1;
+      animation: kuyilWavesPulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes kuyilIdleBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes kuyilWingFlutter {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-18deg); }
+    }
+
+    @keyframes kuyilTapDip {
+      0% { transform: translateY(0) rotate(0deg) scale(1); }
+      45% { transform: translateY(4px) rotate(11deg) scale(0.94); }
+      100% { transform: translateY(0) rotate(0deg) scale(1); }
+    }
+
+    @keyframes kuyilListenSway {
+      0%, 100% { transform: rotate(-2deg); }
+      50% { transform: rotate(3deg); }
+    }
+
+    @keyframes kuyilWavesPulse {
+      0%, 100% { opacity: 0.4; transform: scale(0.96); }
+      50% { opacity: 1; transform: scale(1.04); }
+    }
+
+    .tut-caption-dock {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: min(388px, calc(100vw - 24px));
+      padding: 12px 14px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
+      border: 1.5px solid var(--accent-brass-border);
+      box-shadow: var(--shadow-popover);
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 280;
+    }
+
+    .tut-caption-dock.is-top {
+      top: 64px;
+      bottom: auto;
+    }
+
+    .tut-dock-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tut-recipe-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-teal-soft);
+      border: 1px solid var(--accent-teal-border);
+      color: var(--accent-teal);
+      font-size: 0.7rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 68%;
+    }
+
+    .tut-dock-top-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tut-step-counter {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tut-close-btn {
+      width: 24px;
+      height: 24px;
+      border: 1px solid var(--border-hairline);
+      border-radius: 50%;
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tut-close-btn:hover {
+      border-color: var(--off-terra);
+      color: var(--off-terra);
+    }
+
+    .tut-progress-track {
+      height: 3.5px;
+      border-radius: 99px;
+      background: var(--bg-recessed);
+      overflow: hidden;
+    }
+
+    .tut-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent-brass-fill);
+      border-radius: 99px;
+      transition: width 0.12s linear;
+    }
+
+    .tut-step-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .tut-step-body {
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+      line-height: 1.48;
+    }
+
+    .tut-dock-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+      padding-top: 7px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .tut-step-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .tut-step-dot {
+      width: 8px;
+      height: 8px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-recessed);
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .tut-step-dot.active {
+      background: var(--accent-brass-fill);
+      border-color: var(--accent-brass-fill);
+      transform: scale(1.22);
+    }
+
+    .tut-dock-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tut-mascot,
+      .tut-spotlight,
+      .tut-progress-fill {
+        transition: none !important;
+      }
+      .tut-mascot .tut-kuyil-svg,
+      .tut-mascot .kuyil-wing,
+      .tut-mascot .kuyil-waves,
+      .tut-click-ripple.is-pulsing {
+        animation: none !important;
+      }
+    }
+
+    /* =========================================================================
        RESPONSIVE BREAKPOINTS (TABLET & MOBILE PORTRAIT 390x844)
        ========================================================================= */
     @media (max-width: 1040px) {
@@ -3076,21 +3454,17 @@
         padding: 8px 10px;
         gap: 8px;
       }
-      .header-left {
+      .header-brand {
+        order: 1;
+        margin-right: auto;
+      }
+      .header-utils {
+        order: 2;
+      }
+      .header-audio {
+        order: 3;
         width: 100%;
         justify-content: space-between;
-      }
-      .header-divider {
-        display: none;
-      }
-      .raga-combo-wrap {
-        flex: 1 1 160px;
-        max-width: 240px;
-      }
-      .header-actions {
-        width: 100%;
-        justify-content: space-between;
-        flex-wrap: wrap;
         gap: 6px;
       }
       .workspace-split {
@@ -3123,39 +3497,23 @@
         gap: 6px;
       }
       .brand-icon-wrap {
-        width: 26px;
-        height: 26px;
+        width: 24px;
+        height: 24px;
       }
       .brand-title {
-        font-size: 1.04rem;
+        font-size: 1.02rem;
       }
       html[lang="en"] .brand-title {
-        font-size: 1.14rem;
+        font-size: 1.12rem;
       }
-      .raga-combo-wrap {
-        flex: 1 1 130px;
-        max-width: none;
-      }
-      .raga-combo-trigger {
-        height: 34px;
-        padding: 0 8px;
-      }
-      .raga-popover {
-        position: fixed;
-        top: 56px;
-        left: 8px;
-        right: 8px;
-        width: auto;
-        max-height: calc(100dvh - 72px);
-      }
-      .header-actions {
-        width: 100%;
-        justify-content: space-between;
-        flex-wrap: nowrap;
+      .header-utils {
         gap: 4px;
       }
+      .header-audio {
+        gap: 5px;
+      }
       .btn, .lang-toggle {
-        height: 32px;
+        height: 30px;
       }
       .label-wide {
         display: none;
@@ -3163,8 +3521,10 @@
       .label-compact {
         display: inline;
       }
-      .btn-icon {
+      .btn-icon,
+      .btn-guide {
         width: 30px;
+        padding: 0;
       }
       .listen-segmented {
         padding: 2px;
@@ -3172,20 +3532,20 @@
       }
       .btn-mic, .btn-tab-audio {
         height: 26px;
-        padding: 0 7px;
-        font-size: 0.72rem;
+        padding: 0 8px;
+        font-size: 0.74rem;
         gap: 4px;
       }
       .btn-drone-main {
-        padding: 0 6px;
-        font-size: 0.72rem;
+        padding: 0 7px;
+        font-size: 0.74rem;
         gap: 4px;
       }
       .btn-drone-caret {
-        width: 20px;
+        width: 22px;
       }
       .lang-btn {
-        height: 26px;
+        height: 24px;
         min-width: 24px;
         padding: 0 5px;
         font-size: 0.72rem;
@@ -3205,7 +3565,10 @@
         padding: 4px;
       }
       .clock-caption {
-        font-size: 0.88rem;
+        font-size: 0.84rem;
+      }
+      .clock-caption-mela {
+        display: none;
       }
       .scale-pills-grid {
         grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -3249,6 +3612,24 @@
       }
       .clock-rot-lbl {
         display: none;
+      }
+      .tut-mascot {
+        width: 42px;
+        height: 42px;
+      }
+      .tut-caption-dock {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        width: auto;
+        padding: 10px 12px;
+      }
+      .tut-welcome-lead {
+        font-size: 0.72rem;
+      }
+      .tut-welcome-chip {
+        font-size: 0.7rem;
+        padding: 3px 8px;
       }
     }
 
@@ -3321,6 +3702,38 @@
     }
 
     @media (max-width: 440px) {
+      .brand-title {
+        font-size: 0.94rem;
+      }
+      html[lang="en"] .brand-title {
+        font-size: 1.02rem;
+      }
+      .btn-icon,
+      .btn-guide {
+        width: 28px;
+      }
+      .lang-btn {
+        min-width: 22px;
+        padding: 0 4px;
+      }
+      .header-utils {
+        gap: 3px;
+      }
+      .header-audio {
+        gap: 4px;
+      }
+      /* While one source is live, it shows a stop icon instead of the pulsing dot so the audio
+         row stays clean on narrow 360px screens. */
+      .listen-segmented .listening .live-pulse-dot {
+        display: none;
+      }
+    }
+
+    @media (max-width: 350px) {
+      /* Narrowest phones (320px): drop secondary icons so labels stay clear without wrapping */
+      .brand-icon-wrap {
+        display: none;
+      }
       .btn-tab-audio .ic,
       .btn-drone-main .ic {
         display: none;
@@ -3329,41 +3742,10 @@
         width: 13px;
         height: 13px;
       }
-      .btn-icon {
-        width: 28px;
-      }
-      .lang-btn {
-        min-width: 22px;
-        padding: 0 4px;
-      }
-      .header-actions {
-        gap: 3px;
-      }
-      /* While one source is live, it shows a stop icon instead of the pulsing dot and the other
-         source shrinks to its icon, so that the row still fits a 360px screen in Malayalam. */
-      .listen-segmented .listening .live-pulse-dot {
-        display: none;
-      }
-      .listen-segmented .listening .ic,
-      .listen-segmented:has(.listening) .btn:not(.listening) .ic {
-        display: block;
-      }
       .listen-segmented:has(.listening) .btn:not(.listening) .listen-label {
         display: none;
       }
-    }
-
-    @media (max-width: 350px) {
-      /* Narrowest phones: Mic and the live source drop their icons, and Tambura shows its icon
-         instead of its name */
-      .btn-mic .ic,
-      .listen-segmented .listening .ic {
-        display: none;
-      }
-      .btn-drone-main .ic {
+      .listen-segmented:has(.listening) .btn:not(.listening) .ic {
         display: block;
-      }
-      #droneBtnLabel {
-        display: none;
       }
     }

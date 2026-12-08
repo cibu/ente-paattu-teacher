@@ -14,6 +14,8 @@
       const RD_END_WEIGHT = 8;             // Weight of phrase-final rests (nyasa) on സ and പ
       const RD_SILENCE_RESET_SEC = 9.0;    // Long silence (>= 9 s) in live mode starts a fresh song window
       const RD_CHECKPOINT_SECS = [30, 60, 90];
+      const RD_MAX_SHOWN_AUTO = 12;        // Scrollable probable-ragas shortlist size in Auto mode
+      const RD_MAX_SHOWN_ROT = 20;         // Scrollable probable-ragas shortlist size in Swara-Clock rotation mode
       // Balanced {സ, പ, മ1} bass / drone prior: avoids flipping സ by a 4th or 5th when പ or മ1 is strong
       const RD_LOG_BASS = [0.36, 0.012, 0.05, 0.028, 0.04, 0.12, 0.012, 0.20, 0.02, 0.06, 0.038, 0.02].map(Math.log);
 
@@ -960,8 +962,10 @@
         const famMass = z > 0 ? famZ / z : 0;
         const famMargin = rivalScore > -Infinity ? (topScore - rivalScore) / temp : 10;
 
-        // Build candidate objects (top 5 internally for diagnostics; UI shows at most 3 in possibilities)
-        const top5 = order.slice(0, 5).map(m => {
+        // Build candidate objects: up to 12 in Auto mode (up to 20 when rotation-filtered) for the
+        // scrollable UI list; rd.allCandidates keeps top 5 for diagnostics & benchmark parity.
+        const maxCand = Math.min(order.length, rotationRestricted ? RD_MAX_SHOWN_ROT : RD_MAX_SHOWN_AUTO);
+        const topCands = order.slice(0, maxCand).map((m, rankIdx) => {
           const model = models[m];
           const t = rankTonic[m];
           rdReadNotes(prep, t, reading, false);
@@ -979,6 +983,7 @@
             }
           }
           const isRotationPeer = (absMaskOf(model, t) === topAbsMask && t !== topTonic);
+          const rawPct = Math.floor((100 * Math.exp((bestScore[m] - topScore) / temp)) / z);
           return {
             entry: model,
             raga: model.raga,
@@ -988,7 +993,7 @@
             tonicPc: t,
             scaleObj: SCALES[t],
             score: bestScore[m],
-            confidencePct: Math.max(1, Math.round((100 * Math.exp((bestScore[m] - topScore) / temp)) / z)),
+            confidencePct: rankIdx === 0 ? Math.max(1, rawPct) : rawPct,
             matchedCount,
             scaleSize: model.scaleSize,
             inScaleShare: inScale,
@@ -999,9 +1004,9 @@
           };
         });
 
-        const top0 = top5[0];
+        const top0 = topCands[0];
         const inScaleShare = top0 ? top0.inScaleShare : 0;
-        const rotationPeers = top5.filter(c => c.isRotationPeer);
+        const rotationPeers = topCands.filter(c => c.isRotationPeer);
 
         // 7. Honest 3-state abstention gate ("cannot_tell" vs "possibilities"; "sure" stays OFF)
         const voicedRatio = rd.totalFrames > 0 ? rd.voicedFrames / rd.totalFrames : 1;
@@ -1030,8 +1035,8 @@
           stateStr = 'sure';
         }
 
-        const shown = stateStr === 'cannot_tell' ? [] : top5.slice(0, 3);
-        rd.allCandidates = top5;
+        const shown = stateStr === 'cannot_tell' ? [] : topCands;
+        rd.allCandidates = topCands.slice(0, 5);
         rd.candidates = shown;
         rd.detectedTonicPc = top0 ? top0.tonicPc : null;
         rd.chroma12Absolute = Array.from(fullPc);
@@ -1066,7 +1071,7 @@
               state: stateStr,
               reason,
               tonic: top0 ? top0.scaleObj.id : null,
-              top3: shown.map(c => `${c.raga.name}(${c.scaleObj.id})`)
+              top3: shown.slice(0, 3).map(c => `${c.raga.name}(${c.scaleObj.id})`)
             };
           }
         }
@@ -1161,7 +1166,7 @@
           v.state,
           v.reason,
           tonicStr,
-          (v.candidates || []).map(c => `${c.raga.name}(${c.scaleObj.id})`).join(' / ') || '-',
+          (v.candidates || []).slice(0, 3).map(c => `${c.raga.name}(${c.scaleObj.id})`).join(' / ') || '-',
           `30s:${cp(30)}`,
           `60s:${cp(60)}`,
           `90s:${cp(90)}`,

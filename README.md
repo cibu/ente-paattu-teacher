@@ -7,11 +7,12 @@ Interactive Carnatic music practice studio and live Raga, Sruthi, and Thala dete
 
 ## Features
 
-* **234 Carnatic Ragas & 4-Way Classifier:** All 72 Melakartas plus 162 popular Janya ragas with bilingual search (Malayalam, English, and Melakarta numbers `#1` to `#72`), inline Melakarta / sibling Janya navigation, and an interactive 3-state faceted Raga Explorer classifying ragas by note count (`4` to `8+`), same vs. different Arohanam/Avarohanam notes, strict monotonic vs. Vakra contour, and Swara Clock symmetry.
-* **16-Swara Clock (സ്വര ചക്രം):** Circular pitch dial showing all 16 swara positions, Arohanam/Avarohanam geometry, mirror axis of symmetry when present, interactive touch/click note playback, and live vocal pitch tracking.
+* **234 Carnatic Ragas & Unified 4-Way Explorer:** Single Ragas workspace with all 72 Melakartas plus 162 popular Janya ragas, bilingual search (Malayalam, English, and Melakarta numbers `#1` to `#72`), inline Melakarta / sibling Janya chips, and 3-state faceted filters by note count (`4` to `8+`), same vs. different Arohanam/Avarohanam notes, monotonic vs. Vakra contour, and Swara Clock symmetry.
+* **16-Swara Clock (സ്വര ചക്രം):** Circular pitch dial showing all 16 swara positions, clean straight shared segments with curved arrows reserved for asymmetric Arohanam/Avarohanam paths, mirror axis of symmetry when present, interactive touch/click note playback, and live vocal pitch tracking.
 * **Varisai Practice:** Arohanam and Avarohanam, Sarali Varisai 1 to 14, Janta Varisai 1 to 6, and Vakra Varisai 1 to 6 across 8 synthesized instruments and voices (Harmonium, Piano, Violin, Guitar, Flute, Veena, Male Voice, Female Voice) with adjustable tempo (`0.1×` to `2.5×`).
 * **Tambura Drone:** One-click Tambura with `Sa only`, `Pa · Sa`, and `Ma · Sa` tuning, automatic fade-out while singing into the microphone, and comb-notch bleed cancellation.
-* **Live Song Detective (Raga, Sruthi & Thala):** Identifies candidate ragas, tonic sruthi, and Carnatic thala (Adi, Roopaka, Misra Chapu, Khanda Chapu, Free) from Microphone, browser Tab Audio, or Android 10+ internal App Audio (music playing in YouTube or other apps), with interactive Swara Clock rotation controls (`Sa ↑` / `Sa ↓`) that filter matches to ragas containing the top frequent notes (up to 7) relative to the selected `Sa`.
+* **Live Song Detective (Raga, Sruthi & Thala):** Identifies scrollable shortlists of probable ragas, tonic sruthi, and Carnatic thala (Adi, Roopaka, Misra Chapu, Khanda Chapu, Free) alongside a scrollable history of previously selected ragas from Microphone, browser Tab Audio, or Android 10+ internal App Audio, with Swara Clock rotation controls (`Sa ↑` / `Sa ↓`) that filter matches to ragas matching the top frequent notes (up to 7) relative to `Sa`.
+* **Interactive Guided Walkthroughs:** Built-in Kuyil mascot guide demonstrating step by step how to identify ragas while singing, identify ragas from YouTube or music apps, check vocal pitch accuracy against a chosen sruthi, and explore ragas and varisais.
 * **Bilingual & Themeable:** Malayalam (default) and English switcher, plus Light and Dark themes.
 
 ## Android App
