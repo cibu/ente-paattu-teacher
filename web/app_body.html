@@ -479,7 +479,7 @@
           </div>
         </section>
 
-        <!-- RIGHT WELL: Strictly 2 Submenu Tabs (Ragas [default] | Varisai) + Auto-Opened Raga & Thala View -->
+        <!-- RIGHT WELL: 2 Default Tabs (Ragas | Varisai) + Contextual Live Raga & Thala Tab while Recording -->
         <section class="right-pane-well" aria-label="Ragas and Varisai">
           <div class="pane-header">
             <div id="paneModeSwitch" class="pane-mode-switch" role="tablist">
@@ -491,13 +491,12 @@
                 <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-practice"/></svg>
                 <span data-i18n="mode_practice">വരിശകൾ</span>
               </button>
-            </div>
-
-            <!-- Auto-shown heading replacing tabs while Record / Record Paused is open -->
-            <div id="rdLiveHeading" class="rd-live-heading" hidden>
-              <span id="rdLiveStateDot" class="rd-live-dot" aria-hidden="true"></span>
-              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-detective"/></svg>
-              <span data-i18n="rd_live_heading">രാഗം &amp; താളം</span>
+              <!-- Contextual live tab: hidden when stopped/playing; auto-revealed & opened on Record -->
+              <button id="btnPaneLiveDetective" class="pane-mode-btn pane-mode-btn-live" type="button" role="tab" aria-selected="false" data-pane="detective" hidden>
+                <span id="rdLiveStateDot" class="rd-live-dot" aria-hidden="true"></span>
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-detective"/></svg>
+                <span data-i18n="rd_live_heading">രാഗം &amp; താളം</span>
+              </button>
             </div>
 
             <!-- Context controls shown cleanly in header when Detective is open -->

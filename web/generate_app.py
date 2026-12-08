@@ -2503,6 +2503,10 @@ __APP_BODY_HTML__
         });
       }
 
+      function isRecordSessionActive() {
+        return state.transportState === 'recording' || state.transportState === 'record_paused';
+      }
+
       function updateTransportUI() {
         const ts = state.transportState;
         const isRec = ts === 'recording';
@@ -2560,14 +2564,15 @@ __APP_BODY_HTML__
           tabLbl.textContent = t(onAndroid ? 'src_app' : 'src_tab');
         }
 
-        const paneSwitch = document.getElementById('paneModeSwitch');
-        const rdLiveHead = document.getElementById('rdLiveHeading');
+        const btnLiveDet = document.getElementById('btnPaneLiveDetective');
         const rdHeaderTools = document.getElementById('rdHeaderTools');
         const inDetective = state.activePane === 'detective';
-        if (paneSwitch) paneSwitch.hidden = inDetective;
-        if (rdLiveHead) {
-          rdLiveHead.hidden = !inDetective;
-          rdLiveHead.classList.toggle('is-paused', !isRec);
+        const showLiveDetTab = isRec || isRecPaused || inDetective;
+        if (btnLiveDet) {
+          btnLiveDet.hidden = !showLiveDetTab;
+          btnLiveDet.classList.toggle('active', inDetective);
+          btnLiveDet.classList.toggle('is-paused', !isRec);
+          btnLiveDet.setAttribute('aria-selected', inDetective ? 'true' : 'false');
         }
         if (rdHeaderTools) rdHeaderTools.hidden = !inDetective;
 
@@ -2701,6 +2706,7 @@ __APP_BODY_HTML__
         }
 
         if (state.transportState === 'recording' && rd.sourceMode === state.recordSource) {
+          setActivePane('detective');
           return;
         }
         if (state.transportState === 'recording') {
@@ -2762,8 +2768,11 @@ __APP_BODY_HTML__
         const ts = state.transportState;
         if (ts === 'recording' || ts === 'record_paused') {
           releaseLiveCapture(false);
+          state.totalVoicedFrames = 0;
+          state.inTuneFramesCount = 0;
           state.transportState = 'stopped';
           setActivePane('ragas');
+          updateAccuracyStatUI();
           updateTransportUI();
           return;
         }
@@ -3615,6 +3624,7 @@ __APP_BODY_HTML__
 
         const btnPractice = document.getElementById('btnPanePractice');
         const btnRagas = document.getElementById('btnPaneRagas');
+        const btnLiveDet = document.getElementById('btnPaneLiveDetective');
         const panePractice = document.getElementById('panePractice');
         const paneRagas = document.getElementById('paneRagas');
         const paneDetective = document.getElementById('ragaDetectorDrawer');
@@ -3626,6 +3636,10 @@ __APP_BODY_HTML__
         if (btnRagas) {
           btnRagas.classList.toggle('active', next === 'ragas');
           btnRagas.setAttribute('aria-selected', next === 'ragas' ? 'true' : 'false');
+        }
+        if (btnLiveDet) {
+          btnLiveDet.classList.toggle('active', next === 'detective');
+          btnLiveDet.setAttribute('aria-selected', next === 'detective' ? 'true' : 'false');
         }
         if (panePractice) panePractice.classList.toggle('active', next === 'practice');
         if (paneRagas) paneRagas.classList.toggle('active', next === 'ragas');
@@ -3644,8 +3658,19 @@ __APP_BODY_HTML__
       function selectRagaById(newRagaId, syncDropdown = true, recordRecent = true) {
         stopSequencePreview();
         state.ragaId = newRagaId;
+        const rd = state.ragaDetect;
+        const inRecSession = isRecordSessionActive();
+        if (inRecSession && rd) {
+          // Lock signature subsequences to the manually searched/selected raga during live sessions
+          rd.chosenRagaLocked = true;
+        }
         if (recordRecent) {
-          rdRecordRecentSelection(state.ragaId, state.scaleId, 'manual');
+          const hasDetectedTonic = inRecSession && rd && !rd.viewSyncedToSelection
+            && Number.isInteger(rd.detectedTonicPc) && SCALES[rd.detectedTonicPc];
+          const recentScaleId = hasDetectedTonic
+            ? SCALES[rd.detectedTonicPc].id
+            : (inRecSession ? getClockDialScale().id : state.scaleId);
+          rdRecordRecentSelection(state.ragaId, recentScaleId, 'manual');
         }
         updateRagaMetadataUI();
         renderVarisaiSelector();
@@ -3658,14 +3683,14 @@ __APP_BODY_HTML__
             row.setAttribute('aria-selected', isAct ? 'true' : 'false');
           });
         }
-        if (state.ragaDetect && (state.ragaDetect.isOpen || state.ragaDetect.isRunning)) {
+        if (rd && (rd.isOpen || rd.isRunning || inRecSession)) {
           renderRagaDetectorUI();
         }
       }
 
       function rdLockSruthiFromScaleBar(scaleId) {
         const rd = state.ragaDetect;
-        if (!rd || (!rd.isOpen && !rd.isRunning)) return;
+        if (!rd || (!rd.isOpen && !rd.isRunning && !isRecordSessionActive())) return;
         const idx = SCALES.findIndex(s => s.id === scaleId);
         if (idx < 0) return;
         rd.srutiLock = String(idx);
@@ -4195,7 +4220,7 @@ __APP_BODY_HTML__
        */
       function getClockDialScale() {
         const rd = state.ragaDetect;
-        const followsDetectedTonic = !!rd && (rd.isRunning || rd.isOpen) && rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && Number.isInteger(rd.detectedTonicPc);
+        const followsDetectedTonic = !!rd && (rd.isRunning || rd.isOpen || isRecordSessionActive()) && rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && Number.isInteger(rd.detectedTonicPc);
         return followsDetectedTonic ? SCALES[rd.detectedTonicPc] : getSelectedScale();
       }
 
@@ -4315,10 +4340,10 @@ __APP_BODY_HTML__
           state.clockPetalSpinRad = 0;
         }
 
-        // Layer 1: Sleek Rounded Radial Chroma Bars (extending inward from R in Detective mode)
-        if (state.ragaDetect && (state.ragaDetect.isOpen || state.ragaDetect.isRunning) && (state.ragaDetect.chroma12Absolute || state.ragaDetect.chroma12Relative)) {
+        // Layer 1: Sleek Rounded Radial Chroma Bars (extending inward from R in Detective / active Record session)
+        if (state.ragaDetect && (state.ragaDetect.isOpen || state.ragaDetect.isRunning || isRecordSessionActive()) && (state.ragaDetect.chroma12Absolute || state.ragaDetect.chroma12Relative)) {
           const rd = state.ragaDetect;
-          const liveTabAuto = (rd.isRunning || rd.isOpen) && rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && Number.isInteger(rd.detectedTonicPc);
+          const liveTabAuto = (rd.isRunning || rd.isOpen || isRecordSessionActive()) && rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && Number.isInteger(rd.detectedTonicPc);
           const clockTonicPc = liveTabAuto ? rd.detectedTonicPc : rdGetSelectedScalePc();
           const rel12 = rdGetChromaForTonic(clockTonicPc);
           if (rel12) {
@@ -4775,7 +4800,7 @@ __APP_BODY_HTML__
       /** Returns target Hz for tapping a Swara Clock node, preserving detected song tuning for Sa in Detective mode. */
       function getClockNodeTargetHz(swaraKey) {
         const rd = state.ragaDetect;
-        if (rd && (rd.isOpen || rd.isRunning) && (rd.chroma12Absolute || rd.isRunning)) {
+        if (rd && (rd.isOpen || rd.isRunning || isRecordSessionActive()) && (rd.chroma12Absolute || rd.isRunning)) {
           const dialScale = getClockDialScale();
           const tuneRatio = Math.pow(2, (rd.tuningOffsetCents || 0) / 1200);
           const tunedSa = dialScale.freq3 * tuneRatio;
@@ -6901,10 +6926,10 @@ __RD_ENGINE_JS__
           didPlotLead = true;
         }
 
-        if (rd.isOpen && (nowMs - rd.lastUiUpdateMs >= 360)) {
+        if (nowMs - rd.lastUiUpdateMs >= 360) {
           rd.lastUiUpdateMs = nowMs;
           computeRagaDetectorResults();
-          renderRagaDetectorUI();
+          if (rd.isOpen) renderRagaDetectorUI();
         }
         return didPlotLead;
       }
@@ -7353,6 +7378,7 @@ __RD_ENGINE_JS__
         if (state.toolsMenuOpen) { closeToolsMenu(); return true; }
         const calib = document.getElementById('calibrationDrawer');
         if (calib && calib.classList.contains('open')) { calib.classList.remove('open'); return true; }
+        if (isRecordSessionActive() && state.activePane !== 'detective') { setActivePane('detective'); return true; }
         if (state.transportState !== 'stopped') { transportStop(); return true; }
         if (state.activePane !== 'ragas') { setActivePane('ragas'); return true; }
         return false;
@@ -7652,10 +7678,8 @@ __RD_ENGINE_JS__
           } else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
             const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
             if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
-              if (state.transportState === 'stopped' || state.transportState === 'playing' || state.transportState === 'play_paused') {
-                e.preventDefault();
-                openRagaExplorerAndFocusSearch(false);
-              }
+              e.preventDefault();
+              openRagaExplorerAndFocusSearch(false);
             }
           }
         });
@@ -7681,11 +7705,13 @@ __RD_ENGINE_JS__
           });
         }
 
-        // Right-Pane 2-Tab Submenu (Ragas [default] | Varisai)
+        // Right-Pane Submenu (Ragas [default] | Varisai | contextual live Raga & Thala while recording)
         const btnPaneRagas = document.getElementById('btnPaneRagas');
         const btnPanePractice = document.getElementById('btnPanePractice');
+        const btnPaneLiveDetective = document.getElementById('btnPaneLiveDetective');
         if (btnPaneRagas) btnPaneRagas.addEventListener('click', () => setActivePane('ragas'));
         if (btnPanePractice) btnPanePractice.addEventListener('click', () => setActivePane('practice'));
+        if (btnPaneLiveDetective) btnPaneLiveDetective.addEventListener('click', () => setActivePane('detective'));
 
         // Granthappura-Style Raga Classifier & Explorer bindings (Unified Single Ragam Selector)
         const ragaCatSearch = document.getElementById('ragaCatSearch');
@@ -7721,6 +7747,7 @@ __RD_ENGINE_JS__
               }
             } else if (e.key === 'Escape') {
               e.preventDefault();
+              e.stopPropagation();
               if (state.ragaExplorer.query) {
                 state.ragaExplorer.query = '';
                 state.ragaExplorer.focusIdx = -1;

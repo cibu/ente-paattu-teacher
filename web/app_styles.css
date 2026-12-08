@@ -1330,7 +1330,9 @@
       border-radius: var(--radius-md);
     }
 
-    body[data-pane="detective"] .clock-rotate-bar {
+    body[data-pane="detective"] .clock-rotate-bar,
+    body[data-transport="recording"] .clock-rotate-bar,
+    body[data-transport="record_paused"] .clock-rotate-bar {
       display: flex;
     }
 
@@ -1445,6 +1447,7 @@
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-md);
       gap: 3px;
+      max-width: 100%;
     }
 
     .pane-mode-btn {
@@ -1459,8 +1462,13 @@
       color: var(--text-muted);
       font-size: 0.8rem;
       font-weight: 700;
+      white-space: nowrap;
       cursor: pointer;
       transition: all 0.14s ease;
+    }
+
+    .pane-mode-btn[hidden] {
+      display: none !important;
     }
 
     .pane-mode-btn:hover {
@@ -1477,32 +1485,29 @@
       color: var(--accent-plum);
     }
 
-    /* Live Raga & Thala Heading (auto-shown while Record / Record Paused is active) */
-    .rd-live-heading {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      height: 34px;
-      padding: 0 2px;
-      font-size: 0.86rem;
-      font-weight: 700;
+    /* Contextual Live Raga & Thala Tab (appears inside submenu only during Record / Record Paused) */
+    .pane-mode-btn-live {
       color: var(--accent-teal);
     }
 
+    .pane-mode-btn-live.active {
+      color: var(--accent-teal);
+    }
+
+    .pane-mode-btn-live.is-paused {
+      color: var(--warn-ochre);
+    }
+
     .rd-live-dot {
-      width: 8px;
-      height: 8px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
       background: var(--off-terra);
       flex-shrink: 0;
       animation: softPulse 1.4s ease-in-out infinite;
     }
 
-    .rd-live-heading.is-paused {
-      color: var(--warn-ochre);
-    }
-
-    .rd-live-heading.is-paused .rd-live-dot {
+    .pane-mode-btn-live.is-paused .rd-live-dot {
       background: var(--warn-ochre);
       animation: none;
     }
@@ -3724,6 +3729,15 @@
         width: 12px;
         height: 12px;
       }
+      .pane-mode-btn {
+        padding: 0 7px;
+        font-size: 0.72rem;
+        gap: 3px;
+      }
+      .pane-mode-btn .ic {
+        width: 13px;
+        height: 13px;
+      }
     }
 
     @media (max-width: 380px) {
@@ -3752,5 +3766,13 @@
       .src-switch-btn {
         width: 28px;
         padding: 0;
+      }
+      .pane-mode-btn {
+        padding: 0 6px;
+        font-size: 0.69rem;
+        gap: 3px;
+      }
+      .pane-mode-btn .ic {
+        display: none;
       }
     }
