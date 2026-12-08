@@ -1,0 +1,1102 @@
+      const RD_LIVE_WINDOW_SEC = 150;      // Live listening scores up to the last 2.5 minutes of the active song
+      const RD_EVIDENCE_CAP = 150;         // Swara events beyond this add no further weight
+      const RD_MAX_NOTES = 6000;
+      const RD_MAX_BASS_EVENTS = 4000;     // Windowed bass / drone events (prevents old songs leaking tonic)
+      const RD_MAX_CONTOUR_FRAMES = 30000; // Up to 5 min of 10 ms pitch contour for windowed mel120 + export
+      const RD_SPEECH_WIN_SEC = 8;         // Talk-versus-song decision is made per 8-second stretch
+      const RD_GLIDE_MAX_BINS = 4.5;       // A "note" drifting more than 45 cents from start to end is a glide
+      const RD_MIN_NOTE_SEC = 0.07;        // Shortest stretch of steady pitch that counts as a swara
+      const RD_TUNING_NOTE_SEC = 0.20;     // Notes held at least this long define the tuning of the song
+      const RD_DUR_WEIGHT = 0.35;          // Weight of "time spent on each swara" relative to the phrase evidence
+      const RD_MEL_BLEND = 0.15;           // Share of windowed 10-cent voiced frames blended into swara durations
+      const RD_BASS_WEIGHT = 14;           // Weight of the bass / drone clue for the tonic (Tab Audio, files)
+      const RD_BASS_WEIGHT_MIC = 2;        // ... and for the microphone, where there is usually no accompaniment
+      const RD_END_WEIGHT = 8;             // Weight of phrase-final rests (nyasa) on സ and പ
+      const RD_SILENCE_RESET_SEC = 9.0;    // Long silence (>= 9 s) in live mode starts a fresh song window
+      const RD_CHECKPOINT_SECS = [30, 60, 90];
+      // Balanced {സ, പ, മ1} bass / drone prior: avoids flipping സ by a 4th or 5th when പ or മ1 is strong
+      const RD_LOG_BASS = [0.36, 0.012, 0.05, 0.028, 0.04, 0.12, 0.012, 0.20, 0.02, 0.06, 0.038, 0.02].map(Math.log);
+
+      function rdEmptyVerdict(reason = 'listening') {
+        return {
+          state: 'cannot_tell',
+          reason,
+          tonicPc: null,
+          familyMask: 0,
+          familySwaras: '',
+          famMass: 0,
+          famMargin: 0,
+          inScaleShare: 0,
+          distinctPcs: 0,
+          vocalQuality: 1,
+          rotationPeers: [],
+          candidates: []
+        };
+      }
+
+      function resetRagaDetectorAccumulators() {
+        const rd = state.ragaDetect;
+        rd.totalFrames = 0;
+        rd.voicedFrames = 0;
+        rd.elapsedSec = 0;
+        rd.mel120.fill(0);
+        rd.bass120.fill(0);
+        rd.notes = [];
+        rd.bassEvents = [];
+        rd.pitchContour = [];
+        rd.contourStartFrame = 0;
+        rd.frontEnd = null;
+        rd.liveLead = null;
+        rd.thalaWindow = null;
+        rd.talkSec = 0;
+        rd.glideFrames = 0;
+        rd.unstableFrames = 0;
+        rd.vocalQualitySum = 0;
+        rd.vocalQualityCount = 0;
+        rd.flatVoicedFrames = 0;
+        rd.samplesReceived = 0;
+        rd.samplesProcessed = 0;
+        rd._tapBaseSamples = null;
+        rd.sessionStartedAtMs = performance.now();
+        rd.songStartFrame = 0;
+        rd.songResetCount = 0;
+        rd.liveSmooth = null;
+        rd.liveLastFrame = 0;
+        rd.liveWinnerKey = null;
+        rd.liveSwitchKey = null;
+        rd.liveSwitchSec = 0;
+        rd.checkpoints = {};
+        rd.prevLogLow = null;
+        rd.prevLogHigh = null;
+        rd.thalaLowFlux = [];
+        rd.thalaHighFlux = [];
+        rd.thalaVotes = null;
+        rd.thalaBpmHistory = [];
+        rd.lockedThalaId = null;
+        rd.thalaSwitchCandidate = null;
+        rd.thalaSwitchStreak = 0;
+        rd.thalaResult = null;
+        rd.tuningOffsetCents = 0;
+        rd.detectedTonicPc = null;
+        rd.chroma12Absolute = null;
+        rd.chroma12Relative = null;
+        rd.viewSyncedToSelection = false;
+        rd.candidates = [];
+        rd.allCandidates = [];
+        rd.verdict = rdEmptyVerdict('listening');
+      }
+
+      /**
+       * Starts a fresh analysis session: clears the accumulators and creates the track-separation
+       * front end whose melody decisions are cut into held notes (swaras) here.
+       *
+       * Note segmentation is tuning-free: a note is a stretch where the pitch stays within 65 cents
+       * of its own running mean (vibrato and small oscillations stay inside one note), lasting at
+       * least 70 ms. Octave jumps of the tracker do not split a note. A stretch whose pitch keeps
+       * moving in one direction is a glide between two swaras, not a swara, and is left out
+       * (otherwise a slide from നി2 up to സ would be heard as a short നി3). A silence of 250 ms or
+       * more marks the end of a phrase; a sustained silence of 3.2 s or more in live mode marks a
+       * new song boundary.
+       *
+       * Low steady notes (bass line, drone, tuned drums) are collected as timestamped events so
+       * live mode only uses the active song's bass/drone cues.
+       *
+       * `frontEndFactory` is for offline tools that replay recorded front-end output.
+       */
+      function rdStartSession(inputRate, stereo, frontEndFactory = createRdFrontEnd) {
+        resetRagaDetectorAccumulators();
+        const rd = state.ragaDetect;
+        const seg = { cur: null, pend: [], dev: 0, gap: 0, pendingSongCut: false };
+        const melRing = new Float32Array(128).fill(-1);   // lead-melody bin of the last 128 frames
+        const bassPending = [];                           // bass events awaiting the melody decision
+        let bassBefore = 40;
+        let bassAfter = 10;
+        let hopSec = 0.01;
+        let minNote = 7;
+        let maxGap = 4;
+        let breakGap = 25;
+        let silenceResetGap = 320;
+        let devMax = 5;
+
+        const resetLiveDisplayState = () => {
+          rd.liveSmooth = null;
+          rd.liveLastFrame = rd.totalFrames;
+          rd.liveWinnerKey = null;
+          rd.liveSwitchKey = null;
+          rd.liveSwitchSec = 0;
+          rd.viewSyncedToSelection = false;
+          rd.checkpoints = {};
+        };
+
+        const closeNote = () => {
+          const cur = seg.cur;
+          if (cur && cur.n >= minNote) {
+            // Glide test: compare the first and the last third of the stretch
+            const third = Math.max(2, Math.floor(cur.n / 3));
+            let head = 0;
+            let tail = 0;
+            for (let i = 0; i < third; i++) {
+              head += cur.bins[i];
+              tail += cur.bins[cur.n - 1 - i];
+            }
+            if (Math.abs(tail - head) / third <= RD_GLIDE_MAX_BINS) {
+              if (seg.pendingSongCut && rd.sourceMode !== 'file') {
+                rd.songStartFrame = cur.start;
+                rd.songResetCount++;
+                resetLiveDisplayState();
+                seg.pendingSongCut = false;
+              }
+              const qMean = cur.qN > 0 ? cur.qSum / cur.qN : 1;
+              rd.notes.push({ b: cur.center, d: cur.n, f: cur.start, brk: 0, q: qMean });
+              if (rd.notes.length > RD_MAX_NOTES) rd.notes.splice(0, rd.notes.length - RD_MAX_NOTES);
+            } else {
+              rd.glideFrames += cur.n;
+            }
+          } else if (cur) {
+            rd.unstableFrames += cur.n;
+          }
+          seg.cur = null;
+          seg.dev = 0;
+        };
+        const pendStable = () => {
+          const p = seg.pend;
+          if (p.length < 3) return false;
+          const a = p[p.length - 1], b = p[p.length - 2], c = p[p.length - 3];
+          return Math.max(a, b, c) - Math.min(a, b, c) <= 5;
+        };
+        const startFromPend = (f, quality) => {
+          const p = seg.pend;
+          const center = (p[p.length - 1] + p[p.length - 2] + p[p.length - 3]) / 3;
+          seg.cur = {
+            center,
+            sum: center * 3,
+            n: 3,
+            start: f - 2,
+            bins: [p[p.length - 3], p[p.length - 2], p[p.length - 1]],
+            qSum: quality * 3,
+            qN: 3
+          };
+          seg.pend.length = 0;
+          seg.dev = 0;
+        };
+
+        const sink = {
+          onMelodyFrame(f, bin, sal, quality) {
+            const q = (typeof quality === 'number' && isFinite(quality)) ? quality : 1;
+            rd.totalFrames++;
+            rd.elapsedSec = rd.totalFrames * hopSec;
+            melRing[f & 127] = bin;
+
+            // Record compact 10 ms pitch contour (1-cent resolution, -1 when unvoiced)
+            if (rd.pitchContour.length === 0) rd.contourStartFrame = f;
+            const expectedIdx = f - rd.contourStartFrame;
+            if (expectedIdx >= 0 && expectedIdx <= rd.pitchContour.length + 4) {
+              while (rd.pitchContour.length < expectedIdx) rd.pitchContour.push(-1);
+              rd.pitchContour.push(bin >= 0 ? Math.round(bin * 10) : -1);
+              if (rd.pitchContour.length > RD_MAX_CONTOUR_FRAMES) {
+                const drop = rd.pitchContour.length - RD_MAX_CONTOUR_FRAMES;
+                rd.pitchContour.splice(0, drop);
+                rd.contourStartFrame += drop;
+              }
+            }
+
+            while (bassPending.length > 0 && bassPending[0].f + bassAfter <= f) {
+              const ev = bassPending.shift();
+              let isMelody = false;
+              for (let g = Math.max(0, ev.f - bassBefore, f - 127); g <= ev.f + bassAfter && !isMelody; g++) {
+                const m = melRing[g & 127];
+                if (m < 0) continue;
+                let d = m - ev.pc;
+                d -= 120 * Math.round(d / 120);
+                isMelody = Math.abs(d) <= 7;
+              }
+              if (!isMelody) {
+                rd.bass120[ev.pc] += ev.sec;
+                rd.bassEvents.push({ f: ev.f, pc: ev.pc, sec: ev.sec });
+                if (rd.bassEvents.length > RD_MAX_BASS_EVENTS) {
+                  rd.bassEvents.splice(0, rd.bassEvents.length - RD_MAX_BASS_EVENTS);
+                }
+              }
+            }
+
+            if (bin < 0) {
+              seg.gap++;
+              if (seg.cur && seg.gap > maxGap) closeNote();
+              if (seg.gap === breakGap) {
+                seg.pend.length = 0;
+                if (rd.notes.length > 0) rd.notes[rd.notes.length - 1].brk = 1;
+              }
+              if (
+                seg.gap === silenceResetGap &&
+                rd.sourceMode !== 'file' &&
+                rd.notes.length >= 12 &&
+                (f - rd.songStartFrame) * hopSec >= 12
+              ) {
+                seg.pendingSongCut = true;
+              }
+              return;
+            }
+
+            rd.voicedFrames++;
+            rd.vocalQualitySum += q;
+            rd.vocalQualityCount++;
+            if (q < 0.45) rd.flatVoicedFrames++;
+            seg.gap = 0;
+            rd.mel120[((Math.round(bin) % 120) + 120) % 120] += 1;
+            const cur = seg.cur;
+            if (cur) {
+              let d = bin - cur.center;
+              d -= 120 * Math.round(d / 120);
+              if (Math.abs(d) <= 6.5) {
+                cur.bins.push(cur.center + d);
+                cur.sum += cur.center + d;
+                cur.n++;
+                cur.center = cur.sum / cur.n;
+                cur.qSum += q;
+                cur.qN++;
+                seg.pend.length = 0;
+                seg.dev = 0;
+                return;
+              }
+              seg.dev++;
+              seg.pend.push(bin);
+              if (seg.pend.length > 4) seg.pend.shift();
+              if (pendStable()) {
+                closeNote();
+                startFromPend(f, q);
+              } else if (seg.dev > devMax) {
+                closeNote();
+              }
+              return;
+            }
+            seg.pend.push(bin);
+            if (seg.pend.length > 4) seg.pend.shift();
+            if (pendStable()) startFromPend(f, q);
+          },
+          onBass(pc120, sec, f) {
+            bassPending.push({ f, pc: pc120, sec });
+          },
+          onSpectrum(mag, rate, fftSize, dtSec, timeSec) {
+            const w = rd.thalaWindow;
+            if (!w || (timeSec >= w[0] && timeSec <= w[1])) ingestThalaFluxFrame(mag, rate, fftSize, dtSec);
+          },
+          onLiveLead(hz, clarity) {
+            rd.liveLead = { hz, clarity, atMs: performance.now() };
+          }
+        };
+
+        const fe = frontEndFactory(inputRate, stereo, sink);
+        hopSec = fe.hopSec;
+        bassBefore = Math.round(0.40 / hopSec);
+        bassAfter = Math.round(0.10 / hopSec);
+        minNote = Math.max(3, Math.round(RD_MIN_NOTE_SEC / hopSec));
+        maxGap = Math.max(2, Math.round(0.04 / hopSec));
+        breakGap = Math.max(8, Math.round(0.25 / hopSec));
+        silenceResetGap = Math.max(80, Math.round(RD_SILENCE_RESET_SEC / hopSec));
+        devMax = Math.max(3, Math.round(0.05 / hopSec));
+        rd.winFrames = Math.max(100, Math.round(RD_SPEECH_WIN_SEC / hopSec));
+        rd.frontEnd = fe;
+        rd.frameSec = hopSec;
+        rd.inputRate = inputRate;
+        rd.inputStereo = stereo;
+        return fe;
+      }
+
+      /**
+       * Leaves out stretches of talking (an announcer, film dialogue, an advert). Speech has pitch
+       * but no held swaras: within an 8-second stretch less than half the time is spent on steady
+       * notes, those "notes" are short (under 180 ms on average), and successive ones leap about
+       * by more than half an octave on average. A sung or played melody fails at least one of the
+       * three tests. The first note after a dropped stretch is marked (`lead`) so that it starts
+       * a new phrase.
+       */
+      function rdSongNotes(rd, notes) {
+        const wf = rd.winFrames || 800;
+        const held = new Map();
+        const jump = new Map();
+        const count = new Map();
+        const last = new Map();
+        for (let i = 0; i < notes.length; i++) {
+          const n = notes[i];
+          const w = Math.floor(n.f / wf);
+          held.set(w, (held.get(w) || 0) + n.d);
+          if (last.has(w)) jump.set(w, (jump.get(w) || 0) + Math.abs(n.b - last.get(w)));
+          last.set(w, n.b);
+          count.set(w, (count.get(w) || 0) + 1);
+        }
+        const talk = new Set();
+        const shortNote = 0.18 / (rd.frameSec || 0.01);
+        held.forEach((h, w) => {
+          const c = count.get(w);
+          if ((w + 1) * wf > rd.totalFrames || c < 6) return;   // stretch still being heard, or too few notes
+          if (h < 0.5 * wf && h / c < shortNote && (jump.get(w) || 0) / (c - 1) > 60) talk.add(w);
+        });
+        rd.talkSec = talk.size * RD_SPEECH_WIN_SEC;
+        if (talk.size === 0) return notes;
+        const out = [];
+        let dropped = false;
+        for (let i = 0; i < notes.length; i++) {
+          const n = notes[i];
+          if (talk.has(Math.floor(n.f / wf))) {
+            dropped = true;
+            continue;
+          }
+          out.push(dropped ? { b: n.b, d: n.d, f: n.f, brk: n.brk, q: n.q, lead: 1 } : n);
+          dropped = false;
+        }
+        return out;
+      }
+
+      /**
+       * Detects a sustained key or raga change in live listening (e.g. next song in a compilation
+       * video without silence) and advances `rd.songStartFrame` to the transition point.
+       *
+       * Uses a two-scale check on the active notes (last 22 s AND last 10 s must both diverge from
+       * the earlier part of the window), so brief melodic excursions never trigger a reset while
+       * genuine song changes take over within ~25 to 30 seconds.
+       */
+      function rdDetectLiveSongChange(rd, notes, frameSec) {
+        if (rd.sourceMode === 'file' || notes.length < 48) return notes;
+        const lastF = notes[notes.length - 1].f;
+        const firstF = notes[0].f;
+        if ((lastF - firstF) * frameSec < 40) return notes;
+
+        const win22 = Math.round(22 / frameSec);
+        const win10 = Math.round(10 / frameSec);
+        const cut22 = lastF - win22;
+        const cut10 = lastF - win10;
+        const oldEnd = cut22 - Math.round(2 / frameSec);
+
+        let oldCnt = 0, rec22Cnt = 0, rec10Cnt = 0;
+        for (let i = 0; i < notes.length; i++) {
+          const f = notes[i].f;
+          if (f <= oldEnd) oldCnt++;
+          if (f >= cut22) rec22Cnt++;
+          if (f >= cut10) rec10Cnt++;
+        }
+        if (oldCnt < 30 || rec22Cnt < 18 || rec10Cnt < 9) return notes;
+
+        const fine = new Float64Array(40);
+        for (let i = 0; i < notes.length; i++) {
+          if (notes[i].f > oldEnd) break;
+          fine[Math.min(39, Math.floor((((notes[i].b % 10) + 10) % 10) * 4))] += notes[i].d;
+        }
+        let bestStep = 0, bestMass = -1;
+        for (let k = 0; k < 40; k++) {
+          let m = 0;
+          for (let d = -5; d <= 5; d++) m += fine[(k + d + 40) % 40] * (6 - Math.abs(d));
+          if (m > bestMass) { bestMass = m; bestStep = k; }
+        }
+        let tb = (bestStep + 0.5) / 4;
+        if (tb >= 5) tb -= 10;
+
+        const oldH = new Float64Array(12);
+        const rec22H = new Float64Array(12);
+        const rec10H = new Float64Array(12);
+        let oldT = 0, rec22T = 0, rec10T = 0;
+        for (let i = 0; i < notes.length; i++) {
+          const n = notes[i];
+          const pc = ((Math.round((n.b - tb) / 10) % 12) + 12) % 12;
+          if (n.f <= oldEnd) { oldH[pc] += n.d; oldT += n.d; }
+          if (n.f >= cut22) { rec22H[pc] += n.d; rec22T += n.d; }
+          if (n.f >= cut10) { rec10H[pc] += n.d; rec10T += n.d; }
+        }
+        if (oldT <= 0 || rec22T <= 0 || rec10T <= 0) return notes;
+        for (let p = 0; p < 12; p++) { oldH[p] /= oldT; rec22H[p] /= rec22T; rec10H[p] /= rec10T; }
+
+        // Symmetric pitch-class divergence: a genuine key/song change BOTH introduces pitch classes
+        // absent from the old song (out22/out10) AND drops anchor pitch classes of the old song
+        // (drop22/drop10), while the recent stretch itself forms a coherent scale (top 7 pcs >= 88%).
+        let dot = 0, nOld = 0, nRec = 0, l1 = 0;
+        let out22 = 0, out10 = 0, drop22 = 0, drop10 = 0;
+        const recSorted = Array.from(rec22H).sort((a, b) => b - a);
+        let top7Rec = 0;
+        for (let i = 0; i < 7; i++) top7Rec += recSorted[i];
+        for (let p = 0; p < 12; p++) {
+          dot += oldH[p] * rec22H[p];
+          nOld += oldH[p] * oldH[p];
+          nRec += rec22H[p] * rec22H[p];
+          l1 += Math.abs(oldH[p] - rec22H[p]);
+          if (oldH[p] < 0.025) { out22 += rec22H[p]; out10 += rec10H[p]; }
+          if (rec22H[p] < 0.025) drop22 += oldH[p];
+          if (rec10H[p] < 0.025) drop10 += oldH[p];
+        }
+        const cosSim = dot / Math.sqrt(Math.max(1e-12, nOld * nRec));
+        const shifted = top7Rec >= 0.88 && (
+          (out22 >= 0.16 && out10 >= 0.16 && drop22 >= 0.16 && drop10 >= 0.16 && l1 >= 0.80)
+          || (cosSim < 0.35 && out22 >= 0.32 && out10 >= 0.28)
+        );
+        if (!shifted) return notes;
+
+        // Locate the transition point inside the last 36 s where the new pitch-class set began
+        const searchFrom = lastF - Math.round(36 / frameSec);
+        let splitIdx = notes.findIndex(n => n.f >= cut22);
+        let bestGain = -1;
+        for (let i = 0; i < notes.length; i++) {
+          if (notes[i].f < searchFrom) continue;
+          if (notes.length - i < 12) break;
+          let inNew = 0, totNew = 0;
+          for (let j = i; j < notes.length; j++) {
+            const pc = ((Math.round((notes[j].b - tb) / 10) % 12) + 12) % 12;
+            if (oldH[pc] < 0.025) inNew += notes[j].d;
+            totNew += notes[j].d;
+          }
+          const frac = totNew > 0 ? inNew / totNew : 0;
+          const score = frac * Math.sqrt(Math.min(notes.length - i, 40));
+          if (score > bestGain) { bestGain = score; splitIdx = i; }
+        }
+        if (splitIdx > 0 && splitIdx < notes.length) {
+          rd.songStartFrame = notes[splitIdx].f;
+          rd.songResetCount++;
+          rd.liveSmooth = null;
+          rd.liveLastFrame = rd.totalFrames;
+          rd.liveWinnerKey = null;
+          rd.liveSwitchKey = null;
+          rd.liveSwitchSec = 0;
+          rd.viewSyncedToSelection = false;
+          rd.checkpoints = {};
+          return notes.slice(splitIdx);
+        }
+        return notes;
+      }
+
+      /**
+       * Scores every raga in the active pool at every candidate tonic against the transcribed
+       * swara sequence:
+       *
+       *   score = log P(swara sequence | raga grammar, tonic)      phrases / രാഗഭാവം
+       *         + log P(time spent on each swara | raga, tonic)    which swaras, how much
+       *         + log P(bass / drone notes | tonic)                where സ is (balanced സ/പ/മ1)
+       *         + phrase-final rest (nyasa) clue on സ and പ        where phrases come to rest
+       *         + log P(raga)                                      film-song popularity prior
+       *
+       * Brief monotone passing notes are skipped when scoring scale structure so a film-song
+       * chromatic touch (like a quick മ1 between ഗ3 and പ in മോഹനം) does not hand the song to a
+       * 7-swara superset. Weak, noisy, or non-vocal inputs abstain into `cannot_tell` with zero
+       * raga rows instead of guessing.
+       */
+      function computeRagaDetectorResults() {
+        const rd = state.ragaDetect;
+        computeThalaResult();
+
+        const frameSec = rd.frameSec || 0.01;
+        let notes = rd.notes;
+        let windowStartFrame = 0;
+        if (rd.sourceMode !== 'file' && notes.length > 0) {
+          const liveMin = notes[notes.length - 1].f - Math.round(RD_LIVE_WINDOW_SEC / frameSec);
+          windowStartFrame = Math.max(rd.songStartFrame || 0, liveMin);
+          let first = notes.length - 1;
+          while (first > 0 && notes[first - 1].f >= windowStartFrame) first--;
+          if (first > 0) notes = notes.slice(first);
+        }
+        notes = rdSongNotes(rd, notes);
+        if (rd.sourceMode !== 'file') {
+          notes = rdDetectLiveSongChange(rd, notes, frameSec);
+          if (notes.length > 0) windowStartFrame = Math.max(windowStartFrame, rd.songStartFrame || 0);
+        }
+
+        if (notes.length < 6) {
+          rd.candidates = [];
+          rd.allCandidates = [];
+          rd.detectedTonicPc = null;
+          rd.chroma12Absolute = null;
+          rd.chroma12Relative = null;
+          rd.verdict = rdEmptyVerdict('listening');
+          return [];
+        }
+
+        // 1. Tuning offset of the melody against the 12-tone grid, in 10-cent bins [-5, +5).
+        const longMin = RD_TUNING_NOTE_SEC / frameSec;
+        let longFrames = 0;
+        for (let i = 0; i < notes.length; i++) if (notes[i].d >= longMin) longFrames += notes[i].d;
+        const onlyLong = longFrames * frameSec >= 2.0;
+        const fine = new Float64Array(40);            // 2.5-cent steps across one semitone
+        for (let i = 0; i < notes.length; i++) {
+          if (onlyLong && notes[i].d < longMin) continue;
+          const frac = ((notes[i].b % 10) + 10) % 10;
+          fine[Math.min(39, Math.floor(frac * 4))] += notes[i].d;
+        }
+        let bestStep = 0;
+        let bestMass = -1;
+        for (let k = 0; k < 40; k++) {
+          let mass = 0;
+          for (let d = -5; d <= 5; d++) mass += fine[(k + d + 40) % 40] * (6 - Math.abs(d));
+          if (mass > bestMass) {
+            bestMass = mass;
+            bestStep = k;
+          }
+        }
+        let centroid = 0;
+        let weight = 0;
+        for (let d = -5; d <= 5; d++) {
+          const v = fine[(bestStep + d + 40) % 40];
+          centroid += v * d;
+          weight += v;
+        }
+        let tuningBins = (bestStep + 0.5 + (weight > 0 ? centroid / weight : 0)) / 4;
+        if (tuningBins >= 5) tuningBins -= 10;
+        if (tuningBins < -5) tuningBins += 10;
+        rd.tuningOffsetCents = Math.round(tuningBins * 10);
+
+        // 2. Every note's nearest semitone (0 = C .. 11 = B), phrase-final rests, and vocal quality
+        const nNotes = notes.length;
+        const prep = {
+          n: nNotes,
+          near: new Int8Array(nNotes),
+          semi: new Int16Array(nNotes),
+          frames: new Float32Array(nNotes),
+          noteSec: new Float32Array(nNotes),
+          newPhrase: new Uint8Array(nNotes),
+          skipNote: new Uint8Array(nNotes)
+        };
+        const fullPc = new Float64Array(12);
+        const endPc = new Float64Array(12);
+        const maxSecPc = new Float64Array(12);
+        let fullTot = 0;
+        let endTot = 0;
+        let prevBrk = false;
+        let noteQSum = 0;
+        let noteQDur = 0;
+        for (let i = 0; i < nNotes; i++) {
+          const sAbs = Math.round((notes[i].b - tuningBins) / 10);
+          const pc = ((sAbs % 12) + 12) % 12;
+          const sec = notes[i].d * frameSec;
+          prep.semi[i] = sAbs;
+          prep.near[i] = pc;
+          prep.frames[i] = notes[i].d;
+          prep.noteSec[i] = sec;
+          prep.newPhrase[i] = (prevBrk || (notes[i].lead === 1 && i > 0)) ? 1 : 0;
+          if (sec > maxSecPc[pc]) maxSecPc[pc] = sec;
+          fullPc[pc] += sec;
+          fullTot += sec;
+          if (notes[i].brk === 1 || i === nNotes - 1) {
+            endPc[pc] += sec;
+            endTot += sec;
+          }
+          const q = (typeof notes[i].q === 'number') ? notes[i].q : 1;
+          noteQSum += q * sec;
+          noteQDur += sec;
+          prevBrk = notes[i].brk === 1;
+        }
+        for (let p = 0; p < 12; p++) {
+          if (fullTot > 0) fullPc[p] /= fullTot;
+          if (endTot > 0) endPc[p] /= endTot;
+        }
+        const vocalQuality = noteQDur > 0 ? noteQSum / noteQDur : 1;
+
+        // Distinct pitch classes with >= 2% share (rejects 1-tone beeps and 2-tone drones cleanly)
+        let distinctPcs = 0;
+        for (let p = 0; p < 12; p++) if (fullPc[p] >= 0.02) distinctPcs++;
+
+        // Musical passing-note filter: skip brief (<= 165 ms) strictly monotone bridges between
+        // two non-adjacent notes when that pitch class is never held long (< 170 ms) and rare (< 5.5%).
+        const corePc = new Float64Array(12);
+        let coreTot = 0;
+        for (let i = 0; i < nNotes; i++) {
+          let isPass = false;
+          if (
+            i > 0 &&
+            i + 1 < nNotes &&
+            !prep.newPhrase[i] &&
+            !prep.newPhrase[i + 1] &&
+            notes[i].brk !== 1 &&
+            prep.noteSec[i] <= 0.165
+          ) {
+            const d1 = prep.semi[i] - prep.semi[i - 1];
+            const d2 = prep.semi[i + 1] - prep.semi[i];
+            const span = Math.abs(prep.semi[i + 1] - prep.semi[i - 1]);
+            if (d1 * d2 > 0 && span >= 2 && span <= 4) {
+              const pc = prep.near[i];
+              if (maxSecPc[pc] < 0.17 && fullPc[pc] < 0.055) isPass = true;
+            }
+          }
+          if (isPass) {
+            prep.skipNote[i] = 1;
+          } else {
+            corePc[prep.near[i]] += prep.noteSec[i];
+            coreTot += prep.noteSec[i];
+          }
+        }
+        if (coreTot > 0) for (let p = 0; p < 12; p++) corePc[p] /= coreTot;
+        else for (let p = 0; p < 12; p++) corePc[p] = fullPc[p];
+
+        // Windowed mel120 (recovers oscillated gamakas; windowed to active song in live mode)
+        const toPc = (bin) => ((Math.round((bin - tuningBins) / 10) % 12) + 12) % 12;
+        const melPc = new Float64Array(12);
+        let melTot = 0;
+        const activeStartFrame = notes[0].f;
+        if (rd.pitchContour && rd.pitchContour.length > 0) {
+          const i0 = Math.max(0, activeStartFrame - rd.contourStartFrame);
+          for (let i = i0; i < rd.pitchContour.length; i++) {
+            const v = rd.pitchContour[i];
+            if (v >= 0) {
+              const b120 = (((Math.round(v / 10) % 120) + 120) % 120);
+              melPc[toPc(b120)] += 1;
+              melTot += 1;
+            }
+          }
+        } else {
+          for (let b = 0; b < 120; b++) {
+            if (rd.mel120[b] > 0) {
+              melPc[toPc(b)] += rd.mel120[b];
+              melTot += rd.mel120[b];
+            }
+          }
+        }
+        if (melTot > 0) for (let p = 0; p < 12; p++) melPc[p] /= melTot;
+
+        const durPc = new Float64Array(12);
+        for (let p = 0; p < 12; p++) {
+          durPc[p] = melTot > 0 ? (1 - RD_MEL_BLEND) * corePc[p] + RD_MEL_BLEND * melPc[p] : corePc[p];
+        }
+
+        // 3. Windowed bass / drone histogram on the same 12-tone grid
+        const bass12 = new Float64Array(12);
+        let bassTotal = 0;
+        if (rd.bassEvents && rd.bassEvents.length > 0) {
+          for (let i = 0; i < rd.bassEvents.length; i++) {
+            const ev = rd.bassEvents[i];
+            if (ev.f < activeStartFrame) continue;
+            bass12[toPc(ev.pc)] += ev.sec;
+            bassTotal += ev.sec;
+          }
+        } else {
+          for (let b = 0; b < 120; b++) {
+            if (rd.bass120[b] > 0) {
+              bass12[toPc(b)] += rd.bass120[b];
+              bassTotal += rd.bass120[b];
+            }
+          }
+        }
+        const hasBass = bassTotal >= 1.0;
+        if (hasBass) for (let pc = 0; pc < 12; pc++) bass12[pc] /= bassTotal;
+        const wBass = hasBass ? (rd.sourceMode === 'mic' ? RD_BASS_WEIGHT_MIC : RD_BASS_WEIGHT) : 0;
+        const hasEnd = endTot >= 0.8;
+
+        // 4. Score every raga in the selected pool ('film50' or 'all') at every candidate tonic
+        const allModels = rdGetRagaModels();
+        const pool = rd.ragaPool === 'film50' ? 'film50' : 'all';
+        const models = pool === 'film50' ? allModels.filter(m => m.inFilm50) : allModels;
+        const isLocked = rd.srutiLock !== 'auto' && Number.isInteger(Number(rd.srutiLock));
+        const tonics = isLocked ? [Number(rd.srutiLock)] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+        const bestScore = new Float64Array(models.length).fill(-Infinity);
+        const bestTonic = new Int8Array(models.length);
+        const rawScoreMat = new Float64Array(models.length * 12).fill(-Infinity);
+        const reading = rdNewReading(nNotes);
+        const cnt = new Float64Array(2197);
+        const idx = new Int32Array(2197);
+        const val = new Float32Array(2197);
+
+        for (let ti = 0; ti < tonics.length; ti++) {
+          const t = tonics[ti];
+          let bassLL = 0;
+          if (hasBass) for (let pc = 0; pc < 12; pc++) bassLL += bass12[pc] * RD_LOG_BASS[(pc - t + 12) % 12];
+          rdReadNotes(prep, t, reading, true);
+          let nIdx = 0;
+          let p2 = RD_BOUNDARY;
+          let p1 = RD_BOUNDARY;
+          for (let i = 0; i < reading.len; i++) {
+            const sym = reading.syms[i];
+            const at = (p2 * 13 + p1) * 13 + sym;
+            if (cnt[at] === 0) idx[nIdx++] = at;
+            cnt[at] += 1;
+            if (sym === RD_BOUNDARY) {
+              p2 = RD_BOUNDARY;
+              p1 = RD_BOUNDARY;
+            } else {
+              p2 = p1;
+              p1 = sym;
+            }
+          }
+          for (let j = 0; j < nIdx; j++) {
+            val[j] = cnt[idx[j]];
+            cnt[idx[j]] = 0;
+          }
+          const eff = Math.min(reading.len, RD_EVIDENCE_CAP);
+          const wSeq = eff / Math.max(1, reading.len);
+          const wDur = RD_DUR_WEIGHT * eff;
+          for (let m = 0; m < models.length; m++) {
+            const model = models[m];
+            const logTri = model.logTri;
+            let ll = 0;
+            for (let j = 0; j < nIdx; j++) ll += val[j] * logTri[idx[j]];
+            let ld = 0;
+            for (let sw = 0; sw < 12; sw++) ld += durPc[(t + sw) % 12] * model.logDur[sw];
+            let endCue = 0;
+            if (hasEnd) {
+              endCue = endPc[t] + (model.semitoneMask[7] && !model.isWeak[7] ? 0.45 * endPc[(t + 7) % 12] : 0);
+            }
+            const total = wSeq * ll + wDur * ld + wBass * bassLL + (hasEnd ? RD_END_WEIGHT * endCue : 0) + model.logPrior;
+            rawScoreMat[m * 12 + t] = total;
+            if (total > bestScore[m]) {
+              bestScore[m] = total;
+              bestTonic[m] = t;
+            }
+          }
+        }
+
+        // 5. Time-based live per-(raga, tonic) smoothing + hysteresis (rate-independent!)
+        const rankScore = new Float64Array(models.length).fill(-Infinity);
+        const rankTonic = new Int8Array(models.length);
+        const dtLiveSec = Math.max(0.05, (rd.totalFrames - (rd.liveLastFrame || 0)) * frameSec);
+        if (rd.sourceMode !== 'file') {
+          if (!rd.liveSmooth || rd.liveSmooth.length !== rawScoreMat.length || dtLiveSec >= 12) {
+            rd.liveSmooth = Float64Array.from(rawScoreMat);
+          } else {
+            const alpha = 1 - Math.exp(-dtLiveSec / 4.0);
+            for (let i = 0; i < rawScoreMat.length; i++) {
+              const cur = rawScoreMat[i];
+              const prev = rd.liveSmooth[i];
+              rd.liveSmooth[i] = isFinite(cur) ? (isFinite(prev) ? (1 - alpha) * prev + alpha * cur : cur) : -Infinity;
+            }
+          }
+          rd.liveLastFrame = rd.totalFrames;
+          for (let m = 0; m < models.length; m++) {
+            let bs = -Infinity, bt = 0;
+            const base = m * 12;
+            for (let ti = 0; ti < tonics.length; ti++) {
+              const t = tonics[ti];
+              const v = rd.liveSmooth[base + t];
+              if (v > bs) { bs = v; bt = t; }
+            }
+            rankScore[m] = bs;
+            rankTonic[m] = bt;
+          }
+        } else {
+          for (let m = 0; m < models.length; m++) {
+            rankScore[m] = bestScore[m];
+            rankTonic[m] = bestTonic[m];
+          }
+        }
+
+        const order = [];
+        for (let m = 0; m < models.length; m++) order.push(m);
+        order.sort((x, y) => rankScore[y] - rankScore[x]);
+
+        // Live #1 hysteresis: require a clear lead (>= 6.0) or 5.0 s sustained lead before flipping #1
+        if (rd.sourceMode !== 'file' && order.length >= 2) {
+          const candKey = `${models[order[0]].raga.name}@${rankTonic[order[0]]}`;
+          if (!rd.liveWinnerKey || dtLiveSec >= 12) {
+            rd.liveWinnerKey = candKey;
+            rd.liveSwitchKey = null;
+            rd.liveSwitchSec = 0;
+          } else if (candKey !== rd.liveWinnerKey) {
+            const parts = rd.liveWinnerKey.split('@');
+            const prevName = parts[0];
+            const prevTonic = Number(parts[1]);
+            const prevIdx = order.findIndex(m => models[m].raga.name === prevName);
+            const prevScore = (prevIdx >= 0 && isFinite(rd.liveSmooth[order[prevIdx] * 12 + prevTonic]))
+              ? rd.liveSmooth[order[prevIdx] * 12 + prevTonic]
+              : -Infinity;
+            const gap = rankScore[order[0]] - prevScore;
+            if (gap >= 6.0) {
+              rd.liveWinnerKey = candKey;
+              rd.liveSwitchKey = null;
+              rd.liveSwitchSec = 0;
+            } else {
+              if (rd.liveSwitchKey === candKey) rd.liveSwitchSec = (rd.liveSwitchSec || 0) + dtLiveSec;
+              else { rd.liveSwitchKey = candKey; rd.liveSwitchSec = dtLiveSec; }
+              if (rd.liveSwitchSec >= 5.0) {
+                rd.liveWinnerKey = candKey;
+                rd.liveSwitchKey = null;
+                rd.liveSwitchSec = 0;
+              } else if (prevIdx >= 0) {
+                const kept = order.splice(prevIdx, 1)[0];
+                rankTonic[kept] = prevTonic;
+                order.unshift(kept);
+              }
+            }
+          } else {
+            rd.liveSwitchKey = null;
+            rd.liveSwitchSec = 0;
+          }
+        }
+
+        // 6. Family posterior mass & margin (over absolute 12-pitch-class set, including rotation peers)
+        const absMaskOf = (model, t) => {
+          let mask = 0;
+          for (let s = 0; s < 12; s++) if (model.semitoneMask[s]) mask |= (1 << ((s + t) % 12));
+          return mask;
+        };
+        const temp = 1 + Math.min(nNotes, RD_EVIDENCE_CAP) / 40;
+        const m0 = order[0];
+        const topScore = bestScore[m0];
+        const topTonic = rankTonic[m0];
+        const topAbsMask = absMaskOf(models[m0], topTonic);
+        let z = 0;
+        let famZ = 0;
+        let rivalScore = -Infinity;
+        for (let m = 0; m < models.length; m++) {
+          const w = Math.exp((bestScore[m] - topScore) / temp);
+          z += w;
+          if (absMaskOf(models[m], bestTonic[m]) === topAbsMask) famZ += w;
+          else if (bestScore[m] > rivalScore) rivalScore = bestScore[m];
+        }
+        const famMass = z > 0 ? famZ / z : 0;
+        const famMargin = rivalScore > -Infinity ? (topScore - rivalScore) / temp : 10;
+
+        // Build candidate objects (top 5 internally for diagnostics; UI shows at most 3 in possibilities)
+        const top5 = order.slice(0, 5).map(m => {
+          const model = models[m];
+          const t = rankTonic[m];
+          rdReadNotes(prep, t, reading, false);
+          let matchedCount = 0;
+          let inScale = 0;
+          const extraSwaras = [];
+          for (let sw = 0; sw < 12; sw++) {
+            const share = durPc[(t + sw) % 12];
+            const rawShare = reading.dur12[sw];
+            if (model.semitoneMask[sw]) {
+              inScale += share;
+              if (Math.max(share, rawShare) >= 0.015) matchedCount++;
+            } else if (share >= 0.04) {
+              extraSwaras.push(RD_DEFAULT_SWARA_LABELS[sw]);
+            }
+          }
+          const isRotationPeer = (absMaskOf(model, t) === topAbsMask && t !== topTonic);
+          return {
+            entry: model,
+            raga: model.raga,
+            aliases: model.aliases,
+            aliasNames: model.aliasNames,
+            allNames: model.allNames,
+            tonicPc: t,
+            scaleObj: SCALES[t],
+            score: bestScore[m],
+            confidencePct: Math.max(1, Math.round((100 * Math.exp((bestScore[m] - topScore) / temp)) / z)),
+            matchedCount,
+            scaleSize: model.scaleSize,
+            inScaleShare: inScale,
+            isRotationPeer,
+            extraSwaras,
+            matchedSigText: rdMatchedSancharas(model, reading),
+            swaraShares: Array.from(reading.dur12)
+          };
+        });
+
+        const top0 = top5[0];
+        const inScaleShare = top0 ? top0.inScaleShare : 0;
+        const rotationPeers = top5.filter(c => c.isRotationPeer);
+
+        // 7. Honest 3-state abstention gate ("cannot_tell" vs "possibilities"; "sure" stays OFF)
+        const voicedRatio = rd.totalFrames > 0 ? rd.voicedFrames / rd.totalFrames : 1;
+        const vocalDensity = vocalQuality * voicedRatio;
+        let stateStr = 'possibilities';
+        let reason = 'ok';
+        if (distinctPcs < 3) {
+          stateStr = 'cannot_tell';
+          reason = 'too_few_swaras';
+        } else if (
+          (rd.vocalQualityCount >= 40 && vocalQuality < 0.34)
+          || (rd.inputStereo && rd.totalFrames >= 1000 && vocalQuality < 0.72 && vocalDensity < 0.30)
+        ) {
+          stateStr = 'cannot_tell';
+          reason = 'non_vocal';
+        } else if (inScaleShare < (pool === 'film50' && nNotes >= 25 ? 0.74 : 0.68)) {
+          stateStr = 'cannot_tell';
+          reason = pool === 'film50' ? 'out_of_pool' : 'poor_fit';
+        } else if (nNotes >= 25 && famMargin < 0.25 && inScaleShare < 0.82) {
+          stateStr = 'cannot_tell';
+          reason = 'uncertain';
+        }
+        // Guardrail: RD_ALLOW_SURE_STATE remains false until film dev-set calibration passes gate (b)
+        if (RD_ALLOW_SURE_STATE && stateStr === 'possibilities' && famMass >= 0.95 && nNotes >= 45) {
+          stateStr = 'sure';
+        }
+
+        const shown = stateStr === 'cannot_tell' ? [] : top5.slice(0, 3);
+        rd.allCandidates = top5;
+        rd.candidates = shown;
+        rd.detectedTonicPc = top0 ? top0.tonicPc : null;
+        rd.chroma12Absolute = Array.from(fullPc);
+        rd.chroma12Relative = top0 ? top0.swaraShares : null;
+        rd.verdict = {
+          state: stateStr,
+          reason,
+          tonicPc: top0 ? top0.tonicPc : null,
+          familyMask: top0 ? top0.entry.familyMask : 0,
+          familySwaras: top0 ? top0.entry.familySwarasText : '',
+          famMass: Math.round(famMass * 1000) / 1000,
+          famMargin: Math.round(famMargin * 100) / 100,
+          inScaleShare: Math.round(inScaleShare * 1000) / 1000,
+          distinctPcs,
+          vocalQuality: Math.round(vocalQuality * 1000) / 1000,
+          rotationPeers: rotationPeers.map(c => ({ raga: c.raga.name, tonic: c.scaleObj.id, tonicPc: c.tonicPc })),
+          candidates: shown
+        };
+
+        // 8. Capture 30 s / 60 s / 90 s pilot checkpoints automatically
+        const activeSec = Math.max(0, (rd.totalFrames - (rd.songStartFrame || 0)) * frameSec);
+        for (let ci = 0; ci < RD_CHECKPOINT_SECS.length; ci++) {
+          const secMark = RD_CHECKPOINT_SECS[ci];
+          if (activeSec >= secMark && !rd.checkpoints[secMark]) {
+            rd.checkpoints[secMark] = {
+              atSec: Math.round(activeSec * 10) / 10,
+              notes: nNotes,
+              state: stateStr,
+              reason,
+              tonic: top0 ? top0.scaleObj.id : null,
+              top3: shown.map(c => `${c.raga.name}(${c.scaleObj.id})`)
+            };
+          }
+        }
+
+        return shown;
+      }
+
+      function rdNewReading(nNotes) {
+        return {
+          syms: new Int8Array(2 * nNotes + 2),   // swaras relative to the tonic, RD_BOUNDARY between phrases
+          len: 0,
+          dur12: new Float64Array(12)            // share of time on each swara
+        };
+      }
+
+      /**
+       * Reads the transcribed notes as swaras relative to `tonic`: a sequence of swara symbols
+       * with phrase boundaries (repeats of a swara merged), and the share of time on each swara.
+       */
+      function rdReadNotes(prep, tonic, out, skipPassing = false) {
+        const dur12 = out.dur12;
+        dur12.fill(0);
+        let len = 0;
+        let durTotal = 0;
+        let prev = -1;
+        for (let i = 0; i < prep.n; i++) {
+          if (skipPassing && prep.skipNote && prep.skipNote[i]) continue;
+          const sw = (prep.near[i] - tonic + 12) % 12;
+          dur12[sw] += prep.frames[i];
+          durTotal += prep.frames[i];
+          if (prep.newPhrase[i] && len > 0) {
+            out.syms[len++] = RD_BOUNDARY;
+            prev = -1;
+          }
+          if (sw !== prev) {
+            out.syms[len++] = sw;
+            prev = sw;
+          }
+        }
+        if (durTotal > 0) for (let sw = 0; sw < 12; sw++) dur12[sw] /= durTotal;
+        out.len = len;
+        return out;
+      }
+
+      /** Lists the curated sancharas of a raga that were actually heard, most frequent first. */
+      function rdMatchedSancharas(model, reading) {
+        if (!model.phrases || model.phrases.length === 0) return '';
+        let text = '';
+        for (let i = 0; i < reading.len; i++) {
+          text += reading.syms[i] === RD_BOUNDARY ? '|' : String.fromCharCode(65 + reading.syms[i]);
+        }
+        const hits = [];
+        const seen = new Set();
+        model.phrases.forEach(p => {
+          if (p.length < 3) return;
+          const needle = p.map(sw => String.fromCharCode(65 + sw)).join('');
+          if (seen.has(needle)) return;
+          seen.add(needle);
+          let count = 0;
+          let from = text.indexOf(needle);
+          while (from >= 0) {
+            count++;
+            from = text.indexOf(needle, from + 1);
+          }
+          if (count > 0) hits.push({ p, count, weight: count * (p.length - 1) });
+        });
+        hits.sort((x, y) => y.weight - x.weight);
+        return hits.slice(0, 2).map(h => {
+          const label = h.p.map(sw => model.swaraBySemitone[sw] || RD_DEFAULT_SWARA_LABELS[sw]).join(' ');
+          return h.count > 1 ? `${label} ×${h.count}` : label;
+        }).join(' · ');
+      }
+
+      /** Builds a single copy-pasteable pilot scorecard row for the current song. */
+      function rdBuildScorecardLine(meta = {}) {
+        const rd = state.ragaDetect;
+        const v = rd.verdict || rdEmptyVerdict();
+        const cp = (s) => {
+          const c = rd.checkpoints && rd.checkpoints[s];
+          if (!c) return '-';
+          return c.state === 'cannot_tell' ? `cannot_tell(${c.reason})` : c.top3.join('/');
+        };
+        const tap = rd.pcmTap ? rd.pcmTap.kind : (rd.sourceMode === 'file' ? 'file' : '-');
+        const procPct = rd.samplesReceived > 0 ? Math.round((100 * rd.samplesProcessed) / rd.samplesReceived) + '%' : '-';
+        const tonicStr = v.tonicPc !== null && SCALES[v.tonicPc] ? SCALES[v.tonicPc].id : '-';
+        return [
+          meta.title || '(untitled)',
+          meta.expectedRaga || '-',
+          meta.earSruthi || '-',
+          meta.judgment || '-',
+          rd.ragaPool || 'film50',
+          v.state,
+          v.reason,
+          tonicStr,
+          (v.candidates || []).map(c => `${c.raga.name}(${c.scaleObj.id})`).join(' / ') || '-',
+          `30s:${cp(30)}`,
+          `60s:${cp(60)}`,
+          `90s:${cp(90)}`,
+          `tap:${tap}(${procPct})`,
+          `notes:${rd.notes.length}`
+        ].join('\t');
+      }
+
+      /** Rich diagnostic & pilot snapshot (notes + 10 ms pitch contour + bass events; zero raw audio). */
+      function rdBuildDiagnostics(meta = null) {
+        const rd = state.ragaDetect;
+        const fe = rd.frontEnd;
+        return {
+          version: 5,
+          exportedAt: new Date().toISOString(),
+          label: meta || null,
+          sourceMode: rd.sourceMode,
+          ragaPool: rd.ragaPool || 'film50',
+          tap: rd.pcmTap ? rd.pcmTap.kind : (rd.sourceMode === 'file' ? 'file' : null),
+          inputRate: rd.inputRate || null,
+          inputStereo: !!rd.inputStereo,
+          samplesReceived: rd.samplesReceived || 0,
+          samplesProcessed: rd.samplesProcessed || 0,
+          frameSec: rd.frameSec,
+          elapsedSec: Math.round(rd.elapsedSec * 10) / 10,
+          totalFrames: rd.totalFrames,
+          voicedFrames: rd.voicedFrames,
+          glideFrames: rd.glideFrames,
+          unstableFrames: rd.unstableFrames || 0,
+          flatVoicedFrames: rd.flatVoicedFrames || 0,
+          vocalQuality: rd.vocalQualityCount > 0 ? Math.round((rd.vocalQualitySum / rd.vocalQualityCount) * 1000) / 1000 : null,
+          percussiveShare: fe && fe.percussiveShare ? Math.round(fe.percussiveShare() * 1000) / 1000 : null,
+          stereoWidth: fe && fe.stereoWidth ? Math.round(fe.stereoWidth() * 1000) / 1000 : null,
+          talkSec: rd.talkSec,
+          songStartFrame: rd.songStartFrame || 0,
+          songResetCount: rd.songResetCount || 0,
+          srutiLock: rd.srutiLock,
+          tuningOffsetCents: rd.tuningOffsetCents,
+          verdict: rd.verdict ? {
+            state: rd.verdict.state,
+            reason: rd.verdict.reason,
+            tonic: rd.verdict.tonicPc !== null && SCALES[rd.verdict.tonicPc] ? SCALES[rd.verdict.tonicPc].id : null,
+            familySwaras: rd.verdict.familySwaras,
+            famMass: rd.verdict.famMass,
+            famMargin: rd.verdict.famMargin,
+            inScaleShare: rd.verdict.inScaleShare,
+            distinctPcs: rd.verdict.distinctPcs,
+            rotationPeers: rd.verdict.rotationPeers
+          } : null,
+          checkpoints: rd.checkpoints || {},
+          notes: rd.notes.map(n => [Math.round(n.b * 10) / 10, n.d, n.f, n.brk, Math.round(((n.q !== undefined ? n.q : 1)) * 100) / 100]),
+          bassEvents: (rd.bassEvents || []).map(e => [e.f, e.pc, Math.round(e.sec * 100) / 100]),
+          contourStartFrame: rd.contourStartFrame || 0,
+          pitchContour1c: rd.pitchContour || [],
+          mel120: Array.from(rd.mel120),
+          bass120: Array.from(rd.bass120, v => Math.round(v * 100) / 100),
+          thala: rd.thalaResult ? { id: rd.thalaResult.id, bpm: rd.thalaResult.bpm, confidence: rd.thalaResult.confidence } : null,
+          candidates: (rd.allCandidates || rd.candidates || []).map(c => ({
+            raga: c.raga.name,
+            aliases: c.aliasNames || [],
+            tonic: c.scaleObj.id,
+            score: Math.round(c.score * 100) / 100,
+            inScaleShare: Math.round((c.inScaleShare || 0) * 1000) / 1000,
+            isRotationPeer: !!c.isRotationPeer,
+            sancharas: c.matchedSigText
+          }))
+        };
+      }

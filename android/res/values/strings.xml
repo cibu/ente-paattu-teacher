@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ente Paattu Teacher</string>
+    <string name="notif_channel_name">App Audio Raga Detection</string>
+    <string name="notif_channel_desc">Active while listening to music from another app for Raga, Sruthi and Thala detection.</string>
+    <string name="notif_capture_title">Listening to App Audio</string>
+    <string name="notif_capture_text">Detecting Raga, Sruthi &amp; Thala in real time</string>
+    <string name="notif_action_stop">Stop</string>
+    <string name="share_json_title">Share Diagnostics JSON</string>
+</resources>

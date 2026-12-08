@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer Swara Clock Ring -->
+    <path
+        android:pathData="M54,54m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0"
+        android:strokeWidth="2.8"
+        android:strokeColor="#EBB054"
+        android:fillColor="#00000000" />
+    <!-- Inner Constellation Polygon (7-swara heptagon hint) -->
+    <path
+        android:pathData="M54,32 L72,42 L74,62 L62,74 L46,74 L34,62 L36,42 Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="#70C7DE"
+        android:fillColor="#22EBB054" />
+    <!-- Tonic Sa Medallion at 12 o'clock -->
+    <path
+        android:pathData="M54,28m-5.5,0a5.5,5.5 0,1 1,11 0a5.5,5.5 0,1 1,-11 0"
+        android:fillColor="#EBB054" />
+    <!-- Active Swara Nodes -->
+    <path
+        android:pathData="M76.5,41m-3.6,0a3.6,3.6 0,1 1,7.2 0a3.6,3.6 0,1 1,-7.2 0"
+        android:fillColor="#F5ECE2" />
+    <path
+        android:pathData="M76.5,67m-3.6,0a3.6,3.6 0,1 1,7.2 0a3.6,3.6 0,1 1,-7.2 0"
+        android:fillColor="#F5ECE2" />
+    <path
+        android:pathData="M54,80m-3.6,0a3.6,3.6 0,1 1,7.2 0a3.6,3.6 0,1 1,-7.2 0"
+        android:fillColor="#70C7DE" />
+    <path
+        android:pathData="M31.5,67m-3.6,0a3.6,3.6 0,1 1,7.2 0a3.6,3.6 0,1 1,-7.2 0"
+        android:fillColor="#F5ECE2" />
+    <path
+        android:pathData="M31.5,41m-3.6,0a3.6,3.6 0,1 1,7.2 0a3.6,3.6 0,1 1,-7.2 0"
+        android:fillColor="#F5ECE2" />
+    <!-- Center Hub -->
+    <path
+        android:pathData="M54,54m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0"
+        android:fillColor="#1B1613"
+        android:strokeWidth="2.4"
+        android:strokeColor="#EBB054" />
+    <path
+        android:pathData="M54,54m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0"
+        android:fillColor="#4DD49A" />
+</vector>

@@ -1,0 +1,14 @@
+# Build artifacts & local caches
+__pycache__/
+*.py[cod]
+android/build/
+android/assets/
+android/dist/
+*.idsig
+
+# Signing keys & local certificates (never commit!)
+*.keystore
+*.jks
+*.pem
+*.key
+.DS_Store

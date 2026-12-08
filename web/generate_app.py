@@ -1,0 +1,6398 @@
+import json
+import os as _os
+import pathlib as _pathlib
+import re as _re
+from build_ragas import (
+    RAGA_SPECS,
+    popular_ragas_list,
+    MELAKARTAS_72,
+    MELA_BY_NUM,
+    MELA_BY_NAME,
+    JANYA_PARENT_MELA,
+)
+from raga_en_names import RAGA_NAME_EN
+from i18n_catalog import I18N, PILOT_QUEUE_EN_TITLES
+
+# English transliteration keywords for search convenience alongside Malayalam
+EN_KEYWORDS = {
+    'മോഹനം': 'mohanam',
+    'സിന്ധുഭൈരവി': 'sindhubhairavi sindhu bhairavi',
+    'മധ്യമാവതി': 'madhyamavathi madhyamavati',
+    'കല്യാണി': 'kalyani mechakalyani',
+    'കാപി': 'kapi kaapi',
+    'ആഭേരി': 'abheri aabheri',
+    'ദർബാരികാനഡ': 'darbari kanada darbarikanada',
+    'ശുദ്ധധന്യാസി': 'shuddha dhanyasi sudhadhanyasi',
+    'ശിവരഞ്ജിനി': 'sivaranjini shivaranjani',
+    'ഹിന്ദോളം': 'hindolam malkauns',
+    'ഖരഹരപ്രിയ': 'kharaharapriya karaharapriya',
+    'ആനന്ദഭൈരവി': 'anandabhairavi aanandabhairavi',
+    'ശങ്കരാഭരണം': 'shankarabharanam sankarabharanam dheerasankarabharanam',
+    'യമുനകല്യാണി': 'yamunakalyani yamuna kalyani',
+    'ഹംസധ്വനി': 'hamsadhwani hamsadhvani',
+    'വൃന്ദാവനസാരംഗ': 'vrindavana saranga brindavana saranga',
+    'ഹരികാംബോജി': 'harikambhoji harikamboji',
+    'ചാരുകേശി': 'charukesi charukeshi',
+    'ചക്രവാകം': 'chakravakam ahir bhairav',
+    'ജോഗ്': 'jog',
+    'ഷണ്മുഖപ്രിയ': 'shanmukhapriya',
+    'ആരഭി': 'arabhi aarabhi',
+    'കീരവാണി': 'keeravani kiravani',
+    'പഹാഡി': 'pahadi',
+    'പന്തുവരാളി': 'pantuvarali kamavardhini',
+    'ദേശ്': 'desh',
+    'കാംബോജി': 'kambhoji kamboji',
+    'ശുദ്ധസാവേരി': 'shuddha saveri sudhasaveri',
+    'ശുഭപന്തുവരാളി': 'shubhapantuvarali subhapantuvarali todi',
+    'പീലു': 'peelu pilu',
+    'മായാമാളവഗൗള': 'mayamalavagowla mayamalavagawla',
+    'ശ്രീ': 'sree sri',
+    'ബാഗേശ്രി': 'bageshri bageswari',
+    'ഗൗരിമനോഹരി': 'gowrimanohari gaurimanohari',
+    'കാനഡ': 'kanada kaanada',
+    'വലചി': 'valachi valaji',
+    'ശാമ': 'shama sama',
+    'ബിലഹരി': 'bilahari',
+    'ബിഹാഗ്': 'bihag behag',
+    'നഠഭൈരവി': 'natabhairavi',
+    'നാട്ടക്കുറിഞ്ഞി': 'nattakurinji',
+    'രീതിഗൗള': 'reethigowla ritigaula',
+    'ആഭോഗി': 'abhogi',
+    'ബേഗഡ': 'begada',
+    'മാണ്ട്': 'mand maand',
+    'മലയമാരുതം': 'malayamarutham',
+    'വകുളാഭരണം': 'vakulabharanam',
+    'ധർമ്മവതി': 'dharmavathi',
+    'നീലാംബരി': 'neelambari nilambari',
+    'കല്യാണവസന്തം': 'kalyanavasantham',
+    'ഹംസാനന്ദി': 'hamsanandi',
+    'ഹംസനാദം': 'hamsanadam',
+    'അമൃതവർഷിണി': 'amrithavarshini amritavarshini',
+    'രേവതി': 'revathi revati',
+    'നാട്ട': 'natta naatta',
+    'വസന്ത': 'vasantha vasanta',
+    'ശ്രീരഞ്ജിനി': 'sreeranjini sriranjani',
+    'ശഹാന': 'shahana sahana',
+    'തിലംഗ്': 'tilang thilang',
+    'ഹമീർകല്യാണി': 'hamirkalyani hameerkalyani',
+    'സാരംഗ': 'saranga',
+    'ബൗളി': 'bowli bauli',
+    'പുന്നാഗവരാളി': 'punnagavarali',
+    'കമാസ്': 'khamas kamas',
+    'സരസാംഗി': 'sarasangi',
+    'സാരമതി': 'saramathi',
+    'ഭീംപ്ലാസി': 'bheempalasi bhimpalasi',
+    'സരസ്വതി': 'saraswathi',
+    'സിംഹേന്ദ്രമധ്യമം': 'simhendramadhyamam',
+    'ചെഞ്ചുരുട്ടി': 'chenchurutti senjurutti',
+    'മുഖാരി': 'mukhari',
+    'തോടി': 'todi hanumatodi',
+    'രഞ്ജിനി': 'ranjini ranjani',
+    'യദുകുലകാംബോജി': 'yadukulakambhoji',
+    'ഭൈരവി': 'bhairavi',
+    'സുരുട്ടി': 'surutti',
+    'അഠാണ': 'athana atana',
+    'ദ്വിജാവന്തി': 'dwijavanthi',
+    'ഹേമവതി': 'hemavathi',
+    'സാവേരി': 'saveri',
+    'പൂര്‍വികല്യാണി': 'poorvikalyani purvikalyani',
+    'കനകാംഗി': 'kanakangi',
+    'ഭൂപാളം': 'bhoopalam bhupalam',
+    'വാചസ്പതി': 'vachaspati',
+    'ലതാംഗി': 'latangi lathangi',
+    'രസികപ്രിയ': 'rasikapriya',
+    'വരാളി': 'varali',
+    'നളിനകാന്തി': 'nalinakanthi',
+}
+
+CONS = {
+    'ക': 'k', 'ഖ': 'kh', 'ഗ': 'g', 'ഘ': 'gh', 'ങ': 'ng',
+    'ച': 'ch', 'ഛ': 'chh', 'ജ': 'j', 'ഝ': 'jh', 'ഞ': 'nj',
+    'ട': 't', 'ഠ': 'th', 'ഡ': 'd', 'ഢ': 'dh', 'ണ': 'n',
+    'ത': 'th', 'ഥ': 'th', 'ദ': 'd', 'ധ': 'dh', 'ന': 'n',
+    'പ': 'p', 'ഫ': 'ph', 'ബ': 'b', 'ഭ': 'bh', 'മ': 'm',
+    'യ': 'y', 'ര': 'r', 'ല': 'l', 'വ': 'v',
+    'ശ': 'sh', 'ഷ': 'sh', 'സ': 's', 'ഹ': 'h',
+    'ള': 'l', 'ഴ': 'zh', 'റ': 'r',
+}
+VOWELS = {
+    'അ': 'a', 'ആ': 'aa', 'ഇ': 'i', 'ഈ': 'ee', 'ഉ': 'u', 'ഊ': 'oo',
+    'ഋ': 'ri', 'എ': 'e', 'ഏ': 'e', 'ഐ': 'ai', 'ഒ': 'o', 'ഓ': 'o', 'ഔ': 'au',
+}
+MATRAS = {
+    'ാ': 'aa', 'ി': 'i', 'ീ': 'ee', 'ു': 'u', 'ൂ': 'oo',
+    'ൃ': 'ri', 'െ': 'e', 'േ': 'e', 'ൈ': 'ai', 'ൊ': 'o', 'ോ': 'o', 'ൗ': 'au', 'ൌ': 'au',
+}
+CHILLU = {
+    'ൻ': 'n', 'ന്‍': 'n', 'ർ': 'r', 'ര്‍': 'r', 'ൽ': 'l', 'ല്‍': 'l',
+    'ൾ': 'l', 'ള്‍': 'l', 'ൺ': 'n', 'ണ്‍': 'n', 'ം': 'm', 'ഃ': 'h',
+}
+VIRAMA = '്'
+
+def ml_to_en(text):
+    text = text.replace('\u200c', '').replace('\u200d', '')
+    out = []
+    i = 0
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if ch in VOWELS:
+            out.append(VOWELS[ch])
+            i += 1
+        elif ch in CONS:
+            base = CONS[ch]
+            if i + 1 < n and text[i + 1] == VIRAMA:
+                out.append(base)
+                i += 2
+            elif i + 1 < n and text[i + 1] in MATRAS:
+                out.append(base + MATRAS[text[i + 1]])
+                i += 2
+            else:
+                out.append(base + 'a')
+                i += 1
+        elif ch in CHILLU:
+            out.append(CHILLU[ch])
+            i += 1
+        elif ch in MATRAS:
+            out.append(MATRAS[ch])
+            i += 1
+        elif ch == VIRAMA:
+            i += 1
+        else:
+            out.append(ch)
+            i += 1
+    res = ''.join(out)
+    res = (res.replace('ngk', 'nk').replace('njj', 'nj')
+              .replace('mg', 'ng').replace('mp', 'mb'))
+    simp = (res.replace('aa', 'a').replace('ee', 'i').replace('oo', 'u')
+               .replace('th', 't').replace('dh', 'd').replace('bh', 'b')
+               .replace('kh', 'k').replace('gh', 'g').replace('ph', 'p')
+               .replace('sh', 's').replace('au', 'ow'))
+    ow_var = simp.replace('ow', 'aw')
+    return f"{res} {simp} {ow_var}"
+
+# Determine canonical raga IDs for all 72 Melakartas (preserving popular catalog IDs)
+mela_id_by_num = {}
+popular_raga_ranks = {item['ml']: item['rank'] for item in popular_ragas_list}
+for m_num, m_name, _, _ in MELAKARTAS_72:
+    if m_name == 'മായാമാളവഗൗള':
+        mela_id_by_num[m_num] = 'mayamalavagowla'
+    elif m_name in popular_raga_ranks:
+        mela_id_by_num[m_num] = f"raga_{popular_raga_ranks[m_name]}"
+    else:
+        mela_id_by_num[m_num] = f"mela_{m_num}"
+
+ragas_js_entries = []
+for item in popular_ragas_list:
+    name = item['ml']
+    rank = item['rank']
+    # Smooth rank-based prior weight for the film-song detector
+    rank_weight = max(1, round(240.0 / ((1.0 + (rank - 1) / 10.0) ** 1.6)))
+    aro_str, ava_str = RAGA_SPECS[name]
+    aro_list = aro_str.split()
+    ava_list = ava_str.split()
+    raga_id = 'mayamalavagowla' if name == 'മായാമാളവഗൗള' else f"raga_{rank}"
+    name_en = RAGA_NAME_EN[name]
+    en_auto = ml_to_en(name)
+    en_extra = EN_KEYWORDS.get(name, '')
+    if name in MELA_BY_NAME:
+        m_info = MELA_BY_NAME[name]
+        m_num = m_info['melaNum']
+        en_full = f"{name_en.lower()} {en_extra} {m_info['en']} mela {m_num} melakarta {m_num} {en_auto}".strip()
+        ragas_js_entries.append({
+            'id': raga_id,
+            'rank': rank,
+            'sc': rank_weight,
+            'name': name,
+            'nameEn': name_en,
+            'en': en_full,
+            'arohanam': aro_list,
+            'avarohanam': ava_list,
+            'inPopular': True,
+            'isMelakarta': True,
+            'melaNum': m_num,
+            'parentMelaNum': None,
+            'parentMelaId': None,
+            'parentMelaName': None,
+            'parentMelaNameEn': None,
+        })
+    else:
+        p_num = JANYA_PARENT_MELA[name]
+        p_info = MELA_BY_NUM[p_num]
+        p_name_en = RAGA_NAME_EN[p_info['name']]
+        ragas_js_entries.append({
+            'id': raga_id,
+            'rank': rank,
+            'sc': rank_weight,
+            'name': name,
+            'nameEn': name_en,
+            'en': f"{name_en.lower()} {en_extra} {en_auto}".strip(),
+            'arohanam': aro_list,
+            'avarohanam': ava_list,
+            'inPopular': True,
+            'isMelakarta': False,
+            'melaNum': None,
+            'parentMelaNum': p_num,
+            'parentMelaId': mela_id_by_num[p_num],
+            'parentMelaName': p_info['name'],
+            'parentMelaNameEn': p_name_en,
+        })
+
+# Append any of the 72 Melakarta ragas not already in the 197 popular list
+for m_num, m_name, m_en, _ in MELAKARTAS_72:
+    if m_name not in popular_raga_ranks:
+        m_info = MELA_BY_NUM[m_num]
+        name_en = RAGA_NAME_EN[m_name]
+        en_auto = ml_to_en(m_name)
+        ragas_js_entries.append({
+            'id': mela_id_by_num[m_num],
+            'rank': 1000 + m_num,
+            'sc': 0,
+            'name': m_name,
+            'nameEn': name_en,
+            'en': f"{name_en.lower()} {m_en} mela {m_num} melakarta {m_num} {en_auto}".strip(),
+            'arohanam': m_info['arohanam'],
+            'avarohanam': m_info['avarohanam'],
+            'inPopular': False,
+            'isMelakarta': True,
+            'melaNum': m_num,
+            'parentMelaNum': None,
+            'parentMelaId': None,
+            'parentMelaName': None,
+            'parentMelaNameEn': None,
+        })
+
+all_raga_ids = {r['id'] for r in ragas_js_entries}
+_ML_CHAR_RE = _re.compile(r'[\u0D00-\u0D7F]')
+assert len(ragas_js_entries) == 234, f"Expected 234 ragas, got {len(ragas_js_entries)}"
+for r in ragas_js_entries:
+    assert r['nameEn'] and not _ML_CHAR_RE.search(r['nameEn']), f"Invalid nameEn for {r['name']}: {r['nameEn']}"
+    if not r['isMelakarta']:
+        assert r['parentMelaId'] in all_raga_ids, f"Missing parentMelaId for {r['name']}"
+        assert r['parentMelaNameEn'] and not _ML_CHAR_RE.search(r['parentMelaNameEn'])
+
+RAGAS_JSON = json.dumps(ragas_js_entries, ensure_ascii=False)
+I18N_JSON = json.dumps(I18N, ensure_ascii=False)
+PILOT_EN_JSON = json.dumps(PILOT_QUEUE_EN_TITLES, ensure_ascii=False)
+
+HTML_TEMPLATE = """<!DOCTYPE html>
+<html lang="ml" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <title>എൻ്റെ പാട്ടുടീച്ചർ · കർണ്ണാടക സംഗീത പരിശീലന സഹായി</title>
+  <meta name="description" content="എൻ്റെ പാട്ടുടീച്ചർ: കർണ്ണാടക സംഗീത രാഗങ്ങളിലെ സ്വരങ്ങളും (സ, രി, ഗ, മ, പ, ധ, നി) ശ്രുതിയും താളവും പരിശീലിക്കാനും പാട്ടുകളിലെ രാഗം തിരിച്ചറിയാനുമുള്ള സംഗീത സഹായി." />
+  <script>
+    !function(){try{var t=localStorage.getItem('paattu_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);var l=localStorage.getItem('paattu_lang');if(l==='en'||l==='ml')document.documentElement.setAttribute('lang',l);}catch(_){}}();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+Malayalam:wght@400;500;600;700&amp;family=Noto+Serif+Malayalam:wght@600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+  <style>
+__APP_STYLES_CSS__
+  </style>
+</head>
+<body data-pane="practice">
+__APP_BODY_HTML__
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 0. BILINGUAL I18N CATALOG & HELPERS (Malayalam default / English)
+      // =========================================================================
+      const I18N = __I18N_JSON__;
+      const RD_PILOT_QUEUE_EN = __PILOT_EN_JSON__;
+      let currentLang = (document.documentElement.getAttribute('lang') === 'en') ? 'en' : 'ml';
+
+      function t(key, params) {
+        const dict = I18N[currentLang] || I18N.ml;
+        let str = (dict && dict[key] !== undefined) ? dict[key] : (I18N.ml[key] !== undefined ? I18N.ml[key] : key);
+        if (params) {
+          Object.keys(params).forEach(k => {
+            str = str.replace(new RegExp('\\{' + k + '\\}', 'g'), String(params[k]));
+          });
+        }
+        return str;
+      }
+
+      function tSwaraUnit(n) {
+        return n === 1 ? t('swara_unit_one') : t('swara_unit_other');
+      }
+
+      const ML_SWARA_TO_EN = {
+        'സ': 'S', 'രി1': 'R1', 'രി2': 'R2', 'രി3': 'R3',
+        'ഗ1': 'G1', 'ഗ2': 'G2', 'ഗ3': 'G3',
+        'മ1': 'M1', 'മ2': 'M2', 'പ': 'P',
+        'ധ1': 'D1', 'ധ2': 'D2', 'ധ3': 'D3',
+        'നി1': 'N1', 'നി2': 'N2', 'നി3': 'N3',
+        'സ̇': 'Ṡ'
+      };
+      const RD_DEFAULT_SWARA_LABELS_EN = ['S', 'R1', 'R2', 'G2', 'G3', 'M1', 'M2', 'P', 'D1', 'D2', 'N2', 'N3'];
+
+      function localizeSwaraToken(tok) {
+        if (currentLang !== 'en') return tok;
+        return ML_SWARA_TO_EN[tok] || tok;
+      }
+
+      function formatSwaraMaskLocalized(mask, swaraBySemitone) {
+        const out = [];
+        for (let s = 0; s < 12; s++) {
+          if (mask & (1 << s)) {
+            const raw = (swaraBySemitone && swaraBySemitone[s]) || (typeof RD_DEFAULT_SWARA_LABELS !== 'undefined' ? RD_DEFAULT_SWARA_LABELS[s] : RD_DEFAULT_SWARA_LABELS_EN[s]);
+            out.push(localizeSwaraToken(raw));
+          }
+        }
+        return out.join(' ');
+      }
+
+      // =========================================================================
+      // 1. SCALES (ശ്രുതി / കട്ട) & ALL 17 CARNATIC SWARASTHANAS
+      // =========================================================================
+
+      const SCALES = [
+        { id: 'C',  name: 'C',  kattai: '1 കട്ട',   shortKattai: '1',  freq3: 130.8128, desc: 'പുരുഷ ശബ്ദത്തിനും പുല്ലാങ്കുഴലിനും അനുയോജ്യമായ ഒന്നാം കട്ട ശ്രുതി.', descEn: '1 Kattai (C3), suited for male voices and bamboo flute.' },
+        { id: 'C#', name: 'C♯', kattai: '1½ കട്ട',  shortKattai: '1½', freq3: 138.5913, desc: 'പുരുഷ ശബ്ദത്തിന് അനുയോജ്യമായ ഒന്ന് അര കട്ട ശ്രുതി.', descEn: '1½ Kattai (C♯3), a common male concert sruthi.' },
+        { id: 'D',  name: 'D',  kattai: '2 കട്ട',   shortKattai: '2',  freq3: 146.8324, desc: 'പുരുഷ ശബ്ദത്തിനും വീണയ്ക്കും സാധാരണയായി ഉപയോഗിക്കുന്ന രണ്ടാം കട്ട ശ്രുതി.', descEn: '2 Kattai (D3), widely used for male vocals and veena.' },
+        { id: 'D#', name: 'D♯', kattai: '2½ കട്ട',  shortKattai: '2½', freq3: 155.5635, desc: 'രണ്ട് അര കട്ട ശ്രുതി (D♯ / E♭).', descEn: '2½ Kattai (D♯3 / E♭3), popular for film and concert vocals.' },
+        { id: 'E',  name: 'E',  kattai: '3 കട്ട',   shortKattai: '3',  freq3: 164.8138, desc: 'വയലിനും ഉയർന്ന പുരുഷ ശബ്ദത്തിനും ഉപയോഗിക്കുന്ന മൂന്നാം കട്ട ശ്രുതി.', descEn: '3 Kattai (E3), suited for violin and higher male voices.' },
+        { id: 'F',  name: 'F',  kattai: '4 കട്ട',   shortKattai: '4',  freq3: 174.6141, desc: 'നാലാം കട്ട ശ്രുതി, ഇടത്തരം ശബ്ദ പരിധിയിലുള്ളവർക്ക് അനുയോജ്യം.', descEn: '4 Kattai (F3), comfortable for mid-range voices.' },
+        { id: 'F#', name: 'F♯', kattai: '4½ കട്ട',  shortKattai: '4½', freq3: 184.9972, desc: 'നാല് അര കട്ട ശ്രുതി, സ്ത്രീകളുടെയും കുട്ടികളുടെയും സംഗീത പഠനത്തിന് വ്യാപകമായി ഉപയോഗിക്കുന്നു.', descEn: '4½ Kattai (F♯3), widely used by female and young learners.' },
+        { id: 'G',  name: 'G',  kattai: '5 കട്ട',   shortKattai: '5',  freq3: 195.9977, desc: 'അഞ്ചാം കട്ട ശ്രുതി (G · 196.0 Hz), കർണ്ണാടക സംഗീത പഠനത്തിന് ഏറ്റവും കൂടുതൽ ഉപയോഗിക്കുന്ന ശ്രുതി.', descEn: '5 Kattai (G3 · 196.0 Hz), the most widely taught Carnatic sruthi.' },
+        { id: 'G#', name: 'G♯', kattai: '5½ കട്ട',  shortKattai: '5½', freq3: 207.6523, desc: 'അഞ്ച് അര കട്ട ശ്രുതി, സ്ത്രീ ശബ്ദത്തിന് വളരെ അനുയോജ്യമായ ശ്രുതി.', descEn: '5½ Kattai (G♯3 / A♭3), very comfortable for female voices.' },
+        { id: 'A',  name: 'A',  kattai: '6 കട്ട',   shortKattai: '6',  freq3: 220.0000, desc: 'ആറാം കട്ട ശ്രുതി (A3 = 220.0 Hz).', descEn: '6 Kattai (A3 = 220.0 Hz).' },
+        { id: 'A#', name: 'A♯', kattai: '6½ കട്ട',  shortKattai: '6½', freq3: 233.0819, desc: 'ആറ് അര കട്ട ശ്രുതി (A♯ / B♭).', descEn: '6½ Kattai (A♯3 / B♭3).' },
+        { id: 'B',  name: 'B',  kattai: '7 കട്ട',   shortKattai: '7',  freq3: 246.9417, desc: 'ഏഴാം കട്ട ശ്രുതി (B3 = 246.9 Hz).', descEn: '7 Kattai (B3 = 246.9 Hz).' }
+      ];
+
+      // All 16 Carnatic Swarasthanas + Tara Sthayi Shadjam
+      const SWARAS = {
+        S:     { key: 'S',     short: 'സ',  variant: 'സ',   variantEn: 'S',  baseMl: 'സ',   baseEn: 'S',  mandra: 'സ̣',   tara: 'സ̇',   fullName: 'ഷഡ്ജം',            fullNameEn: 'Shadjam',                semitones: 0,  jiRatio: 1/1,   ratioText: '1 : 1',   jiCents: 0,       etCents: 0,    vowelType: 'a', baseGroup: 'S' },
+        R1:    { key: 'R1',    short: 'രി', variant: 'രി1', variantEn: 'R1', baseMl: 'രി1', baseEn: 'R1', mandra: 'രി̣1', tara: 'രി̇1', fullName: 'ശുദ്ധ ഋഷഭം',      fullNameEn: 'Shuddha Rishabham',      semitones: 1,  jiRatio: 16/15, ratioText: '16 : 15', jiCents: 111.73,  etCents: 100,  vowelType: 'i', baseGroup: 'R' },
+        R2:    { key: 'R2',    short: 'രി', variant: 'രി2', variantEn: 'R2', baseMl: 'രി2', baseEn: 'R2', mandra: 'രി̣2', tara: 'രി̇2', fullName: 'ചതുശ്രുതി ഋഷഭം',  fullNameEn: 'Chathushruthi Rishabham', semitones: 2, jiRatio: 9/8,   ratioText: '9 : 8',   jiCents: 203.91,  etCents: 200,  vowelType: 'i', baseGroup: 'R' },
+        R3:    { key: 'R3',    short: 'രി', variant: 'രി3', variantEn: 'R3', baseMl: 'രി3', baseEn: 'R3', mandra: 'രി̣3', tara: 'രി̇3', fullName: 'ഷഡ്ശ്രുതി ഋഷഭം',  fullNameEn: 'Shatshruthi Rishabham',  semitones: 3,  jiRatio: 6/5,   ratioText: '6 : 5',   jiCents: 315.64,  etCents: 300,  vowelType: 'i', baseGroup: 'R' },
+        G1:    { key: 'G1',    short: 'ഗ',  variant: 'ഗ1',  variantEn: 'G1', baseMl: 'ഗ1',  baseEn: 'G1', mandra: 'ഗ̣1',  tara: 'ഗ̇1',  fullName: 'ശുദ്ധ ഗാന്ധാരം',   fullNameEn: 'Shuddha Gandharam',      semitones: 2,  jiRatio: 9/8,   ratioText: '9 : 8',   jiCents: 203.91,  etCents: 200,  vowelType: 'a', baseGroup: 'G' },
+        G2:    { key: 'G2',    short: 'ഗ',  variant: 'ഗ2',  variantEn: 'G2', baseMl: 'ഗ2',  baseEn: 'G2', mandra: 'ഗ̣2',  tara: 'ഗ̇2',  fullName: 'സാധാരണ ഗാന്ധാരം',  fullNameEn: 'Sadharana Gandharam',    semitones: 3,  jiRatio: 6/5,   ratioText: '6 : 5',   jiCents: 315.64,  etCents: 300,  vowelType: 'a', baseGroup: 'G' },
+        G3:    { key: 'G3',    short: 'ഗ',  variant: 'ഗ3',  variantEn: 'G3', baseMl: 'ഗ3',  baseEn: 'G3', mandra: 'ഗ̣3',  tara: 'ഗ̇3',  fullName: 'അന്തര ഗാന്ധാരം',   fullNameEn: 'Antara Gandharam',       semitones: 4,  jiRatio: 5/4,   ratioText: '5 : 4',   jiCents: 386.31,  etCents: 400,  vowelType: 'a', baseGroup: 'G' },
+        M1:    { key: 'M1',    short: 'മ',  variant: 'മ1',  variantEn: 'M1', baseMl: 'മ1',  baseEn: 'M1', mandra: 'മ̣1',  tara: 'മ̇1',  fullName: 'ശുദ്ധ മധ്യമം',    fullNameEn: 'Shuddha Madhyamam',      semitones: 5,  jiRatio: 4/3,   ratioText: '4 : 3',   jiCents: 498.04,  etCents: 500,  vowelType: 'a', baseGroup: 'M' },
+        M2:    { key: 'M2',    short: 'മ',  variant: 'മ2',  variantEn: 'M2', baseMl: 'മ2',  baseEn: 'M2', mandra: 'മ̣2',  tara: 'മ̇2',  fullName: 'പ്രതി മധ്യമം',    fullNameEn: 'Prati Madhyamam',        semitones: 6,  jiRatio: 45/32, ratioText: '45 : 32', jiCents: 590.22,  etCents: 600,  vowelType: 'a', baseGroup: 'M' },
+        P:     { key: 'P',     short: 'പ',  variant: 'പ',   variantEn: 'P',  baseMl: 'പ',   baseEn: 'P',  mandra: 'പ̣',   tara: 'പ̇',   fullName: 'പഞ്ചമം',          fullNameEn: 'Panchamam',              semitones: 7,  jiRatio: 3/2,   ratioText: '3 : 2',   jiCents: 701.96,  etCents: 700,  vowelType: 'a', baseGroup: 'P' },
+        D1:    { key: 'D1',    short: 'ധ',  variant: 'ധ1',  variantEn: 'D1', baseMl: 'ധ1',  baseEn: 'D1', mandra: 'ധ̣1',  tara: 'ധ̇1',  fullName: 'ശുദ്ധ ധൈവതം',     fullNameEn: 'Shuddha Dhaivatham',     semitones: 8,  jiRatio: 8/5,   ratioText: '8 : 5',   jiCents: 813.69,  etCents: 800,  vowelType: 'a', baseGroup: 'D' },
+        D2:    { key: 'D2',    short: 'ധ',  variant: 'ധ2',  variantEn: 'D2', baseMl: 'ധ2',  baseEn: 'D2', mandra: 'ധ̣2',  tara: 'ധ̇2',  fullName: 'ചതുശ്രുതി ധൈവതം', fullNameEn: 'Chathushruthi Dhaivatham', semitones: 9, jiRatio: 5/3,   ratioText: '5 : 3',   jiCents: 884.36,  etCents: 900,  vowelType: 'a', baseGroup: 'D' },
+        D3:    { key: 'D3',    short: 'ധ',  variant: 'ധ3',  variantEn: 'D3', baseMl: 'ധ3',  baseEn: 'D3', mandra: 'ധ̣3',  tara: 'ധ̇3',  fullName: 'ഷഡ്ശ്രുതി ധൈവതം', fullNameEn: 'Shatshruthi Dhaivatham', semitones: 10, jiRatio: 9/5,   ratioText: '9 : 5',   jiCents: 1017.60, etCents: 1000, vowelType: 'a', baseGroup: 'D' },
+        N1:    { key: 'N1',    short: 'നി', variant: 'നി1', variantEn: 'N1', baseMl: 'നി1', baseEn: 'N1', mandra: 'നി̣1', tara: 'നി̇1', fullName: 'ശുദ്ധ നിഷാദം',    fullNameEn: 'Shuddha Nishadam',       semitones: 9,  jiRatio: 5/3,   ratioText: '5 : 3',   jiCents: 884.36,  etCents: 900,  vowelType: 'i', baseGroup: 'N' },
+        N2:    { key: 'N2',    short: 'നി', variant: 'നി2', variantEn: 'N2', baseMl: 'നി2', baseEn: 'N2', mandra: 'നി̣2', tara: 'നി̇2', fullName: 'കൈശികി നിഷാദം',   fullNameEn: 'Kaisiki Nishadam',       semitones: 10, jiRatio: 9/5,   ratioText: '9 : 5',   jiCents: 1017.60, etCents: 1000, vowelType: 'i', baseGroup: 'N' },
+        N3:    { key: 'N3',    short: 'നി', variant: 'നി3', variantEn: 'N3', baseMl: 'നി3', baseEn: 'N3', mandra: 'നി̣3', tara: 'നി̇3', fullName: 'കാകളി നിഷാദം',    fullNameEn: 'Kakali Nishadam',        semitones: 11, jiRatio: 15/8,  ratioText: '15 : 8',  jiCents: 1088.27, etCents: 1100, vowelType: 'i', baseGroup: 'N' },
+        S_TOP: { key: 'S_TOP', short: 'സ̇', variant: 'സ̇',  variantEn: 'Ṡ',  baseMl: 'സ',   baseEn: 'S',  mandra: 'സ',   tara: 'സ̈',   fullName: 'താരസ്ഥായി ഷഡ്ജം', fullNameEn: 'Tara Sthayi Shadjam',    semitones: 12, jiRatio: 2/1,   ratioText: '2 : 1',   jiCents: 1200,    etCents: 1200, vowelType: 'a', baseGroup: 'S_TOP' }
+      };
+
+      // All 234 Ragas (197 popular ragas + all 72 Melakartas)
+      const CARNATIC_RAGAS = __RAGAS_JSON__;
+      const RAGA_BY_ML_NAME = new Map();
+      const RAGA_BY_EN_LOWER = new Map();
+      CARNATIC_RAGAS.forEach(r => {
+        RAGA_BY_ML_NAME.set(r.name, r);
+        if (r.nameEn) RAGA_BY_EN_LOWER.set(r.nameEn.toLowerCase(), r);
+      });
+
+      function getRagaName(r) {
+        if (!r) return '';
+        return currentLang === 'en' ? (r.nameEn || r.name) : r.name;
+      }
+
+      function getParentMelaName(r) {
+        if (!r) return '';
+        return currentLang === 'en' ? (r.parentMelaNameEn || r.parentMelaName || '') : (r.parentMelaName || '');
+      }
+
+      function getScaleKattai(sc) {
+        if (!sc) return '';
+        return currentLang === 'en' ? `${sc.shortKattai} Kattai` : sc.kattai;
+      }
+
+      function getScaleKattaiShort(sc) {
+        if (!sc) return '';
+        return currentLang === 'en' ? `${sc.shortKattai} K` : `${sc.shortKattai} കട്ട`;
+      }
+
+      function getScaleDesc(sc) {
+        if (!sc) return '';
+        return currentLang === 'en' ? (sc.descEn || sc.desc) : sc.desc;
+      }
+
+      function getSwaraVariant(swKey) {
+        const sw = SWARAS[swKey];
+        if (!sw) return swKey;
+        return currentLang === 'en' ? sw.variantEn : sw.variant;
+      }
+
+      function getSwaraBase(swKey) {
+        const sw = SWARAS[swKey];
+        if (!sw) return swKey;
+        return currentLang === 'en' ? sw.baseEn : sw.baseMl;
+      }
+
+      function getSwaraFullName(swKey) {
+        const sw = SWARAS[swKey];
+        if (!sw) return swKey;
+        return currentLang === 'en' ? sw.fullNameEn : sw.fullName;
+      }
+
+      function getInstrumentLabel(instId) {
+        return t('inst_' + (instId || 'harmonium'));
+      }
+
+      function getThalaLabel(th) {
+        if (!th || !th.id) return t('thala_free');
+        return t('thala_' + th.id);
+      }
+
+      function setSvgIcon(svgEl, symbolId) {
+        if (!svgEl) return;
+        svgEl.innerHTML = `<use href="#${symbolId}"/>`;
+      }
+
+      function isAndroidApp() {
+        return typeof window !== 'undefined' && !!window.AndroidBridge;
+      }
+
+      function syncAndroidKeepScreenOn() {
+        if (!isAndroidApp() || !window.AndroidBridge.setKeepScreenOn) return;
+        const active = !!(state.isListening || state.isDroneOn || state.isPlayingSequence || (state.ragaDetect && state.ragaDetect.isRunning));
+        try { window.AndroidBridge.setKeepScreenOn(active); } catch (_) {}
+      }
+
+      // Precompute popular Janya ragas grouped by parent Melakarta number (ordered by popularity)
+      const JANYAS_BY_MELA_NUM = new Map();
+      CARNATIC_RAGAS.forEach(r => {
+        if (!r.isMelakarta && r.parentMelaNum != null) {
+          if (!JANYAS_BY_MELA_NUM.has(r.parentMelaNum)) {
+            JANYAS_BY_MELA_NUM.set(r.parentMelaNum, []);
+          }
+          JANYAS_BY_MELA_NUM.get(r.parentMelaNum).push(r);
+        }
+      });
+      JANYAS_BY_MELA_NUM.forEach(list => {
+        list.sort((a, b) => ((b.sc || 0) - (a.sc || 0)) || (a.rank - b.rank));
+      });
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+
+      const state = {
+        ragaId: 'mayamalavagowla',    // Default Raga: മായാമാളവഗൗള
+        scaleId: 'E',                 // Default Scale: E (3 കട്ട)
+        activePane: 'practice',       // 'practice' | 'detective'
+        ragaComboOpen: false,
+        ragaComboTab: 'popular',      // 'popular' | 'melakarta' | 'all'
+        ragaComboQuery: '',
+        ragaComboFocusIdx: -1,
+        droneMenuOpen: false,
+        toolsMenuOpen: false,
+        calibState: 'idle',           // 'idle' | 'running' | 'done'
+        octaveMode: 'auto',           // 'auto', '2', '3', '4'
+        temperament: 'ji',            // 'ji' (Just Intonation) or 'et' (12-TET)
+        toleranceCents: 28,           // +/- cents considered In Tune
+        lessonKey: 'arohanam_avarohanam', // Default Swarakramam: 'ആരോഹണം & അവരോഹണം'
+        instrument: 'harmonium',      // 'harmonium', 'piano', 'violin', 'guitar', 'flute', 'veena', 'vocal_male', 'vocal_female'
+        sequenceSpeed: 1.0,           // Playback speed multiplier for ♫ സ്വരക്രമം (0.1x to 2.5x)
+        isPlayingSequence: false,     // Whether ♫ സ്വരക്രമം is currently playing
+        sequenceStepIdx: 0,           // Current step index during ♫ സ്വരക്രമം
+        sequenceTimer: null,          // Active sequence step timeout ID
+        lastSequenceStepTime: 0,      // Timestamp of last sequence step (for live speed rescheduling)
+        nextSequenceStepFn: null,     // Callback for next sequence step
+        sequenceTimers: [],           // Legacy timer list
+        hoverLeaveTimer: null,        // Grace timer to bridge the 8px gap between note cards on mouse hover
+
+        // Audio & Pitch Detection State
+        audioCtx: null,
+        micStream: null,
+        analyser: null,
+        timeDomainBuf: null,
+        combBufA: null,
+        combBufB: null,
+        isListening: false,
+        isDroneOn: false,
+        droneMode: 'sa-only',         // Default: 'sa-only' (മദ്ധ്യസ്ഥായി സ മാത്രം) or 'pa-sa' (പ – സ)
+        droneTimer: null,
+        droneMasterGain: null,
+        droneOscs: [],
+        droneEngageTimeMs: 0,
+        droneBleedRms: 0.005,
+        droneRawCentsRing: [],
+        droneVoicedCount: 0,
+        droneVoiceConfirmed: false,
+        droneSingStartMs: null,
+        droneLastVoiceMs: 0,
+
+        // Sustained Hover / Press-and-Hold Note State
+        sustainedNote: null,          // { swaraKey, freqHz, gainNode, oscs, cardEl }
+
+        // Self-Calibration (സ & പ Loopback) State
+        calibrationOffsetCents: 0,
+        isCalibrating: false,
+        calibStartTime: 0,
+        calibAnalyser: null,
+        calibBuf: null,
+        calibSamplesSa: [],
+        calibSamplesPa: [],
+        calibSaTonePlayed: false,
+        calibPaTonePlayed: false,
+        calibUsedMicAcoustic: false,
+
+        // Live Pitch Tracking & Smoothing
+        recentPitchesHz: [],
+        smoothedFreqHz: null,
+        liveCentsFromSa: null,
+        liveDeviationCents: 0,
+        liveClarity: 0,
+        lastFrameTime: performance.now(),
+
+        // Accuracy tracking
+        inTuneFramesCount: 0,
+        totalVoicedFrames: 0,
+
+        // 60fps Pitch History for Contour Canvas & Circular 12-Note Swara Clock
+        pitchHistory: [],
+        clockSmoothedAngleRad: null,
+        clockHistory: [],
+        clockHitNodes: [],
+        clockZoom: 1,
+        clockActiveTouch: false,
+
+        // Song Raga, Sruthi & Thala Detective State (Unified Mic / Tab Audio / Audio File)
+        ragaDetect: {
+          isOpen: false,
+          isRunning: false,
+          sourceMode: null,           // 'mic' | 'tab' | 'file' | null
+          stream: null,
+          sourceNode: null,
+          pcmTap: null,               // Raw-PCM tap feeding the detector: { kind, disconnect() }
+          inputRate: 48000,           // Sample rate and channel layout of the current session
+          inputStereo: false,
+          srutiLock: 'auto',          // 'auto' or integer 0..11
+          ragaPool: 'film50',         // 'film50' (default: the RD_FILM_POOL_COUNT most common Malayalam film ragas) | 'all' (all 223 merged)
+          totalFrames: 0,             // 10 ms analysis frames heard so far
+          voicedFrames: 0,            // ... of which the vocal / lead-melody track was sounding
+          elapsedSec: 0,
+          frameSec: 0.01,
+          winFrames: 800,             // Frames per talk-versus-song decision stretch
+          talkSec: 0,                 // Seconds left out because they were speech, not song
+          glideFrames: 0,             // Frames left out because the pitch was gliding between swaras
+          unstableFrames: 0,          // Short/unstable voiced frames not forming a swara or glide
+          vocalQualitySum: 0,
+          vocalQualityCount: 0,
+          flatVoicedFrames: 0,
+          samplesReceived: 0,
+          samplesProcessed: 0,
+          _tapBaseSamples: null,
+          sessionStartedAtMs: 0,
+          songStartFrame: 0,
+          songResetCount: 0,
+          liveSmooth: null,
+          liveLastFrame: 0,
+          liveWinnerKey: null,
+          liveSwitchKey: null,
+          liveSwitchSec: 0,
+          checkpoints: {},
+          lastUiUpdateMs: 0,
+          frontEnd: null,             // Track-separation front end of the current session
+          liveLead: null,             // Latest lead-melody pitch for the live plot { hz, clarity, atMs }
+          thalaWindow: null,          // [startSec, endSec] of an audio file that feeds the thala detector
+          mel120: new Float64Array(120),   // Lead-melody frames per 10-cent pitch class (0 = C)
+          bass120: new Float64Array(120),  // Bass / drone seconds per 10-cent pitch class (0 = C)
+          notes: [],                  // Transcribed melody notes { b: pitch bin, d: frames, f: start frame, brk, q }
+          bassEvents: [],             // Windowed bass / drone events { f, pc, sec }
+          pitchContour: [],           // Compact 10 ms pitch contour (1-cent resolution, -1 when unvoiced)
+          contourStartFrame: 0,
+          // Multi-band onset flux history + temporal hysteresis state for Carnatic Thala & Tempo detection
+          prevLogLow: null,
+          prevLogHigh: null,
+          thalaLowFlux: [],
+          thalaHighFlux: [],
+          thalaFrameDtSec: 0.033,
+          thalaVotes: null,           // Smoothed posterior evidence per Thala class
+          thalaBpmHistory: [],        // Rolling BPM estimates for median stability
+          lockedThalaId: null,        // Currently locked Thala ID (prevents flickering)
+          thalaSwitchCandidate: null, // Candidate waiting to beat hysteresis threshold
+          thalaSwitchStreak: 0,       // Consecutive evaluations where challenger beat locked Thala
+          thalaResult: null,          // { id, name, shortLabel, dotTypes, bpm, confidence }
+          // Latest computed results
+          tuningOffsetCents: 0,
+          detectedTonicPc: null,
+          chroma12Absolute: null,     // 12 absolute pitch-class time shares (0=C..11=B)
+          chroma12Relative: null,     // 12 swara time shares relative to the top tonic (0=Sa..11=Ni3)
+          viewSyncedToSelection: false, // True once user switches sruthi/raga to inspect grahabhedam
+          candidates: [],             // At most 3 shown in 'possibilities', [] in 'cannot_tell'
+          allCandidates: [],          // Top 5 internally for diagnostics
+          verdict: null               // { state: 'cannot_tell'|'possibilities'|'sure', reason, familySwaras, ... }
+        }
+      };
+
+      // =========================================================================
+      // 3. RICH-TEXT SPEECH BUBBLE TOOLTIP ENGINE
+      // =========================================================================
+
+      const bubbleEl = document.getElementById('richSpeechBubble');
+      const bubbleEyebrowEl = document.getElementById('bubbleEyebrow');
+      const bubbleTitleEl = document.getElementById('bubbleTitle');
+      const bubbleBodyEl = document.getElementById('bubbleBody');
+      const bubbleTailEl = document.getElementById('bubbleTail');
+      let activeBubbleTarget = null;
+
+      function showSpeechBubbleFor(targetEl) {
+        const bubbleKey = targetEl.getAttribute('data-bubble-key');
+        let eyebrow, title, html;
+        if (bubbleKey) {
+          eyebrow = t(bubbleKey + '_eyebrow');
+          title = t(bubbleKey + '_title');
+          html = t(bubbleKey + '_html');
+        } else {
+          title = targetEl.getAttribute('data-bubble-title');
+          html = targetEl.getAttribute('data-bubble-html');
+          if (!title && !html) return;
+          eyebrow = targetEl.getAttribute('data-bubble-eyebrow') || t('helper_default');
+        }
+        if (!title && !html) return;
+
+        bubbleEyebrowEl.textContent = eyebrow;
+        bubbleTitleEl.textContent = title || '';
+        bubbleBodyEl.innerHTML = html || '';
+
+        bubbleEl.classList.add('visible');
+        bubbleEl.setAttribute('aria-hidden', 'false');
+        positionSpeechBubble(targetEl);
+      }
+
+      function positionSpeechBubble(targetEl) {
+        if (!targetEl || !bubbleEl.classList.contains('visible')) return;
+        const rect = targetEl.getBoundingClientRect();
+        const bRect = bubbleEl.getBoundingClientRect();
+        const margin = 10;
+
+        let placement = 'top';
+        let top = rect.top - bRect.height - 10;
+        if (top < margin) {
+          placement = 'bottom';
+          top = rect.bottom + 10;
+        }
+
+        const targetCenterX = rect.left + rect.width / 2;
+        let left = targetCenterX - bRect.width / 2;
+        left = Math.max(margin, Math.min(window.innerWidth - bRect.width - margin, left));
+
+        bubbleEl.setAttribute('data-placement', placement);
+        bubbleEl.style.top = `${Math.round(top)}px`;
+        bubbleEl.style.left = `${Math.round(left)}px`;
+
+        const tailX = Math.max(16, Math.min(bRect.width - 24, targetCenterX - left - 6));
+        bubbleTailEl.style.left = `${Math.round(tailX)}px`;
+      }
+
+      function hideSpeechBubble() {
+        activeBubbleTarget = null;
+        bubbleEl.classList.remove('visible');
+        bubbleEl.setAttribute('aria-hidden', 'true');
+      }
+
+      document.addEventListener('pointerover', (e) => {
+        if (e.pointerType === 'touch') return;
+        const target = e.target.closest('[data-bubble-key], [data-bubble-title], [data-bubble-html]');
+        if (target && target !== activeBubbleTarget) {
+          activeBubbleTarget = target;
+          showSpeechBubbleFor(target);
+        } else if (!target && activeBubbleTarget) {
+          hideSpeechBubble();
+        }
+      });
+
+      window.addEventListener('scroll', () => {
+        if (activeBubbleTarget) positionSpeechBubble(activeBubbleTarget);
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        if (activeBubbleTarget) positionSpeechBubble(activeBubbleTarget);
+      }, { passive: true });
+
+      // =========================================================================
+      // 4. RAGA, VARISAI & FREQUENCY HELPER FUNCTIONS
+      // =========================================================================
+
+      function getActiveRaga() {
+        return CARNATIC_RAGAS.find(r => r.id === state.ragaId) || CARNATIC_RAGAS.find(r => r.name === 'മായാമാളവഗൗള') || CARNATIC_RAGAS[0];
+      }
+
+      function getSelectedScale() {
+        return SCALES.find(s => s.id === state.scaleId) || SCALES[4];
+      }
+
+      function getBaseSaHz() {
+        const scale = getSelectedScale();
+        if (state.octaveMode === '2') return scale.freq3 * 0.5;
+        if (state.octaveMode === '4') return scale.freq3 * 2.0;
+        return scale.freq3;
+      }
+
+      function getSwaraCentsFromSa(swaraKey) {
+        const sw = SWARAS[swaraKey] || SWARAS.S;
+        return state.temperament === 'ji' ? sw.jiCents : sw.etCents;
+      }
+
+      function getSwaraTargetHz(swaraKey, baseSaOverrideHz) {
+        const saHz = baseSaOverrideHz || getBaseSaHz();
+        const cents = getSwaraCentsFromSa(swaraKey);
+        return saHz * Math.pow(2, cents / 1200);
+      }
+
+      function getUniqueRagaSwaraKeys() {
+        const raga = getActiveRaga();
+        const combined = [...raga.arohanam, ...raga.avarohanam];
+        const seen = new Set();
+        const unique = [];
+        combined.forEach(k => {
+          if (!seen.has(k) && SWARAS[k]) {
+            seen.add(k);
+            unique.push(k);
+          }
+        });
+        unique.sort((a, b) => getSwaraCentsFromSa(a) - getSwaraCentsFromSa(b));
+        return unique;
+      }
+
+      function getOrderedRagaScaleKeys() {
+        const unique = getUniqueRagaSwaraKeys();
+        if (unique[0] !== 'S') unique.unshift('S');
+        if (unique[unique.length - 1] !== 'S_TOP') unique.push('S_TOP');
+        return unique;
+      }
+
+      /**
+       * Builds the complete Varisai exercises catalog for the active Raga:
+       * - Default 'ആരോഹണം & അവരോഹണം' (always first for every Raga)
+       * - All 14 സരള വരിശ exercises (സരള വരിശ 1 .. 14)
+       * - All 6 ജണ്ഡ വരിശ exercises (ജണ്ഡ വരിശ 1 .. 6)
+       * - All 6 വക്ര വരിശ exercises (വക്ര വരിശ 1 .. 6)
+       * Each exercise defines `lines: [ [...], [...] ]` so that once it has reached
+       * from middle സ (S) to upper സ̇ (S_TOP), the notes split onto the next line.
+       */
+      function getVarisaiCatalogForActiveRaga() {
+        const raga = getActiveRaga();
+        const A = getOrderedRagaScaleKeys();
+        const D = A.slice().reverse();
+        const n = A.length;
+        const atA = (i) => A[Math.max(0, Math.min(n - 1, i))];
+        const atD = (i) => D[Math.max(0, Math.min(n - 1, i))];
+        const half = Math.min(4, Math.max(2, Math.floor(n / 2)));
+        const p1 = A.slice(0, half);
+        const q1 = D.slice(0, half);
+
+        const catalog = [];
+        const addExercise = (id, group, name, lines) => {
+          const cleanLines = lines.filter(l => l && l.length > 0);
+          catalog.push({
+            id,
+            group,
+            name,
+            lines: cleanLines,
+            steps: cleanLines.reduce((acc, l) => acc.concat(l), [])
+          });
+        };
+
+        // Always include ആരോഹണം & അവരോഹണം first as the default Swarakramam for every Raga
+        addExercise('arohanam_avarohanam', t('varisai_grp_aro_ava'), t('varisai_aro_ava_name'), [
+          [...raga.arohanam],
+          [...raga.avarohanam]
+        ]);
+
+        // 1. All 14 Sarali Varisai (1 to 14)
+        const saraliExercises = [
+          {
+            id: 'sarali_1',
+            n: 1,
+            lines: [
+              [...A],
+              [...D]
+            ]
+          },
+          {
+            id: 'sarali_2',
+            n: 2,
+            lines: [
+              [atA(0), atA(1), atA(0), atA(1), ...p1, ...A],
+              [atD(0), atD(1), atD(0), atD(1), ...q1, ...D]
+            ]
+          },
+          {
+            id: 'sarali_3',
+            n: 3,
+            lines: [
+              [atA(0), atA(1), atA(2), atA(0), atA(1), atA(2), atA(0), atA(1), ...A],
+              [atD(0), atD(1), atD(2), atD(0), atD(1), atD(2), atD(0), atD(1), ...D]
+            ]
+          },
+          {
+            id: 'sarali_4',
+            n: 4,
+            lines: [
+              [...p1, ...p1, ...A],
+              [...q1, ...q1, ...D]
+            ]
+          },
+          {
+            id: 'sarali_5',
+            n: 5,
+            lines: [
+              [...p1, atA(half), atA(half), atA(0), atA(1), ...A],
+              [...q1, atD(half), atD(half), atD(0), atD(1), ...D]
+            ]
+          },
+          {
+            id: 'sarali_6',
+            n: 6,
+            lines: [
+              [...A.slice(0, Math.min(n - 1, half + 2)), atA(0), atA(1), ...A],
+              [...D.slice(0, Math.min(n - 1, half + 2)), atD(0), atD(1), ...D]
+            ]
+          },
+          {
+            id: 'sarali_7',
+            n: 7,
+            lines: [
+              [...A.slice(0, n - 1), atA(n - 2), ...A],
+              [...D.slice(0, n - 1), atD(n - 2), ...D]
+            ]
+          },
+          {
+            id: 'sarali_8',
+            n: 8,
+            lines: [
+              [...p1, atA(half), ...p1.slice(1).reverse(), ...A],
+              [...q1, atD(half), ...q1.slice(1).reverse(), ...D]
+            ]
+          },
+          {
+            id: 'sarali_9',
+            n: 9,
+            lines: [
+              [...p1, atA(half), atA(half - 1), atA(half + 1), atA(half), ...A],
+              [...q1, atD(half), atD(half - 1), atD(half + 1), atD(half), ...D]
+            ]
+          },
+          {
+            id: 'sarali_10',
+            n: 10,
+            lines: [
+              [...p1, atA(half), atA(half), atA(2), atA(3), atA(half), atA(half), ...A.slice(2)],
+              [...D.slice(0, half + 1), atA(2), atA(3), atA(half), atA(2), ...p1.slice().reverse()]
+            ]
+          },
+          {
+            id: 'sarali_11',
+            n: 11,
+            lines: [
+              [atD(0), atD(1), atD(2), atD(1), atD(2), atD(3), atD(2), atD(3), atD(4), atD(3), ...A.slice(2)],
+              [...D]
+            ]
+          },
+          {
+            id: 'sarali_12',
+            n: 12,
+            lines: [
+              [atD(0), atD(0), atD(1), atD(2), atD(1), atD(1), atD(2), atD(3), atD(2), atD(2), atD(3), atD(4), atD(3), atD(3), ...A.slice(2)],
+              [...D]
+            ]
+          },
+          {
+            id: 'sarali_13',
+            n: 13,
+            lines: [
+              [atA(0), atA(1), atA(2), atA(1), atA(2), atA(2), atA(2), atA(3), atA(4), atA(3), atA(4), atA(4), atA(5), atA(4), atA(5), atA(5), ...A.slice(Math.min(n - 1, 6))],
+              [...D]
+            ]
+          },
+          {
+            id: 'sarali_14',
+            n: 14,
+            lines: [
+              [...p1, atA(half), atA(half), atA(half + 1), atA(half + 1), atA(half), atA(half - 1), atA(half - 1), atA(half), ...A.slice(half + 1)],
+              [...D]
+            ]
+          }
+        ];
+
+        saraliExercises.forEach(ex => {
+          addExercise(ex.id, t('varisai_grp_sarali'), t('varisai_sarali_n', { n: ex.n }), ex.lines);
+        });
+
+        // 2. All 6 Janta Varisai (1 to 6)
+        const janta1Asc = [], janta1Desc = [];
+        A.forEach(k => janta1Asc.push(k, k));
+        D.forEach(k => janta1Desc.push(k, k));
+
+        const janta2Asc = [], janta2Desc = [];
+        A.forEach(k => janta2Asc.push(k, k, k));
+        D.forEach(k => janta2Desc.push(k, k, k));
+
+        const janta3Asc = [], janta3Desc = [];
+        A.forEach(k => janta3Asc.push(k, k, k, k));
+        D.forEach(k => janta3Desc.push(k, k, k, k));
+
+        const janta4Asc = [], janta4Desc = [];
+        for (let i = 0; i <= n - 4; i++) {
+          for (let j = 0; j < 4; j++) janta4Asc.push(atA(i + j), atA(i + j));
+        }
+        for (let i = 0; i <= n - 4; i++) {
+          for (let j = 0; j < 4; j++) janta4Desc.push(atD(i + j), atD(i + j));
+        }
+
+        const janta5Asc = [], janta5Desc = [];
+        for (let i = 0; i <= n - 4; i++) {
+          for (let j = 0; j < 4; j++) janta5Asc.push(atA(i + j), atA(i + j));
+          for (let j = 0; j < 4; j++) janta5Asc.push(atA(i + j));
+        }
+        for (let i = 0; i <= n - 4; i++) {
+          for (let j = 0; j < 4; j++) janta5Desc.push(atD(i + j), atD(i + j));
+          for (let j = 0; j < 4; j++) janta5Desc.push(atD(i + j));
+        }
+
+        const janta6Asc = [], janta6Desc = [];
+        for (let i = 0; i <= n - 4; i++) {
+          janta6Asc.push(atA(i), atA(i), atA(i + 1), atA(i + 2), atA(i + 2), atA(i + 3));
+        }
+        for (let i = 0; i <= n - 4; i++) {
+          janta6Desc.push(atD(i), atD(i), atD(i + 1), atD(i + 2), atD(i + 2), atD(i + 3));
+        }
+
+        [
+          { id: 'janta_1', n: 1, lines: [janta1Asc, janta1Desc] },
+          { id: 'janta_2', n: 2, lines: [janta2Asc, janta2Desc] },
+          { id: 'janta_3', n: 3, lines: [janta3Asc, janta3Desc] },
+          { id: 'janta_4', n: 4, lines: [janta4Asc, janta4Desc] },
+          { id: 'janta_5', n: 5, lines: [janta5Asc, janta5Desc] },
+          { id: 'janta_6', n: 6, lines: [janta6Asc, janta6Desc] }
+        ].forEach(ex => {
+          addExercise(ex.id, t('varisai_grp_janta'), t('varisai_janta_n', { n: ex.n }), ex.lines);
+        });
+
+        // 3. All 6 Vakra Varisai (1 to 6)
+        const vakra1Asc = [], vakra1Desc = [];
+        for (let i = 0; i < n - 2; i++) vakra1Asc.push(atA(i), atA(i + 2), atA(i + 1));
+        vakra1Asc.push(atA(n - 1));
+        for (let i = 0; i < n - 2; i++) vakra1Desc.push(atD(i), atD(i + 2), atD(i + 1));
+        vakra1Desc.push(atD(n - 1));
+
+        const vakra2Asc = [], vakra2Desc = [];
+        for (let i = 0; i < n - 2; i++) vakra2Asc.push(atA(i), atA(i + 1), atA(i + 2), atA(i + 1));
+        vakra2Asc.push(atA(n - 1));
+        for (let i = 0; i < n - 2; i++) vakra2Desc.push(atD(i), atD(i + 1), atD(i + 2), atD(i + 1));
+        vakra2Desc.push(atD(n - 1));
+
+        const vakra3Asc = [], vakra3Desc = [];
+        for (let i = 0; i < n - 2; i++) vakra3Asc.push(atA(i), atA(i + 2), atA(i + 1), atA(i));
+        vakra3Asc.push(...A);
+        for (let i = 0; i < n - 2; i++) vakra3Desc.push(atD(i), atD(i + 2), atD(i + 1), atD(i));
+        vakra3Desc.push(...D);
+
+        const vakra4Asc = [], vakra4Desc = [];
+        for (let i = 0; i <= n - 4; i++) vakra4Asc.push(atA(i), atA(i + 1), atA(i + 3), atA(i + 2));
+        for (let i = 0; i <= n - 4; i++) vakra4Desc.push(atD(i), atD(i + 1), atD(i + 3), atD(i + 2));
+
+        const vakra5Asc = [], vakra5Desc = [];
+        for (let i = 0; i <= n - 4; i++) vakra5Asc.push(atA(i), atA(i + 3), atA(i + 1), atA(i + 2));
+        for (let i = 0; i <= n - 4; i++) vakra5Desc.push(atD(i), atD(i + 3), atD(i + 1), atD(i + 2));
+
+        const vakra6Asc = [], vakra6Desc = [];
+        for (let i = 0; i <= n - 4; i++) vakra6Asc.push(atA(i), atA(i + 2), atA(i + 1), atA(i + 3));
+        for (let i = 0; i <= n - 4; i++) vakra6Desc.push(atD(i), atD(i + 2), atD(i + 1), atD(i + 3));
+
+        [
+          { id: 'vakra_1', n: 1, lines: [vakra1Asc, vakra1Desc] },
+          { id: 'vakra_2', n: 2, lines: [vakra2Asc, vakra2Desc] },
+          { id: 'vakra_3', n: 3, lines: [vakra3Asc, vakra3Desc] },
+          { id: 'vakra_4', n: 4, lines: [vakra4Asc, vakra4Desc] },
+          { id: 'vakra_5', n: 5, lines: [vakra5Asc, vakra5Desc] },
+          { id: 'vakra_6', n: 6, lines: [vakra6Asc, vakra6Desc] }
+        ].forEach(ex => {
+          addExercise(ex.id, t('varisai_grp_vakra'), t('varisai_vakra_n', { n: ex.n }), ex.lines);
+        });
+
+        return catalog;
+      }
+
+      function getActiveLessonLines() {
+        const catalog = getVarisaiCatalogForActiveRaga();
+        const found = catalog.find(item => item.id === state.lessonKey);
+        if (found) return found.lines;
+        state.lessonKey = 'arohanam_avarohanam';
+        return (catalog.find(item => item.id === 'arohanam_avarohanam') || catalog[0]).lines;
+      }
+
+      function getActiveLessonSteps() {
+        const catalog = getVarisaiCatalogForActiveRaga();
+        const found = catalog.find(item => item.id === state.lessonKey);
+        if (found) return found.steps;
+        state.lessonKey = 'arohanam_avarohanam';
+        return (catalog.find(item => item.id === 'arohanam_avarohanam') || catalog[0]).steps;
+      }
+
+      /**
+       * Evaluates sungHz against the nearest swarasthana of the active Raga across octaves
+       * so any valid swara of the Raga sung in tune yields a green trace and ✅ badge.
+       */
+      function evaluatePitchAgainstRaga(sungHz, baseSaOverrideHz = null) {
+        const nominalSaHz = baseSaOverrideHz || getBaseSaHz();
+        const rawTrueCentsFromSa = 1200 * Math.log2(sungHz / nominalSaHz);
+        const trueCentsFromSa = state.isCalibrating
+          ? rawTrueCentsFromSa
+          : rawTrueCentsFromSa - (state.calibrationOffsetCents || 0);
+
+        // If user is hovering/pressing a specific note card, evaluate against that exact note
+        if (state.sustainedNote && state.sustainedNote.swaraKey) {
+          const targetCents = getSwaraCentsFromSa(state.sustainedNote.swaraKey);
+          return {
+            deviationCents: trueCentsFromSa - targetCents,
+            centsFromSa: trueCentsFromSa,
+            nearestSwaraKey: state.sustainedNote.swaraKey
+          };
+        }
+
+        const uniqueKeys = getUniqueRagaSwaraKeys().filter(k => k !== 'S_TOP');
+        const octaveShifts = [-1200, 0, 1200];
+        let bestDev = Infinity;
+        let bestKey = 'S';
+
+        octaveShifts.forEach(shift => {
+          uniqueKeys.forEach(k => {
+            const c = getSwaraCentsFromSa(k) + shift;
+            const diff = trueCentsFromSa - c;
+            if (Math.abs(diff) < Math.abs(bestDev)) {
+              bestDev = diff;
+              bestKey = (shift === 1200 && k === 'S') ? 'S_TOP' : k;
+            }
+          });
+        });
+
+        return {
+          deviationCents: bestDev,
+          centsFromSa: trueCentsFromSa,
+          nearestSwaraKey: bestKey
+        };
+      }
+
+      // =========================================================================
+      // 6. YIN / NSDF PITCH DETECTION ENGINE + DRONE-COMB REJECTION
+      // =========================================================================
+
+      function detectPitchYIN(buffer, sampleRate, minRms = 0.0065, minClarity = 0.65, validLen = 0) {
+        const N = validLen > 0 ? Math.min(validLen, buffer.length) : buffer.length;
+        if (N < 512) return null;
+        let sumSq = 0;
+        for (let i = 0; i < N; i++) {
+          sumSq += buffer[i] * buffer[i];
+        }
+        const rms = Math.sqrt(sumSq / N);
+        if (rms < minRms) return null;
+
+        const minFreq = 55;
+        const maxFreq = 1200;
+        const tauMin = Math.max(2, Math.floor(sampleRate / maxFreq));
+        const tauMax = Math.min(Math.floor(N / 2), Math.ceil(sampleRate / minFreq));
+        const halfN = Math.floor(N / 2);
+        if (tauMax <= tauMin + 2) return null;
+
+        const yinBuffer = new Float32Array(tauMax + 1);
+        yinBuffer[0] = 1.0;
+        let runningSum = 0;
+
+        for (let tau = 1; tau <= tauMax; tau++) {
+          let diff = 0;
+          for (let i = 0; i < halfN; i++) {
+            const delta = buffer[i] - buffer[i + tau];
+            diff += delta * delta;
+          }
+          yinBuffer[tau] = diff;
+          runningSum += diff;
+          yinBuffer[tau] = runningSum > 0 ? (yinBuffer[tau] * tau) / runningSum : 1.0;
+        }
+
+        const threshold = 0.19;
+        let tauEstimate = -1;
+        for (let tau = tauMin; tau < tauMax; tau++) {
+          if (yinBuffer[tau] < threshold) {
+            while (tau + 1 < tauMax && yinBuffer[tau + 1] < yinBuffer[tau]) {
+              tau++;
+            }
+            tauEstimate = tau;
+            break;
+          }
+        }
+
+        if (tauEstimate === -1) {
+          let minVal = 1.0;
+          for (let tau = tauMin; tau < tauMax; tau++) {
+            if (yinBuffer[tau] < minVal) {
+              minVal = yinBuffer[tau];
+              tauEstimate = tau;
+            }
+          }
+          if (minVal > (1 - minClarity + 0.03)) return null;
+        }
+
+        let betterTau = tauEstimate;
+        if (tauEstimate > 1 && tauEstimate < tauMax - 1) {
+          const s0 = yinBuffer[tauEstimate - 1];
+          const s1 = yinBuffer[tauEstimate];
+          const s2 = yinBuffer[tauEstimate + 1];
+          const denom = 2 * (2 * s1 - s2 - s0);
+          if (Math.abs(denom) > 1e-9) {
+            betterTau = tauEstimate + (s2 - s0) / denom;
+          }
+        }
+
+        const frequency = sampleRate / betterTau;
+        const clarity = Math.max(0, Math.min(1, 1 - yinBuffer[tauEstimate]));
+        if (frequency < minFreq || frequency > maxFreq || clarity < minClarity) return null;
+
+        return { frequency, clarity, rms };
+      }
+
+      /**
+       * Linear time-domain periodic comb notch y[i] = x[i] - decay * x[i + P].
+       * Cancels a crystal-locked periodic drone of frequency `droneHz` AND all of its
+       * harmonics (k * droneHz) by >30 dB while preserving exact periodicity of any
+       * sung note at a different fundamental frequency.
+       */
+      function applyPeriodicCombNotch(srcBuf, srcLen, dstBuf, sampleRate, droneHz, decayFactor = 0.988) {
+        const period = sampleRate / droneHz;
+        const pInt = Math.floor(period);
+        const pFrac = period - pInt;
+        const outLen = srcLen - pInt - 2;
+        if (outLen < 512) return 0;
+        for (let i = 0; i < outLen; i++) {
+          const delayed = srcBuf[i + pInt] * (1 - pFrac) + srcBuf[i + pInt + 1] * pFrac;
+          dstBuf[i] = srcBuf[i] - decayFactor * delayed;
+        }
+        return outLen;
+      }
+
+      function resetDroneSingTracker(nowMs = performance.now()) {
+        state.droneEngageTimeMs = nowMs;
+        state.droneBleedRms = 0.005;
+        state.droneRawCentsRing = [];
+        state.droneVoicedCount = 0;
+        state.droneVoiceConfirmed = false;
+        state.droneSingStartMs = null;
+        state.droneLastVoiceMs = 0;
+      }
+
+      /**
+       * Detects live microphone singing pitch whether Tambura is Off or On.
+       * When Tambura is On:
+       *  1. Uses comb-notch cancellation of the exact Tambura fundamental period so any
+       *     non-drone swara (രി, ഗ, മ, ധ, നി, പ) is cleanly detected even over loud speakers.
+       *  2. Distinguishes real human singing on സ from quiet crystal-locked speaker bleed
+       *     using calibrated speaker bleed floor, vocal formant high-band energy, and
+       *     natural human vocal micro-vibrato (>1.8¢ jitter / >3.2¢ offset).
+       */
+      function detectMicPitch(buffer, sampleRate, nowMs) {
+        if (!state.isDroneOn) {
+          return detectPitchYIN(buffer, sampleRate, 0.0065, 0.66, buffer.length);
+        }
+
+        const N = buffer.length;
+        const saHz = getBaseSaHz();
+        let sumSq = 0;
+        let diffSq = 0;
+        for (let i = 1; i < N; i++) {
+          const s = buffer[i];
+          sumSq += s * s;
+          const d = s - buffer[i - 1];
+          diffSq += d * d;
+        }
+        const rawRms = Math.sqrt(sumSq / N);
+        if (rawRms < 0.005) return null;
+
+        const hfRms = Math.sqrt(diffSq / N);
+        const hfRatio = hfRms / Math.max(1e-6, rawRms);
+        // Pure sine-harmonic Tambura (harmonics 1..4) has hfRatio ~= 2*pi*(saHz/fs)*1.28
+        const expectedDroneHfRatio = 2 * Math.PI * (saHz / sampleRate) * 1.32;
+
+        if (!state.combBufA || state.combBufA.length !== N) {
+          state.combBufA = new Float32Array(N);
+          state.combBufB = new Float32Array(N);
+        }
+
+        // 1. Comb-cancel Tambura fundamental(s) to expose any sung note outside exact drone pitch
+        let combLen = 0;
+        let combBuf = state.combBufA;
+        if (state.droneMode === 'sa-only') {
+          combLen = applyPeriodicCombNotch(buffer, N, state.combBufA, sampleRate, saHz, 0.99);
+        } else {
+          // 0.5 * saHz period cancels both mandra Sa (0.5*saHz) and madhya Sa (1.0*saHz)
+          const len1 = applyPeriodicCombNotch(buffer, N, state.combBufA, sampleRate, saHz * 0.5, 0.985);
+          combLen = applyPeriodicCombNotch(state.combBufA, len1, state.combBufB, sampleRate, saHz * 0.75, 0.985);
+          combBuf = state.combBufB;
+        }
+
+        const combPitch = combLen >= 512
+          ? detectPitchYIN(combBuf, sampleRate, 0.0045, 0.57, combLen)
+          : null;
+        const rawPitch = detectPitchYIN(buffer, sampleRate, 0.0055, 0.62, N);
+
+        // Helper: check if a detected frequency is right on a Tambura string fundamental/octave
+        const isNearDroneFundamental = (freqHz) => {
+          const cents = 1200 * Math.log2(freqHz / saHz);
+          const modSa = Math.abs((((cents % 1200) + 1800) % 1200) - 600);
+          if (modSa < 42) return true;
+          if (state.droneMode === 'pa-sa') {
+            const centsPa = 1200 * Math.log2(freqHz / (saHz * 0.75));
+            const modPa = Math.abs((((centsPa % 1200) + 1800) % 1200) - 600);
+            if (modPa < 42) return true;
+          }
+          return false;
+        };
+
+        // If comb-cancelled signal cleanly finds a non-drone swara (e.g. Ri, Ga, Ma, Dha, Ni, or Pa in sa-only),
+        // it cannot be speaker bleed — return combPitch directly (since drone interference is cancelled out!)
+        if (combPitch && !isNearDroneFundamental(combPitch.frequency)) {
+          return { frequency: combPitch.frequency, clarity: Math.max(0.75, combPitch.clarity), rms: rawRms };
+        }
+
+        if (!rawPitch) return null;
+
+        // If rawPitch itself is away from the drone pitch, it is definitely the singer
+        if (!isNearDroneFundamental(rawPitch.frequency)) {
+          return rawPitch;
+        }
+
+        // rawPitch is near Sa (or Pa in pa-sa mode):
+        // First check if the singer is actually singing upper-octave സ̇ (2 * saHz), whose subharmonic
+        // in rawPitch can be pulled to 1 * saHz by anti-phase middle-Sa speaker bleed!
+        // Half-period sum 0.5*(x[i] + x[i + T_sa/2]) cancels odd harmonics (1*saHz, 3*saHz) of the
+        // middle-Sa drone while preserving 100% of upper-octave സ̇ (2*saHz, 4*saHz, 6*saHz...).
+        let candidatePitch = rawPitch;
+        let centsFromSa = 1200 * Math.log2(candidatePitch.frequency / saHz);
+        if (Math.abs(centsFromSa) < 45) {
+          const halfP = 0.5 * (sampleRate / saHz);
+          const hpInt = Math.floor(halfP);
+          const hpFrac = halfP - hpInt;
+          const hpLen = N - hpInt - 2;
+          if (hpLen >= 512) {
+            let hpSq = 0;
+            for (let i = 0; i < hpLen; i++) {
+              const del = buffer[i + hpInt] * (1 - hpFrac) + buffer[i + hpInt + 1] * hpFrac;
+              const v = 0.5 * (buffer[i] + del);
+              state.combBufB[i] = v;
+              hpSq += v * v;
+            }
+            const hpRms = Math.sqrt(hpSq / hpLen);
+            // Middle-Sa voice loses its strong 1*saHz fundamental in halfSum (hpRms/rawRms < 0.72),
+            // whereas upper-octave സ̇ (2*saHz) keeps >80% of total RMS and pitches cleanly near +1200¢!
+            if (hpRms > 0.78 * rawRms && hpRms > Math.max(0.008, state.droneBleedRms * 0.75)) {
+              const upperPitch = detectPitchYIN(state.combBufB, sampleRate, 0.005, 0.65, hpLen);
+              if (upperPitch) {
+                const upperCents = 1200 * Math.log2(upperPitch.frequency / saHz);
+                if (Math.abs(upperCents - 1200) < 55) {
+                  candidatePitch = { frequency: upperPitch.frequency, clarity: upperPitch.clarity, rms: rawRms };
+                  centsFromSa = upperCents;
+                }
+              }
+            }
+          }
+        }
+
+        // Distinguish human voice singing Sa / സ̇ vs quiet crystal-locked speaker bleed!
+        const nearestDroneCents = state.droneMode === 'pa-sa'
+          ? [ -1200, -498.045, 0, 701.955, 1200 ].reduce((best, c) => (Math.abs(centsFromSa - c) < Math.abs(centsFromSa - best) ? c : best), 0)
+          : Math.round(centsFromSa / 1200) * 1200;
+        const centsErrFromCrystalDrone = centsFromSa - nearestDroneCents;
+
+        state.droneRawCentsRing.push(centsErrFromCrystalDrone);
+        if (state.droneRawCentsRing.length > 6) state.droneRawCentsRing.shift();
+
+        let minC = Infinity, maxC = -Infinity;
+        for (let i = 0; i < state.droneRawCentsRing.length; i++) {
+          if (state.droneRawCentsRing[i] < minC) minC = state.droneRawCentsRing[i];
+          if (state.droneRawCentsRing[i] > maxC) maxC = state.droneRawCentsRing[i];
+        }
+        const pitchJitterCents = state.droneRawCentsRing.length >= 3 ? (maxC - minC) : 0;
+
+        // During initial 220ms after engaging drone/mic, calibrate peak speaker bleed if crystal-locked
+        const sinceEngageMs = nowMs - (state.droneEngageTimeMs || 0);
+        const looksLikeCrystalOscillator =
+          Math.abs(centsErrFromCrystalDrone) < 3.2 &&
+          pitchJitterCents < 1.9 &&
+          hfRatio < expectedDroneHfRatio * 1.95;
+
+        if (sinceEngageMs < 220 && looksLikeCrystalOscillator) {
+          state.droneBleedRms = Math.max(state.droneBleedRms, rawRms);
+          return null;
+        }
+
+        // Once human singing is already confirmed in this phrase, pass Sa straight through smoothly
+        if (state.droneVoiceConfirmed) {
+          return candidatePitch;
+        }
+
+        const hasVoiceEnergyJump = rawRms > Math.max(0.014, state.droneBleedRms * 1.95);
+        const hasVocalFormants = hfRatio > Math.max(0.075, expectedDroneHfRatio * 2.05) && rawRms > 0.008;
+        const hasHumanPitchMotion =
+          (Math.abs(centsErrFromCrystalDrone) >= 3.4 || pitchJitterCents >= 2.0) &&
+          rawRms > Math.max(0.008, state.droneBleedRms * 1.28);
+
+        if (hasVoiceEnergyJump || hasVocalFormants || hasHumanPitchMotion) {
+          return candidatePitch;
+        }
+
+        // Pure steady crystal-locked speaker bleed: gently track peak bleed envelope and ignore
+        state.droneBleedRms = Math.max(state.droneBleedRms * 0.9985, rawRms);
+        return null;
+      }
+
+      // =========================================================================
+      // 7. WEB AUDIO SYNTHESIS: TAMBURA DRONE, REFERENCE TONE & SUSTAINED HOVER/PRESS NOTE
+      // =========================================================================
+
+      function ensureAudioContext() {
+        if (!state.audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          state.audioCtx = new AudioContextClass();
+        }
+        if (state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume().catch(() => {});
+        }
+        return state.audioCtx;
+      }
+
+      // Unlock AudioContext on first user interaction anywhere on page
+      ['pointerdown', 'touchstart', 'keydown'].forEach(evtName => {
+        window.addEventListener(evtName, () => {
+          if (state.audioCtx && state.audioCtx.state === 'suspended') {
+            state.audioCtx.resume().catch(() => {});
+          }
+        }, { passive: true });
+      });
+
+      function ensureDroneMasterGain() {
+        const ctx = ensureAudioContext();
+        const now = ctx.currentTime;
+        if (!state.droneMasterGain) {
+          state.droneMasterGain = ctx.createGain();
+          state.droneMasterGain.gain.setValueAtTime(1.0, now);
+          state.droneMasterGain.connect(ctx.destination);
+        } else {
+          state.droneMasterGain.gain.cancelScheduledValues(now);
+          state.droneMasterGain.gain.setValueAtTime(Math.max(0.0001, state.droneMasterGain.gain.value), now);
+          state.droneMasterGain.gain.linearRampToValueAtTime(1.0, now + 0.04);
+        }
+        return state.droneMasterGain;
+      }
+
+      function pluckTamburaString(freqHz, durationSec, gainLevel) {
+        const ctx = ensureAudioContext();
+        const droneOut = ensureDroneMasterGain();
+        const now = ctx.currentTime;
+
+        const masterGain = ctx.createGain();
+        masterGain.gain.setValueAtTime(0.0001, now);
+        // Smooth exponential-target attack avoids high-frequency click transients in speaker bleed
+        masterGain.gain.setTargetAtTime(gainLevel, now, 0.045);
+        masterGain.gain.setTargetAtTime(0.0003, now + 0.16, durationSec * 0.34);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(freqHz * 4.5, now);
+        filter.frequency.exponentialRampToValueAtTime(freqHz * 2.4, now + durationSec);
+
+        masterGain.connect(filter);
+        filter.connect(droneOut);
+
+        const harmonics = [
+          { mult: 1, amp: 0.64, type: 'sine' },
+          { mult: 2, amp: 0.23, type: 'sine' },
+          { mult: 3, amp: 0.09, type: 'sine' },
+          { mult: 4, amp: 0.04, type: 'sine' }
+        ];
+
+        const stopAt = now + durationSec + 0.08;
+        state.droneOscs = (state.droneOscs || []).filter(item => item.stopAt > now);
+
+        harmonics.forEach(h => {
+          const osc = ctx.createOscillator();
+          const hGain = ctx.createGain();
+          osc.type = h.type;
+          osc.frequency.setValueAtTime(freqHz * h.mult, now);
+          hGain.gain.setValueAtTime(h.amp, now);
+          osc.connect(hGain);
+          hGain.connect(masterGain);
+          osc.start(now);
+          osc.stop(stopAt);
+          state.droneOscs.push({ osc, stopAt });
+        });
+      }
+
+      function startTamburaLoop() {
+        if (state.droneTimer) {
+          clearTimeout(state.droneTimer);
+          state.droneTimer = null;
+        }
+        let stringIdx = 0;
+        const playCycleStep = () => {
+          if (!state.isDroneOn) return;
+          const saHz = getBaseSaHz();
+          const paHz = saHz * 1.5;
+          const maHz = saHz * (4 / 3);
+          const cycleStrings = state.droneMode === 'sa-only'
+            ? [
+                { freq: saHz, dur: 2.6, gain: 0.052 }
+              ]
+            : state.droneMode === 'ma-sa'
+              ? [
+                  { freq: maHz * 0.5, dur: 3.0, gain: 0.048 },
+                  { freq: saHz,       dur: 2.8, gain: 0.052 },
+                  { freq: saHz,       dur: 2.8, gain: 0.052 },
+                  { freq: saHz * 0.5, dur: 3.2, gain: 0.058 }
+                ]
+              : [
+                  { freq: paHz * 0.5, dur: 3.0, gain: 0.048 },
+                  { freq: saHz,       dur: 2.8, gain: 0.052 },
+                  { freq: saHz,       dur: 2.8, gain: 0.052 },
+                  { freq: saHz * 0.5, dur: 3.2, gain: 0.058 }
+                ];
+          const st = cycleStrings[stringIdx % cycleStrings.length];
+          pluckTamburaString(st.freq, st.dur, st.gain);
+          stringIdx++;
+          const nextDelayMs = state.droneMode === 'sa-only'
+            ? 920
+            : (stringIdx % 4 === 1 ? 1100 : 820);
+          state.droneTimer = setTimeout(playCycleStep, nextDelayMs);
+        };
+        playCycleStep();
+      }
+
+      function updateDroneButtonUI() {
+        const wrap = document.getElementById('droneSplitWrap');
+        const btn = document.getElementById('btnToggleDrone');
+        const label = document.getElementById('droneBtnLabel');
+        const mode = document.getElementById('droneBtnMode');
+        if (wrap) wrap.classList.toggle('active', !!state.isDroneOn);
+        if (btn) btn.classList.toggle('active', !!state.isDroneOn);
+        if (label) label.textContent = t('tambura_off');
+        if (mode) {
+          // While it plays, wide screens also name the tuning ("തമ്പുരു · പ · സ"); phones keep the
+          // button short and show the tuning in its menu (.label-wide in the stylesheet).
+          const modeKey = state.droneMode === 'pa-sa'
+            ? 'drone_pa_sa'
+            : (state.droneMode === 'ma-sa' ? 'drone_ma_sa' : 'drone_sa_only');
+          mode.textContent = state.isDroneOn ? `· ${t(modeKey)}` : '';
+        }
+        syncAndroidKeepScreenOn();
+      }
+
+      function startTamburaDrone() {
+        ensureAudioContext();
+        // Silence any previous ringing strings cleanly before starting fresh cycle
+        if (state.droneOscs && state.droneOscs.length > 0 && state.audioCtx) {
+          const now = state.audioCtx.currentTime;
+          state.droneOscs.forEach(item => {
+            try { item.osc.stop(now + 0.02); } catch (_) {}
+          });
+          state.droneOscs = [];
+        }
+        state.isDroneOn = true;
+        resetDroneSingTracker(performance.now());
+        updateDroneButtonUI();
+        startTamburaLoop();
+      }
+
+      function stopTamburaDrone() {
+        state.isDroneOn = false;
+        resetDroneSingTracker(performance.now());
+        if (state.droneTimer) {
+          clearTimeout(state.droneTimer);
+          state.droneTimer = null;
+        }
+        if (state.audioCtx && state.droneMasterGain) {
+          const now = state.audioCtx.currentTime;
+          try {
+            state.droneMasterGain.gain.cancelScheduledValues(now);
+            state.droneMasterGain.gain.setValueAtTime(Math.max(0.0001, state.droneMasterGain.gain.value), now);
+            state.droneMasterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+          } catch (_) {}
+          if (state.droneOscs && state.droneOscs.length > 0) {
+            state.droneOscs.forEach(item => {
+              try { item.osc.stop(now + 0.14); } catch (_) {}
+            });
+            state.droneOscs = [];
+          }
+        }
+        updateDroneButtonUI();
+      }
+
+      function toggleTamburaDrone() {
+        if (state.isDroneOn) {
+          stopTamburaDrone();
+        } else {
+          startTamburaDrone();
+        }
+      }
+
+      // =========================================================================
+      // 7. MULTI-INSTRUMENT & HUMAN VOCAL SYNTHESIZER WITH SMOOTH LEGATO GLIDE
+      //    Supports:
+      //    - harmonium    : ഹാർമോണിയം (Indian hand-pumped brass free-reed harmonium)
+      //    - piano        : പിയാനോ (Felt-hammer grand piano with warm soundboard)
+      //    - violin       : വയലിൻ (Carnatic bowed violin with spruce/maple body modes & gamaka vibrato)
+      //    - guitar       : ഗിറ്റാർ (Acoustic plucked guitar with spruce soundbox resonance)
+      //    - flute        : പുല്ലാങ്കുഴൽ (Carnatic bamboo Venu flute with breathy embouchure & overtones)
+      //    - veena        : വീണ (Saraswati Veena with jackwood kudam & jawari bridge shimmer)
+      //    - vocal_male   : പുരുഷ ശബ്ദം (Human male vocalist with Rosenberg glottal source & 4-formant vocal tract)
+      //    - vocal_female : സ്ത്രീ ശബ്ദം (Human female vocalist in natural soprano/mezzo register & female vocal tract formants)
+      // =========================================================================
+
+      const INSTRUMENT_LABELS = {
+        harmonium:    'ഹാർമോണിയം',
+        piano:        'പിയാനോ',
+        violin:       'വയലിൻ',
+        guitar:       'ഗിറ്റാർ',
+        flute:        'പുല്ലാങ്കുഴൽ',
+        veena:        'വീണ',
+        vocal_male:   'പുരുഷ ശബ്ദം',
+        vocal_female: 'സ്ത്രീ ശബ്ദം'
+      };
+
+      const cachedPeriodicWaves = {};
+      let cachedAirPuffBuffer = null;
+
+      function getInstrumentPeriodicWave(ctx, type) {
+        if (cachedPeriodicWaves[type]) return cachedPeriodicWaves[type];
+        let amps;
+        let phaseFn = (k) => (k % 2 === 1 ? 0.15 : -0.10);
+
+        if (type === 'harmonium') {
+          amps = [0, 1.00, 0.82, 0.64, 0.38, 0.28, 0.18, 0.12, 0.075, 0.048, 0.030, 0.018, 0.011, 0.007, 0.004, 0.002, 0.001];
+          phaseFn = (k) => (k % 2 === 1 ? 0.18 : -0.12);
+        } else if (type === 'violin') {
+          // Helmholtz bowed string: 1/k sawtooth richness with bowed torsional roll-off
+          amps = [0];
+          for (let k = 1; k <= 20; k++) {
+            amps.push((1 / k) * Math.exp(-0.045 * (k - 1)));
+          }
+          phaseFn = (k) => (k % 2 === 0 ? 0.25 : -0.20);
+        } else if (type === 'flute') {
+          // Open bamboo cylindrical pipe: pure fundamental + sweet 2nd & 3rd overtones
+          amps = [0, 1.00, 0.44, 0.22, 0.07, 0.035, 0.015, 0.006, 0.002];
+          phaseFn = () => 0.0;
+        } else if (type === 'piano') {
+          // Felt hammer struck string: rich fundamental & lower partials with gentle upper roll-off
+          amps = [0, 1.00, 0.72, 0.48, 0.32, 0.21, 0.14, 0.09, 0.055, 0.032, 0.018, 0.009, 0.004];
+          phaseFn = (k) => 0.08 * k;
+        } else if (type === 'guitar') {
+          // Plucked acoustic string
+          amps = [0, 1.00, 0.84, 0.68, 0.52, 0.38, 0.26, 0.18, 0.12, 0.08, 0.05, 0.03, 0.018, 0.01];
+          phaseFn = (k) => (k % 2 === 1 ? 0.12 : -0.18);
+        } else if (type === 'veena') {
+          // Saraswati Veena: brass string over curved jawari bridge (rich upper-mid harmonics k=3..9)
+          amps = [0, 1.00, 0.88, 0.76, 0.62, 0.50, 0.40, 0.30, 0.22, 0.15, 0.10, 0.065, 0.04, 0.025, 0.015, 0.008];
+          phaseFn = (k) => 0.14 * Math.sin(k * 0.7);
+        } else if (type === 'glottal_male') {
+          // Rosenberg glottal pulse for male vocal folds (rich harmonic spectrum k=1..24)
+          amps = [0];
+          for (let k = 1; k <= 24; k++) {
+            amps.push(1 / Math.pow(k, 1.28));
+          }
+          phaseFn = (k) => -0.22 * k;
+        } else if (type === 'glottal_female') {
+          // Smoother glottal pulse for female vocal folds with luminous head-voice harmonics
+          amps = [0];
+          for (let k = 1; k <= 20; k++) {
+            amps.push(1 / Math.pow(k, 1.42));
+          }
+          phaseFn = (k) => -0.18 * k;
+        } else {
+          amps = [0, 1.0, 0.5, 0.25];
+        }
+
+        const real = new Float32Array(amps.length);
+        const imag = new Float32Array(amps.length);
+        for (let k = 1; k < amps.length; k++) {
+          const ph = phaseFn(k);
+          real[k] = amps[k] * Math.sin(ph);
+          imag[k] = amps[k] * Math.cos(ph);
+        }
+        cachedPeriodicWaves[type] = ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+        return cachedPeriodicWaves[type];
+      }
+
+      function getBellowsAirNoiseBuffer(ctx) {
+        if (cachedAirPuffBuffer) return cachedAirPuffBuffer;
+        const len = ctx.sampleRate * 2;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let b0 = 0, b1 = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.992 * b0 + white * 0.04;
+          b1 = 0.960 * b1 + white * 0.05;
+          data[i] = (b0 + b1) * 0.25;
+        }
+        cachedAirPuffBuffer = buf;
+        return cachedAirPuffBuffer;
+      }
+
+      function getVocalFormantTable(isFemale, vowelType) {
+        // 4-formant vocal tract frequencies (F1, F2, F3, F4), bandwidth Qs, and relative gains
+        if (isFemale) {
+          if (vowelType === 'i') {
+            return [
+              { freq: 360,  Q: 5.5, gain: 1.00 },
+              { freq: 2540, Q: 7.5, gain: 0.62 },
+              { freq: 3220, Q: 8.5, gain: 0.35 },
+              { freq: 3880, Q: 9.5, gain: 0.20 }
+            ];
+          }
+          return [
+            { freq: 810,  Q: 5.5, gain: 1.00 },
+            { freq: 1460, Q: 6.8, gain: 0.78 },
+            { freq: 2920, Q: 8.2, gain: 0.42 },
+            { freq: 3820, Q: 9.2, gain: 0.25 }
+          ];
+        } else {
+          if (vowelType === 'i') {
+            return [
+              { freq: 305,  Q: 5.5, gain: 1.00 },
+              { freq: 2160, Q: 7.2, gain: 0.58 },
+              { freq: 2860, Q: 8.2, gain: 0.36 },
+              { freq: 3360, Q: 9.0, gain: 0.24 }
+            ];
+          }
+          return [
+            { freq: 650,  Q: 5.5, gain: 1.00 },
+            { freq: 1150, Q: 6.5, gain: 0.76 },
+            { freq: 2480, Q: 8.0, gain: 0.44 },
+            { freq: 3320, Q: 9.0, gain: 0.28 }
+          ];
+        }
+      }
+
+      function isPluckedOrStruckInstrument(instId) {
+        return instId === 'piano' || instId === 'guitar' || instId === 'veena';
+      }
+
+      /**
+       * Creates an acoustic instrument or human vocal voice for the given frequency and swara.
+       * Supports continuous legato pitch gliding (`freqTargets`) and vowel morphing (`updateVowel`)
+       * so transitions between notes have zero silence gap.
+       */
+      function createInstrumentVoice(freqHz, swaraKey = 'S', durationSec = null, instrumentOverride = null) {
+        const ctx = ensureAudioContext();
+        const now = ctx.currentTime;
+        const inst = instrumentOverride || state.instrument || 'harmonium';
+        const sw = SWARAS[swaraKey] || SWARAS.S;
+        const vowelType = sw.vowelType || 'a';
+
+        const masterGain = ctx.createGain();
+        const sources = [];
+        const freqTargets = [];
+        let baseGain = 0.23;
+        let trackingLowpass = null;
+        let trackingMult = 8.5;
+        let trackingMin = 1500;
+        let trackingMax = 2600;
+        let updateVowelFn = null;
+        let rearticulateFn = null;
+
+        // 1. HUMAN MALE OR FEMALE VOCALIST (പുരുഷ ശബ്ദം / സ്ത്രീ ശബ്ദം)
+        if (inst === 'vocal_male' || inst === 'vocal_female') {
+          const isFemale = inst === 'vocal_female';
+          // Natural female singing voice is in the soprano/mezzo register (1 octave above male baritone E3=164.8Hz)
+          const pitchMult = (isFemale && getBaseSaHz() < 230) ? 2.0 : 1.0;
+          const voiceFreq = freqHz * pitchMult;
+          baseGain = isFemale ? 0.28 : 0.30;
+
+          masterGain.gain.setValueAtTime(0.0001, now);
+          masterGain.gain.linearRampToValueAtTime(baseGain * 0.82, now + 0.042);
+          masterGain.gain.linearRampToValueAtTime(baseGain, now + 0.095);
+
+          const glottalWave = getInstrumentPeriodicWave(ctx, isFemale ? 'glottal_female' : 'glottal_male');
+          const detune1 = Math.pow(2, -1.8 / 1200);
+          const detune2 = Math.pow(2, +1.8 / 1200);
+
+          const osc1 = ctx.createOscillator();
+          osc1.setPeriodicWave(glottalWave);
+          osc1.frequency.setValueAtTime(voiceFreq * detune1, now);
+
+          const osc2 = ctx.createOscillator();
+          osc2.setPeriodicWave(glottalWave);
+          osc2.frequency.setValueAtTime(voiceFreq * detune2, now);
+
+          // Warm chest/fundamental reinforcement sine oscillator
+          const chestOsc = ctx.createOscillator();
+          chestOsc.type = 'sine';
+          chestOsc.frequency.setValueAtTime(voiceFreq, now);
+
+          freqTargets.push(
+            { param: osc1.frequency, mult: pitchMult * detune1 },
+            { param: osc2.frequency, mult: pitchMult * detune2 },
+            { param: chestOsc.frequency, mult: pitchMult }
+          );
+
+          // Natural human vocal vibrato (~5.1 Hz)
+          const vibLfo = ctx.createOscillator();
+          vibLfo.type = 'sine';
+          vibLfo.frequency.setValueAtTime(isFemale ? 5.3 : 4.9, now);
+          const vibGain = ctx.createGain();
+          vibGain.gain.setValueAtTime(voiceFreq * (isFemale ? 0.0042 : 0.0038), now);
+          vibLfo.connect(vibGain);
+          vibGain.connect(osc1.frequency);
+          vibGain.connect(osc2.frequency);
+          vibGain.connect(chestOsc.frequency);
+          freqTargets.push({ param: vibGain.gain, mult: pitchMult * (isFemale ? 0.0042 : 0.0038) });
+
+          const sourceMix = ctx.createGain();
+          sourceMix.gain.setValueAtTime(0.55, now);
+          osc1.connect(sourceMix);
+          osc2.connect(sourceMix);
+
+          // Aspiration breath warmth
+          const breathSrc = ctx.createBufferSource();
+          breathSrc.buffer = getBellowsAirNoiseBuffer(ctx);
+          breathSrc.loop = true;
+          const breathGain = ctx.createGain();
+          breathGain.gain.setValueAtTime(isFemale ? 0.022 : 0.016, now);
+          breathSrc.connect(breathGain);
+          breathGain.connect(sourceMix);
+
+          // Parallel 4-Formant Vocal Tract Filter Bank
+          const formantSpecs = getVocalFormantTable(isFemale, vowelType);
+          const formantSumming = ctx.createGain();
+          formantSumming.gain.setValueAtTime(1.35, now);
+
+          const formantNodes = formantSpecs.map(spec => {
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(spec.freq, now);
+            bp.Q.setValueAtTime(spec.Q, now);
+            const fg = ctx.createGain();
+            fg.gain.setValueAtTime(spec.gain, now);
+            sourceMix.connect(bp);
+            bp.connect(fg);
+            fg.connect(formantSumming);
+            return { bp, fg };
+          });
+
+          // Blend warm fundamental chest resonance with formant-shaped vocal tract output
+          const chestGain = ctx.createGain();
+          chestGain.gain.setValueAtTime(isFemale ? 0.24 : 0.28, now);
+          chestOsc.connect(chestGain);
+          chestGain.connect(masterGain);
+
+          const smoothLowpass = ctx.createBiquadFilter();
+          smoothLowpass.type = 'lowpass';
+          smoothLowpass.frequency.setValueAtTime(isFemale ? 4400 : 3800, now);
+          formantSumming.connect(smoothLowpass);
+          smoothLowpass.connect(masterGain);
+          masterGain.connect(ctx.destination);
+
+          updateVowelFn = (newVowelType, tNow) => {
+            const nextSpecs = getVocalFormantTable(isFemale, newVowelType || 'a');
+            formantNodes.forEach((node, i) => {
+              const s = nextSpecs[i];
+              if (!s) return;
+              node.bp.frequency.cancelScheduledValues(tNow);
+              node.bp.frequency.setValueAtTime(Math.max(150, node.bp.frequency.value), tNow);
+              node.bp.frequency.exponentialRampToValueAtTime(s.freq, tNow + 0.048);
+              node.fg.gain.cancelScheduledValues(tNow);
+              node.fg.gain.setValueAtTime(node.fg.gain.value, tNow);
+              node.fg.gain.linearRampToValueAtTime(s.gain, tNow + 0.048);
+            });
+          };
+
+          sources.push(osc1, osc2, chestOsc, vibLfo, breathSrc);
+        }
+        // 2. CARNATIC VIOLIN (വയലിൻ)
+        else if (inst === 'violin') {
+          baseGain = 0.24;
+          masterGain.gain.setValueAtTime(0.0001, now);
+          masterGain.gain.linearRampToValueAtTime(baseGain * 0.78, now + 0.045);
+          masterGain.gain.linearRampToValueAtTime(baseGain, now + 0.11);
+
+          const violinWave = getInstrumentPeriodicWave(ctx, 'violin');
+          const detune1 = Math.pow(2, -2.0 / 1200);
+          const detune2 = Math.pow(2, +2.0 / 1200);
+
+          const osc1 = ctx.createOscillator();
+          osc1.setPeriodicWave(violinWave);
+          osc1.frequency.setValueAtTime(freqHz * detune1, now);
+
+          const osc2 = ctx.createOscillator();
+          osc2.setPeriodicWave(violinWave);
+          osc2.frequency.setValueAtTime(freqHz * detune2, now);
+
+          freqTargets.push(
+            { param: osc1.frequency, mult: detune1 },
+            { param: osc2.frequency, mult: detune2 }
+          );
+
+          // Expressive Carnatic violin gamaka vibrato (5.4 Hz)
+          const vibLfo = ctx.createOscillator();
+          vibLfo.type = 'sine';
+          vibLfo.frequency.setValueAtTime(5.4, now);
+          const vibGain = ctx.createGain();
+          vibGain.gain.setValueAtTime(freqHz * 0.0040, now);
+          vibLfo.connect(vibGain);
+          vibGain.connect(osc1.frequency);
+          vibGain.connect(osc2.frequency);
+          freqTargets.push({ param: vibGain.gain, mult: 0.0040 });
+
+          const g1 = ctx.createGain(); g1.gain.setValueAtTime(0.48, now);
+          const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.46, now);
+          osc1.connect(g1); osc2.connect(g2);
+
+          // Violin body resonances (285 Hz air mode, 540 Hz spruce plate, 2450 Hz bridge hill)
+          const airMode = ctx.createBiquadFilter();
+          airMode.type = 'peaking'; airMode.frequency.setValueAtTime(285, now); airMode.Q.setValueAtTime(1.8, now); airMode.gain.setValueAtTime(4.5, now);
+
+          const woodMode = ctx.createBiquadFilter();
+          woodMode.type = 'peaking'; woodMode.frequency.setValueAtTime(540, now); woodMode.Q.setValueAtTime(1.5, now); woodMode.gain.setValueAtTime(3.8, now);
+
+          const bridgeHill = ctx.createBiquadFilter();
+          bridgeHill.type = 'peaking'; bridgeHill.frequency.setValueAtTime(2400, now); bridgeHill.Q.setValueAtTime(2.0, now); bridgeHill.gain.setValueAtTime(2.5, now);
+
+          trackingLowpass = ctx.createBiquadFilter();
+          trackingLowpass.type = 'lowpass';
+          trackingMult = 10.5; trackingMin = 1900; trackingMax = 3400;
+          trackingLowpass.frequency.setValueAtTime(Math.min(trackingMax, Math.max(trackingMin, freqHz * trackingMult)), now);
+          trackingLowpass.Q.setValueAtTime(0.7, now);
+
+          g1.connect(masterGain);
+          g2.connect(masterGain);
+          masterGain.connect(airMode);
+          airMode.connect(woodMode);
+          woodMode.connect(bridgeHill);
+          bridgeHill.connect(trackingLowpass);
+          trackingLowpass.connect(ctx.destination);
+
+          sources.push(osc1, osc2, vibLfo);
+        }
+        // 3. CARNATIC BAMBOO FLUTE / VENU (പുല്ലാങ്കുഴൽ)
+        else if (inst === 'flute') {
+          baseGain = 0.27;
+          masterGain.gain.setValueAtTime(0.0001, now);
+          masterGain.gain.linearRampToValueAtTime(baseGain * 0.85, now + 0.040);
+          masterGain.gain.linearRampToValueAtTime(baseGain, now + 0.095);
+
+          // Bamboo flute typically sounds in the sweet upper-middle register
+          const fluteMult = getBaseSaHz() < 190 ? 2.0 : 1.0;
+          const fluteHz = freqHz * fluteMult;
+          const fluteWave = getInstrumentPeriodicWave(ctx, 'flute');
+
+          const osc1 = ctx.createOscillator();
+          osc1.setPeriodicWave(fluteWave);
+          osc1.frequency.setValueAtTime(fluteHz, now);
+
+          const osc2 = ctx.createOscillator();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(fluteHz * 2.0, now);
+
+          freqTargets.push(
+            { param: osc1.frequency, mult: fluteMult },
+            { param: osc2.frequency, mult: fluteMult * 2.0 }
+          );
+
+          // Breath vibrato (4.8 Hz)
+          const vibLfo = ctx.createOscillator();
+          vibLfo.type = 'sine';
+          vibLfo.frequency.setValueAtTime(4.8, now);
+          const vibGain = ctx.createGain();
+          vibGain.gain.setValueAtTime(fluteHz * 0.0032, now);
+          vibLfo.connect(vibGain);
+          vibGain.connect(osc1.frequency);
+          vibGain.connect(osc2.frequency);
+          freqTargets.push({ param: vibGain.gain, mult: fluteMult * 0.0032 });
+
+          const g1 = ctx.createGain(); g1.gain.setValueAtTime(0.76, now);
+          const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.14, now);
+          osc1.connect(g1); osc2.connect(g2);
+          g1.connect(masterGain); g2.connect(masterGain);
+
+          // Embouchure breath chiff noise
+          const airSrc = ctx.createBufferSource();
+          airSrc.buffer = getBellowsAirNoiseBuffer(ctx);
+          airSrc.loop = true;
+          const airBp = ctx.createBiquadFilter();
+          airBp.type = 'bandpass';
+          airBp.frequency.setValueAtTime(1450, now);
+          airBp.Q.setValueAtTime(1.8, now);
+          const airGain = ctx.createGain();
+          airGain.gain.setValueAtTime(0.036, now);
+          airGain.gain.exponentialRampToValueAtTime(0.015, now + 0.06);
+          airSrc.connect(airBp); airBp.connect(airGain); airGain.connect(masterGain);
+
+          const bambooBody = ctx.createBiquadFilter();
+          bambooBody.type = 'peaking';
+          bambooBody.frequency.setValueAtTime(760, now);
+          bambooBody.Q.setValueAtTime(1.2, now);
+          bambooBody.gain.setValueAtTime(2.6, now);
+
+          trackingLowpass = ctx.createBiquadFilter();
+          trackingLowpass.type = 'lowpass';
+          trackingMult = 6.0 * fluteMult; trackingMin = 1400; trackingMax = 2800;
+          trackingLowpass.frequency.setValueAtTime(Math.min(trackingMax, Math.max(trackingMin, freqHz * trackingMult)), now);
+
+          masterGain.connect(bambooBody);
+          bambooBody.connect(trackingLowpass);
+          trackingLowpass.connect(ctx.destination);
+
+          sources.push(osc1, osc2, vibLfo, airSrc);
+        }
+        // 4. PLUCKED / STRUCK INSTRUMENTS: PIANO (പിയാനോ), GUITAR (ഗിറ്റാർ), VEENA (വീണ)
+        else if (inst === 'piano' || inst === 'guitar' || inst === 'veena') {
+          baseGain = inst === 'piano' ? 0.28 : (inst === 'veena' ? 0.26 : 0.27);
+          const wave = getInstrumentPeriodicWave(ctx, inst);
+          const detune1 = Math.pow(2, -1.4 / 1200);
+          const detune2 = Math.pow(2, +1.4 / 1200);
+
+          const osc1 = ctx.createOscillator();
+          osc1.setPeriodicWave(wave);
+          osc1.frequency.setValueAtTime(freqHz * detune1, now);
+
+          const osc2 = ctx.createOscillator();
+          osc2.setPeriodicWave(wave);
+          osc2.frequency.setValueAtTime(freqHz * detune2, now);
+
+          const subOsc = ctx.createOscillator();
+          subOsc.type = 'sine';
+          subOsc.frequency.setValueAtTime(freqHz, now);
+
+          freqTargets.push(
+            { param: osc1.frequency, mult: detune1 },
+            { param: osc2.frequency, mult: detune2 },
+            { param: subOsc.frequency, mult: 1.0 }
+          );
+
+          const g1 = ctx.createGain(); g1.gain.setValueAtTime(0.45, now);
+          const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.43, now);
+          const gSub = ctx.createGain(); gSub.gain.setValueAtTime(0.20, now);
+          osc1.connect(g1); osc2.connect(g2); subOsc.connect(gSub);
+          g1.connect(masterGain); g2.connect(masterGain); gSub.connect(masterGain);
+
+          const bodyRes = ctx.createBiquadFilter();
+          bodyRes.type = 'peaking';
+          bodyRes.frequency.setValueAtTime(inst === 'piano' ? 320 : (inst === 'guitar' ? 240 : 360), now);
+          bodyRes.Q.setValueAtTime(1.4, now);
+          bodyRes.gain.setValueAtTime(3.6, now);
+
+          const shimmerRes = ctx.createBiquadFilter();
+          shimmerRes.type = 'peaking';
+          shimmerRes.frequency.setValueAtTime(inst === 'veena' ? 1420 : 1100, now);
+          shimmerRes.Q.setValueAtTime(inst === 'veena' ? 2.2 : 1.4, now);
+          shimmerRes.gain.setValueAtTime(inst === 'veena' ? 3.8 : 1.8, now);
+
+          trackingLowpass = ctx.createBiquadFilter();
+          trackingLowpass.type = 'lowpass';
+          trackingMult = 5.5; trackingMin = 1200; trackingMax = 3200;
+
+          const triggerStrikeEnvelope = (tNow, targetHz) => {
+            masterGain.gain.cancelScheduledValues(tNow);
+            masterGain.gain.setValueAtTime(Math.max(0.001, masterGain.gain.value * 0.35), tNow);
+            masterGain.gain.linearRampToValueAtTime(baseGain * 1.15, tNow + 0.012);
+            masterGain.gain.exponentialRampToValueAtTime(baseGain * 0.72, tNow + 0.28);
+            masterGain.gain.exponentialRampToValueAtTime(baseGain * 0.48, tNow + 1.60);
+
+            const startCutoff = Math.min(4200, Math.max(1800, targetHz * 11));
+            const sustainCutoff = Math.min(2600, Math.max(1100, targetHz * 5.2));
+            trackingLowpass.frequency.cancelScheduledValues(tNow);
+            trackingLowpass.frequency.setValueAtTime(startCutoff, tNow);
+            trackingLowpass.frequency.exponentialRampToValueAtTime(sustainCutoff, tNow + 0.32);
+          };
+
+          triggerStrikeEnvelope(now, freqHz);
+          rearticulateFn = (tNow, _isSameNote, nextHz) => {
+            triggerStrikeEnvelope(tNow, nextHz || freqHz);
+          };
+
+          masterGain.connect(bodyRes);
+          bodyRes.connect(shimmerRes);
+          shimmerRes.connect(trackingLowpass);
+          trackingLowpass.connect(ctx.destination);
+
+          sources.push(osc1, osc2, subOsc);
+        }
+        // 5. DEFAULT: INDIAN HARMONIUM (ഹാർമോണിയം)
+        else {
+          baseGain = 0.23;
+          const reedWave = getInstrumentPeriodicWave(ctx, 'harmonium');
+          masterGain.gain.setValueAtTime(0.0001, now);
+          masterGain.gain.linearRampToValueAtTime(0.18, now + 0.035);
+          masterGain.gain.linearRampToValueAtTime(baseGain, now + 0.085);
+
+          const woodBodyFilter = ctx.createBiquadFilter();
+          woodBodyFilter.type = 'peaking';
+          woodBodyFilter.frequency.setValueAtTime(440, now);
+          woodBodyFilter.Q.setValueAtTime(1.3, now);
+          woodBodyFilter.gain.setValueAtTime(4.0, now);
+
+          const reedPresenceFilter = ctx.createBiquadFilter();
+          reedPresenceFilter.type = 'peaking';
+          reedPresenceFilter.frequency.setValueAtTime(1180, now);
+          reedPresenceFilter.Q.setValueAtTime(1.65, now);
+          reedPresenceFilter.gain.setValueAtTime(2.8, now);
+
+          trackingLowpass = ctx.createBiquadFilter();
+          trackingLowpass.type = 'lowpass';
+          trackingMult = 8.5; trackingMin = 1500; trackingMax = 2450;
+          trackingLowpass.frequency.setValueAtTime(Math.min(trackingMax, Math.max(trackingMin, freqHz * trackingMult)), now);
+          trackingLowpass.Q.setValueAtTime(0.8, now);
+
+          masterGain.connect(woodBodyFilter);
+          woodBodyFilter.connect(reedPresenceFilter);
+          reedPresenceFilter.connect(trackingLowpass);
+          trackingLowpass.connect(ctx.destination);
+
+          const bellowsLfo = ctx.createOscillator();
+          const bellowsDepth = ctx.createGain();
+          bellowsLfo.type = 'sine';
+          bellowsLfo.frequency.setValueAtTime(1.25, now);
+          bellowsDepth.gain.setValueAtTime(0.006, now);
+          bellowsLfo.connect(bellowsDepth);
+          bellowsDepth.connect(masterGain.gain);
+
+          const detune1 = Math.pow(2, -1.6 / 1200);
+          const detune2 = Math.pow(2, +1.6 / 1200);
+
+          const reedOsc1 = ctx.createOscillator();
+          reedOsc1.setPeriodicWave(reedWave);
+          reedOsc1.frequency.setValueAtTime(freqHz * detune1, now);
+
+          const reedOsc2 = ctx.createOscillator();
+          reedOsc2.setPeriodicWave(reedWave);
+          reedOsc2.frequency.setValueAtTime(freqHz * detune2, now);
+
+          const subReedOsc = ctx.createOscillator();
+          subReedOsc.setPeriodicWave(reedWave);
+          subReedOsc.frequency.setValueAtTime(freqHz * 0.5, now);
+
+          freqTargets.push(
+            { param: reedOsc1.frequency, mult: detune1 },
+            { param: reedOsc2.frequency, mult: detune2 },
+            { param: subReedOsc.frequency, mult: 0.5 }
+          );
+
+          const reed1Gain = ctx.createGain(); reed1Gain.gain.setValueAtTime(0.46, now);
+          const reed2Gain = ctx.createGain(); reed2Gain.gain.setValueAtTime(0.44, now);
+          const subReedGain = ctx.createGain(); subReedGain.gain.setValueAtTime(0.11, now);
+
+          reedOsc1.connect(reed1Gain); reedOsc2.connect(reed2Gain); subReedOsc.connect(subReedGain);
+          reed1Gain.connect(masterGain); reed2Gain.connect(masterGain); subReedGain.connect(masterGain);
+
+          const airSource = ctx.createBufferSource();
+          airSource.buffer = getBellowsAirNoiseBuffer(ctx);
+          airSource.loop = true;
+          const airBandpass = ctx.createBiquadFilter();
+          airBandpass.type = 'bandpass';
+          airBandpass.frequency.setValueAtTime(920, now);
+          airBandpass.Q.setValueAtTime(2.2, now);
+          const airGain = ctx.createGain();
+          airGain.gain.setValueAtTime(0.024, now);
+          airGain.gain.exponentialRampToValueAtTime(0.006, now + 0.045);
+
+          airSource.connect(airBandpass);
+          airBandpass.connect(airGain);
+          airGain.connect(masterGain);
+
+          sources.push(reedOsc1, reedOsc2, subReedOsc, bellowsLfo, airSource);
+        }
+
+        if (!rearticulateFn) {
+          rearticulateFn = (tNow, isSameNote) => {
+            masterGain.gain.cancelScheduledValues(tNow);
+            const curVal = Math.max(0.01, masterGain.gain.value);
+            masterGain.gain.setValueAtTime(curVal, tNow);
+            if (isSameNote) {
+              // Gentle legato tongue/bow/bellows re-articulation for repeated notes (e.g. സ സ in Janta Varisai) without going silent
+              masterGain.gain.linearRampToValueAtTime(baseGain * 0.45, tNow + 0.022);
+              masterGain.gain.linearRampToValueAtTime(baseGain, tNow + 0.062);
+            } else {
+              // Seamless legato transition with zero silence gap
+              masterGain.gain.linearRampToValueAtTime(baseGain * 0.94, tNow + 0.015);
+              masterGain.gain.linearRampToValueAtTime(baseGain, tNow + 0.045);
+            }
+          };
+        }
+
+        if (durationSec !== null) {
+          const holdUntil = now + Math.max(0.08, durationSec - 0.10);
+          masterGain.gain.setValueAtTime(baseGain * 0.92, holdUntil);
+          masterGain.gain.exponentialRampToValueAtTime(0.0003, now + durationSec);
+        }
+
+        sources.forEach(s => s.start(now));
+
+        if (durationSec !== null) {
+          sources.forEach(s => {
+            try { s.stop(now + durationSec + 0.05); } catch (_) {}
+          });
+        }
+
+        return {
+          instrumentId: inst,
+          gainNode: masterGain,
+          baseGain,
+          sources,
+          freqTargets,
+          trackingLowpass,
+          trackingMult,
+          trackingMin,
+          trackingMax,
+          updateVowel: updateVowelFn,
+          rearticulate: rearticulateFn
+        };
+      }
+
+      function playReferenceSwaraTone(freqHz, durationSec = 0.85, swaraKey = 'S') {
+        createInstrumentVoice(freqHz, swaraKey, durationSec);
+      }
+
+      function clearHoverLeaveTimer() {
+        if (state.hoverLeaveTimer) {
+          clearTimeout(state.hoverLeaveTimer);
+          state.hoverLeaveTimer = null;
+        }
+      }
+
+      /**
+       * Smoothly glides an already-active voice to a new swara/frequency with ZERO silence gap,
+       * or starts a new voice if none is currently active.
+       */
+      function startSustainedSwaraTone(swaraKey, freqHz, cardEl, forceRearticulate = false) {
+        clearHoverLeaveTimer();
+
+        const inst = state.instrument || 'harmonium';
+        const sw = SWARAS[swaraKey] || SWARAS.S;
+
+        if (state.sustainedNote && state.sustainedNote.instrumentId === inst && state.audioCtx) {
+          const prev = state.sustainedNote;
+          const isSameCardAndKey = (prev.cardEl === cardEl && prev.swaraKey === swaraKey);
+          if (isSameCardAndKey && !forceRearticulate) {
+            return;
+          }
+
+          if (prev.cardEl && prev.cardEl !== cardEl) {
+            prev.cardEl.classList.remove('playing-tone');
+          }
+          if (cardEl) {
+            cardEl.classList.add('playing-tone');
+          }
+
+          const now = state.audioCtx.currentTime;
+          const isSamePitch = Math.abs(prev.freqHz - freqHz) < 0.15;
+          const glideSec = isSamePitch ? 0.012 : (isPluckedOrStruckInstrument(inst) ? 0.018 : 0.042);
+
+          if (prev.freqTargets && prev.freqTargets.length > 0) {
+            prev.freqTargets.forEach(t => {
+              const targetVal = Math.max(1e-4, freqHz * t.mult);
+              try {
+                t.param.cancelScheduledValues(now);
+                t.param.setValueAtTime(Math.max(1e-4, t.param.value), now);
+                t.param.exponentialRampToValueAtTime(targetVal, now + glideSec);
+              } catch (_) {}
+            });
+          }
+
+          if (prev.trackingLowpass && !isPluckedOrStruckInstrument(inst)) {
+            const nextCutoff = Math.min(prev.trackingMax, Math.max(prev.trackingMin, freqHz * prev.trackingMult));
+            try {
+              prev.trackingLowpass.frequency.cancelScheduledValues(now);
+              prev.trackingLowpass.frequency.setValueAtTime(Math.max(200, prev.trackingLowpass.frequency.value), now);
+              prev.trackingLowpass.frequency.exponentialRampToValueAtTime(nextCutoff, now + glideSec);
+            } catch (_) {}
+          }
+
+          if (prev.updateVowel) {
+            prev.updateVowel(sw.vowelType || 'a', now);
+          }
+
+          if (prev.rearticulate) {
+            prev.rearticulate(now, isSamePitch, freqHz);
+          }
+
+          prev.swaraKey = swaraKey;
+          prev.freqHz = freqHz;
+          prev.cardEl = cardEl;
+          return;
+        }
+
+        stopSustainedSwaraTone();
+
+        const voice = createInstrumentVoice(freqHz, swaraKey, null, inst);
+        if (cardEl) {
+          cardEl.classList.add('playing-tone');
+        }
+
+        state.sustainedNote = {
+          instrumentId: inst,
+          swaraKey,
+          freqHz,
+          gainNode: voice.gainNode,
+          baseGain: voice.baseGain,
+          oscs: voice.sources,
+          freqTargets: voice.freqTargets,
+          trackingLowpass: voice.trackingLowpass,
+          trackingMult: voice.trackingMult,
+          trackingMin: voice.trackingMin,
+          trackingMax: voice.trackingMax,
+          updateVowel: voice.updateVowel,
+          rearticulate: voice.rearticulate,
+          cardEl
+        };
+      }
+
+      function scheduleStopSustainedSwaraToneOnHoverLeave() {
+        clearHoverLeaveTimer();
+        // 95ms grace window bridges the 8px gap between note cards so sliding the mouse across notes glides smoothly
+        state.hoverLeaveTimer = setTimeout(() => {
+          state.hoverLeaveTimer = null;
+          if (!state.isPlayingSequence) {
+            stopSustainedSwaraTone();
+          }
+        }, 95);
+      }
+
+      function stopSustainedSwaraTone() {
+        clearHoverLeaveTimer();
+        if (!state.sustainedNote) return;
+        const note = state.sustainedNote;
+        state.sustainedNote = null;
+
+        if (note.cardEl) {
+          note.cardEl.classList.remove('playing-tone');
+        }
+
+        if (state.audioCtx) {
+          const now = state.audioCtx.currentTime;
+          try {
+            note.gainNode.gain.cancelScheduledValues(now);
+            note.gainNode.gain.setValueAtTime(Math.max(0.0001, note.gainNode.gain.value), now);
+            note.gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+            note.oscs.forEach(o => {
+              try { o.stop(now + 0.125); } catch (_) {}
+            });
+          } catch (_) {}
+        }
+      }
+
+      window.addEventListener('blur', stopSustainedSwaraTone);
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) stopSustainedSwaraTone();
+      });
+
+      function getSequenceStepDurationMs() {
+        const speed = Math.max(0.1, Math.min(2.5, state.sequenceSpeed || 1.0));
+        return Math.round(500 / speed);
+      }
+
+      function setSequenceSpeed(newSpeed) {
+        const clamped = Math.round(Math.max(0.1, Math.min(2.5, Number(newSpeed) || 1.0)) * 10) / 10;
+        state.sequenceSpeed = clamped;
+        const rangeEl = document.getElementById('sequenceSpeedRange');
+        if (rangeEl) rangeEl.value = String(clamped);
+        const valEl = document.getElementById('sequenceSpeedValue');
+        if (valEl) valEl.textContent = `${clamped.toFixed(1)}×`;
+
+        // If ♫ സ്വരക്രമം is actively playing, reschedule the current step timer immediately
+        if (state.isPlayingSequence && state.sequenceTimer && state.nextSequenceStepFn) {
+          const elapsed = performance.now() - (state.lastSequenceStepTime || 0);
+          const remaining = Math.max(15, getSequenceStepDurationMs() - elapsed);
+          clearTimeout(state.sequenceTimer);
+          state.sequenceTimer = setTimeout(state.nextSequenceStepFn, remaining);
+        }
+      }
+
+      function updatePlaySequenceBtnUI() {
+        const btn = document.getElementById('btnPlaySequence');
+        const icon = document.getElementById('playSeqIcon');
+        const label = document.getElementById('playSeqLabel');
+        if (btn) btn.classList.toggle('playing', !!state.isPlayingSequence);
+        if (icon) setSvgIcon(icon, state.isPlayingSequence ? 'ic-stop' : 'ic-play');
+        if (label) label.textContent = state.isPlayingSequence ? t('stop_sequence') : t('play_sequence');
+        syncAndroidKeepScreenOn();
+      }
+
+      function stopSequencePreview() {
+        const wasPlaying = state.isPlayingSequence;
+        state.isPlayingSequence = false;
+        state.sequenceStepIdx = 0;
+        state.nextSequenceStepFn = null;
+        if (state.sequenceTimer) {
+          clearTimeout(state.sequenceTimer);
+          state.sequenceTimer = null;
+        }
+        if (state.sequenceTimers && state.sequenceTimers.length > 0) {
+          state.sequenceTimers.forEach(t => clearTimeout(t));
+          state.sequenceTimers = [];
+        }
+        if (wasPlaying) {
+          stopSustainedSwaraTone();
+        }
+        document.querySelectorAll('#swaraRibbon .swara-card.playing-tone').forEach(el => {
+          el.classList.remove('playing-tone');
+        });
+        updatePlaySequenceBtnUI();
+      }
+
+      function playFullSequencePreview() {
+        if (state.isPlayingSequence) {
+          stopSequencePreview();
+          return;
+        }
+        stopSequencePreview();
+        stopSustainedSwaraTone();
+        const steps = getActiveLessonSteps();
+        if (!steps || steps.length === 0) return;
+
+        state.isPlayingSequence = true;
+        state.sequenceStepIdx = 0;
+        updatePlaySequenceBtnUI();
+
+        const playStep = () => {
+          if (!state.isPlayingSequence) return;
+          const idx = state.sequenceStepIdx;
+          if (idx >= steps.length) {
+            stopSequencePreview();
+            return;
+          }
+          const swKey = steps[idx];
+          const cardEl = document.getElementById(`swara-step-${idx}`);
+
+          // Smooth continuous legato transition to the next swara in the sequence (zero silence gap!)
+          startSustainedSwaraTone(swKey, getSwaraTargetHz(swKey), cardEl, true);
+
+          state.lastSequenceStepTime = performance.now();
+          state.sequenceStepIdx = idx + 1;
+          const stepMs = getSequenceStepDurationMs();
+          state.sequenceTimer = setTimeout(playStep, stepMs);
+        };
+
+        state.nextSequenceStepFn = playStep;
+        playStep();
+      }
+
+      // =========================================================================
+      // 8. UNIFIED MICROPHONE CAPTURE (Live Pitch / Swara + Raga / Sruthi / Thala)
+      // =========================================================================
+
+      function updateMicButtonUI() {
+        const btn = document.getElementById('btnStartMic');
+        const icon = document.getElementById('micBtnIcon');
+        const label = document.getElementById('micBtnLabel');
+        if (btn) btn.classList.toggle('listening', !!state.isListening);
+        if (icon) setSvgIcon(icon, state.isListening ? 'ic-stop' : 'ic-mic');
+        if (label) label.textContent = state.isListening ? t('mic_listening') : t('mic_listen');
+        syncAndroidKeepScreenOn();
+      }
+
+      async function toggleMicrophone() {
+        if (state.isListening) {
+          stopMicrophone();
+          return;
+        }
+        // Stop Tab Audio if currently active so only one live input stream runs
+        if (state.ragaDetect && state.ragaDetect.isRunning && state.ragaDetect.sourceMode === 'tab') {
+          stopRagaDetectCapture();
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          const banner = document.getElementById('secureContextBanner');
+          if (banner) banner.classList.add('visible');
+          return;
+        }
+
+        try {
+          const ctx = ensureAudioContext();
+          // IMPORTANT: Disable browser WebRTC echoCancellation/noiseSuppression/autoGainControl!
+          let stream;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: {
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false,
+                channelCount: 1
+              }
+            });
+          } catch (_) {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          }
+
+          state.micStream = stream;
+          const source = ctx.createMediaStreamSource(stream);
+          state.micSourceNode = source;
+
+          // Tap 1: 4096-pt time-domain YIN pitch + Tambura comb-notch analyser
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 4096;
+          analyser.smoothingTimeConstant = 0.0;
+          source.connect(analyser);
+
+          state.analyser = analyser;
+          state.timeDomainBuf = new Float32Array(analyser.fftSize);
+          state.isListening = true;
+          state.recentPitchesHz = [];
+          resetDroneSingTracker(performance.now());
+
+          // Tap 2: raw PCM of the same mic stream for the Raga / Sruthi / Thala detector.
+          const rd = state.ragaDetect;
+          rd.srutiLock = 'auto';
+          rdStartSession(ctx.sampleRate, false);
+          rd.stream = null; // Owned by state.micStream
+          rd.sourceNode = source;
+          rd.sourceMode = 'mic';
+          rd.isRunning = true;
+          rd.lastUiUpdateMs = 0;
+          rdAttachPcmTap(ctx, source, false, rdOnLivePcm).then(tap => {
+            if (state.isListening && state.micSourceNode === source) rd.pcmTap = tap;
+            else tap.disconnect();
+          }).catch(err => console.warn('Raga detector could not tap the microphone:', err));
+
+          const audioTrack = stream.getAudioTracks()[0];
+          if (audioTrack) {
+            audioTrack.addEventListener('ended', () => {
+              if (state.isListening) stopMicrophone();
+            });
+          }
+
+          updateMicButtonUI();
+          updateExpectedNoteDisplay();
+          renderRagaDetectorUI();
+        } catch (err) {
+          console.warn('Microphone access error:', err);
+          const banner = document.getElementById('secureContextBanner');
+          if (banner) {
+            if (isAndroidApp()) {
+              const bodySpan = banner.querySelector('[data-i18n="https_notice_body"]');
+              if (bodySpan) bodySpan.textContent = t('android_mic_notice_body');
+              const swBtn = document.getElementById('btnSwitchHttps');
+              if (swBtn) swBtn.hidden = true;
+            }
+            banner.classList.add('visible');
+          }
+        }
+      }
+
+      function stopMicrophone() {
+        state.isListening = false;
+        resetDroneSingTracker(performance.now());
+        const rd = state.ragaDetect;
+        if (rd && rd.sourceMode === 'mic') {
+          rdStopLiveFeed();
+        }
+        if (state.micSourceNode) {
+          try { state.micSourceNode.disconnect(); } catch (_) {}
+          state.micSourceNode = null;
+        }
+        if (state.micStream) {
+          state.micStream.getTracks().forEach(t => t.stop());
+          state.micStream = null;
+        }
+        updateMicButtonUI();
+        updateExpectedNoteDisplay();
+        renderRagaDetectorUI();
+      }
+
+      // =========================================================================
+      // 9. UI RENDERING: UNIFIED RAGA COMBOBOX, VARISAI, SRUTHI RAIL & SWARA CARDS
+      // =========================================================================
+
+      function formatSwaraSequenceText(keys) {
+        return keys.map(k => getSwaraVariant(k)).join(' ');
+      }
+
+      function normalizePhoneticEn(str) {
+        return (str || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9\u0d00-\u0d7f]/g, '')
+          .replace(/aa/g, 'a')
+          .replace(/ee/g, 'i')
+          .replace(/oo/g, 'u')
+          .replace(/ow|aw/g, 'au')
+          .replace(/bh/g, 'b')
+          .replace(/dh/g, 'd')
+          .replace(/th/g, 't')
+          .replace(/kh/g, 'k')
+          .replace(/gh/g, 'g')
+          .replace(/ph/g, 'p')
+          .replace(/sh/g, 's')
+          .replace(/ch/g, 'c')
+          .replace(/zh/g, 'l')
+          .replace(/w/g, 'v')
+          .replace(/y/g, 'i');
+      }
+
+      function renderVarisaiSelector() {
+        const selectEl = document.getElementById('varisaiSelect');
+        if (!selectEl) return;
+        const catalog = getVarisaiCatalogForActiveRaga();
+
+        // Ensure state.lessonKey exists in current raga's catalog
+        if (!catalog.some(item => item.id === state.lessonKey)) {
+          state.lessonKey = 'arohanam_avarohanam';
+        }
+
+        selectEl.innerHTML = '';
+        const groups = new Map();
+        catalog.forEach(item => {
+          if (!groups.has(item.group)) {
+            groups.set(item.group, []);
+          }
+          groups.get(item.group).push(item);
+        });
+
+        groups.forEach((items, groupName) => {
+          const optgroup = document.createElement('optgroup');
+          optgroup.label = groupName;
+          items.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            const preview = formatSwaraSequenceText(item.steps.slice(0, 8));
+            opt.textContent = `${item.name} (${preview}…)`;
+            if (item.id === state.lessonKey) opt.selected = true;
+            optgroup.appendChild(opt);
+          });
+          selectEl.appendChild(optgroup);
+        });
+      }
+
+      function getFilteredComboboxRagas() {
+        const q = (state.ragaComboQuery || '').trim().toLowerCase();
+        const qNorm = normalizePhoneticEn(q);
+        const tab = state.ragaComboTab || 'popular';
+        return CARNATIC_RAGAS.filter(r => {
+          if (q) {
+            const mlMatch = r.name.toLowerCase().includes(q);
+            const enName = (r.nameEn || '').toLowerCase();
+            const enRaw = (r.en || '').toLowerCase();
+            const enMatch = enName.includes(q) || enRaw.includes(q) || (qNorm.length >= 2 && (normalizePhoneticEn(enName).includes(qNorm) || normalizePhoneticEn(enRaw).includes(qNorm)));
+            const idMatch = r.id.toLowerCase().includes(q);
+            const melaMatch = (r.melaNum && (String(r.melaNum) === q || `#${r.melaNum}` === q));
+            const parentMatch = (r.parentMelaNum && (`#${r.parentMelaNum}` === q));
+            return mlMatch || enMatch || idMatch || melaMatch || parentMatch;
+          }
+          if (tab === 'melakarta') return !!r.isMelakarta;
+          if (tab === 'popular') return r.inPopular !== false;
+          return true;
+        }).sort((a, b) => {
+          if (!q && tab === 'melakarta') return (a.melaNum || 999) - (b.melaNum || 999);
+          return (a.rank || 9999) - (b.rank || 9999);
+        });
+      }
+
+      function renderRagaCombobox() {
+        const raga = getActiveRaga();
+        const parentBtn = document.getElementById('btnComboParentMela');
+        const formulaEl = document.getElementById('ragaLineageFormula');
+        const janyaHead = document.getElementById('ragaComboJanyaHeading');
+        const janyaChips = document.getElementById('ragaComboJanyaChips');
+        const listEl = document.getElementById('ragaComboList');
+        const clearBtn = document.getElementById('btnClearRagaSearch');
+        const lineageBox = document.getElementById('ragaPopLineage');
+
+        if (clearBtn) {
+          clearBtn.classList.toggle('visible', (state.ragaComboQuery || '').trim().length > 0);
+        }
+
+        const melaNum = raga.isMelakarta ? raga.melaNum : raga.parentMelaNum;
+        const janyas = melaNum != null ? (JANYAS_BY_MELA_NUM.get(melaNum) || []) : [];
+
+        // Show lineage card when not actively filtering by a query (or keep it visible for context!)
+        if (lineageBox) {
+          lineageBox.style.display = (state.ragaComboQuery || '').trim().length > 0 ? 'none' : '';
+        }
+
+        if (parentBtn) {
+          if (!raga.isMelakarta && raga.parentMelaId) {
+            parentBtn.disabled = false;
+            parentBtn.textContent = `${t('raga_lineage_parent', { num: raga.parentMelaNum, name: getParentMelaName(raga) })} ↗`;
+            parentBtn.dataset.targetRagaId = raga.parentMelaId;
+          } else if (raga.isMelakarta && raga.melaNum != null) {
+            parentBtn.disabled = true;
+            parentBtn.textContent = `${t('raga_lineage_mela', { num: raga.melaNum })} · ${getRagaName(raga)}`;
+            parentBtn.dataset.targetRagaId = '';
+          }
+        }
+
+        if (formulaEl) {
+          formulaEl.textContent = formatSwaraSequenceText(raga.arohanam);
+        }
+
+        if (janyaHead) {
+          janyaHead.textContent = janyas.length > 0 ? t('raga_janyas_heading', { count: janyas.length }) : '';
+          janyaHead.style.display = janyas.length > 0 ? '' : 'none';
+        }
+
+        if (janyaChips) {
+          janyaChips.innerHTML = '';
+          if (janyas.length === 0) {
+            const empty = document.createElement('span');
+            empty.className = 'raga-janya-empty';
+            empty.textContent = t('raga_janyas_none');
+            janyaChips.appendChild(empty);
+          } else {
+            janyas.forEach(j => {
+              const chip = document.createElement('button');
+              chip.type = 'button';
+              chip.className = 'raga-janya-chip' + (j.id === raga.id ? ' active' : '');
+              chip.setAttribute('role', 'listitem');
+              chip.textContent = getRagaName(j);
+              chip.addEventListener('click', () => {
+                selectRagaById(j.id, true, true);
+                closeRagaPopover();
+              });
+              janyaChips.appendChild(chip);
+            });
+          }
+        }
+
+        document.querySelectorAll('.raga-pop-tab').forEach(tabBtn => {
+          const isAct = tabBtn.getAttribute('data-raga-tab') === state.ragaComboTab;
+          tabBtn.classList.toggle('active', isAct);
+          tabBtn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        });
+
+        if (!listEl) return;
+        const items = getFilteredComboboxRagas();
+        listEl.innerHTML = '';
+        if (items.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'raga-pop-empty';
+          empty.textContent = t('raga_no_matches');
+          listEl.appendChild(empty);
+          state.ragaComboFocusIdx = -1;
+          return;
+        }
+        if (state.ragaComboFocusIdx >= items.length) state.ragaComboFocusIdx = 0;
+
+        items.forEach((r, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'raga-pop-option'
+            + (r.id === state.ragaId ? ' active' : '')
+            + (idx === state.ragaComboFocusIdx ? ' focused' : '');
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', r.id === state.ragaId ? 'true' : 'false');
+          btn.dataset.ragaId = r.id;
+
+          const metaText = r.isMelakarta
+            ? `#${r.melaNum}`
+            : (r.parentMelaNum ? `↳ #${r.parentMelaNum}` : '');
+
+          const leftDiv = document.createElement('span');
+          leftDiv.className = 'raga-opt-left';
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'raga-opt-name';
+          nameSpan.textContent = getRagaName(r);
+          const swSpan = document.createElement('span');
+          swSpan.className = 'raga-opt-swaras';
+          swSpan.textContent = formatSwaraSequenceText(r.arohanam);
+          leftDiv.appendChild(nameSpan);
+          leftDiv.appendChild(swSpan);
+
+          const metaSpan = document.createElement('span');
+          metaSpan.className = 'raga-opt-meta';
+          metaSpan.textContent = metaText;
+
+          btn.appendChild(leftDiv);
+          btn.appendChild(metaSpan);
+          btn.addEventListener('click', () => {
+            selectRagaById(r.id, true, true);
+            closeRagaPopover();
+          });
+          listEl.appendChild(btn);
+        });
+      }
+
+      function openRagaPopover() {
+        closeToolsMenu();
+        closeDroneMenu();
+        hideSpeechBubble();
+        state.ragaComboOpen = true;
+        state.ragaComboFocusIdx = -1;
+        const pop = document.getElementById('ragaPopover');
+        const trig = document.getElementById('btnRagaCombobox');
+        if (pop) pop.classList.add('open');
+        if (trig) trig.setAttribute('aria-expanded', 'true');
+        renderRagaCombobox();
+        const searchEl = document.getElementById('ragaComboSearch');
+        if (searchEl) {
+          searchEl.value = state.ragaComboQuery || '';
+          // With a keyboard at hand, typing filters at once. On a touch screen the focus would
+          // raise the on-screen keyboard over the list, so there the field waits for a tap.
+          if (!isTouchFirstDevice()) {
+            setTimeout(() => { try { searchEl.focus(); } catch (_) {} }, 10);
+          }
+        }
+      }
+
+      /** True on phones and tablets, where focusing a text field opens the on-screen keyboard. */
+      function isTouchFirstDevice() {
+        return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      }
+
+      function closeRagaPopover() {
+        if (!state.ragaComboOpen) return;
+        state.ragaComboOpen = false;
+        state.ragaComboQuery = '';
+        state.ragaComboFocusIdx = -1;
+        const pop = document.getElementById('ragaPopover');
+        const trig = document.getElementById('btnRagaCombobox');
+        const searchEl = document.getElementById('ragaComboSearch');
+        if (pop) pop.classList.remove('open');
+        if (trig) trig.setAttribute('aria-expanded', 'false');
+        if (searchEl) searchEl.value = '';
+      }
+
+      function openDroneMenu() {
+        closeRagaPopover();
+        closeToolsMenu();
+        hideSpeechBubble();
+        state.droneMenuOpen = true;
+        const pop = document.getElementById('droneModePopover');
+        const btn = document.getElementById('btnDroneModeMenu');
+        if (pop) pop.classList.add('open');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
+      }
+
+      function closeDroneMenu() {
+        if (!state.droneMenuOpen) return;
+        state.droneMenuOpen = false;
+        const pop = document.getElementById('droneModePopover');
+        const btn = document.getElementById('btnDroneModeMenu');
+        if (pop) pop.classList.remove('open');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+
+      function openToolsMenu() {
+        closeRagaPopover();
+        closeDroneMenu();
+        hideSpeechBubble();
+        state.toolsMenuOpen = true;
+        const pop = document.getElementById('toolsPopover');
+        const btn = document.getElementById('btnToolsMenu');
+        if (pop) pop.classList.add('open');
+        if (btn) btn.setAttribute('aria-expanded', 'true');
+      }
+
+      function closeToolsMenu() {
+        if (!state.toolsMenuOpen) return;
+        state.toolsMenuOpen = false;
+        const pop = document.getElementById('toolsPopover');
+        const btn = document.getElementById('btnToolsMenu');
+        if (pop) pop.classList.remove('open');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+      }
+
+      function updateDroneModePillsUI() {
+        document.querySelectorAll('.drone-mode-option').forEach(opt => {
+          const isAct = opt.getAttribute('data-drone-mode') === state.droneMode;
+          opt.classList.toggle('active', isAct);
+          opt.setAttribute('aria-checked', isAct ? 'true' : 'false');
+        });
+        updateDroneButtonUI();
+      }
+
+      function updateRagaMetadataUI() {
+        const raga = getActiveRaga();
+        const ragaName = getRagaName(raga);
+        const aroText = formatSwaraSequenceText(raga.arohanam);
+        const avaText = formatSwaraSequenceText(raga.avarohanam);
+
+        const trigName = document.getElementById('ragaTriggerName');
+        const trigBadge = document.getElementById('ragaTriggerBadge');
+        const trigBtn = document.getElementById('btnRagaCombobox');
+        if (trigName) trigName.textContent = ragaName;
+        if (trigBadge) {
+          trigBadge.textContent = raga.isMelakarta
+            ? `#${raga.melaNum}`
+            : (raga.parentMelaNum ? `↳ #${raga.parentMelaNum}` : '');
+        }
+        if (trigBtn) {
+          const lineageHtml = raga.isMelakarta
+            ? t('tip_raga_trigger_mela', { num: raga.melaNum, name: ragaName })
+            : (raga.parentMelaNum
+                ? t('tip_raga_trigger_janya', { num: raga.parentMelaNum, name: getParentMelaName(raga) })
+                : '');
+          trigBtn.setAttribute('data-bubble-eyebrow', t('tip_raga_trigger_eyebrow'));
+          trigBtn.setAttribute('data-bubble-title', t('tip_raga_trigger_title', { name: ragaName }));
+          trigBtn.setAttribute('data-bubble-html', t('tip_raga_trigger_body', {
+            lineage: lineageHtml,
+            aro: aroText,
+            ava: avaText
+          }));
+        }
+
+        const stageFormula = document.getElementById('stageRagaFormula');
+        if (stageFormula) {
+          stageFormula.innerHTML = `<strong>${ragaName}</strong> · ${t('raga_arohanam')}: ${aroText} · ${t('raga_avarohanam')}: ${avaText}`;
+        }
+
+        if (state.ragaComboOpen) {
+          renderRagaCombobox();
+        }
+      }
+
+      function setActivePane(paneName) {
+        const next = paneName === 'detective' ? 'detective' : 'practice';
+        state.activePane = next;
+        const rd = state.ragaDetect;
+        rd.isOpen = (next === 'detective');
+        document.body.setAttribute('data-pane', next);
+
+        const btnPractice = document.getElementById('btnPanePractice');
+        const btnDetective = document.getElementById('btnPaneDetective');
+        const panePractice = document.getElementById('panePractice');
+        const paneDetective = document.getElementById('ragaDetectorDrawer');
+        const rdHeaderTools = document.getElementById('rdHeaderTools');
+
+        if (btnPractice) {
+          btnPractice.classList.toggle('active', next === 'practice');
+          btnPractice.setAttribute('aria-selected', next === 'practice' ? 'true' : 'false');
+        }
+        if (btnDetective) {
+          btnDetective.classList.toggle('active', next === 'detective');
+          btnDetective.setAttribute('aria-selected', next === 'detective' ? 'true' : 'false');
+        }
+        if (panePractice) panePractice.classList.toggle('active', next === 'practice');
+        if (paneDetective) paneDetective.classList.toggle('open', next === 'detective');
+        if (rdHeaderTools) rdHeaderTools.hidden = (next !== 'detective');
+
+        if (next === 'detective' && (rd.voicedFrames >= 6 || rd.thalaLowFlux.length >= 60)) {
+          computeRagaDetectorResults();
+        }
+        renderRagaDetectorUI();
+      }
+
+      function selectRagaById(newRagaId, syncDropdown = true, recordRecent = true) {
+        stopSequencePreview();
+        state.ragaId = newRagaId;
+        if (recordRecent) {
+          rdRecordRecentSelection(state.ragaId, state.scaleId, 'manual');
+        }
+        updateRagaMetadataUI();
+        renderVarisaiSelector();
+        renderSwaraRibbon();
+        updateExpectedNoteDisplay();
+        if (state.ragaDetect && (state.ragaDetect.isOpen || state.ragaDetect.isRunning)) {
+          renderRagaDetectorUI();
+        }
+      }
+
+      function rdLockSruthiFromScaleBar(scaleId) {
+        const rd = state.ragaDetect;
+        if (!rd || (!rd.isOpen && !rd.isRunning)) return;
+        const idx = SCALES.findIndex(s => s.id === scaleId);
+        if (idx < 0) return;
+        rd.srutiLock = String(idx);
+        rd.viewSyncedToSelection = true;
+        rd.liveSmooth = null;
+        rd.liveWinnerKey = null;
+        if (rd.notes && rd.notes.length >= 6) {
+          computeRagaDetectorResults();
+        }
+        renderRagaDetectorUI();
+      }
+
+      function stepScaleBySemitones(delta) {
+        const idx = SCALES.findIndex(s => s.id === state.scaleId);
+        const nextIdx = (idx + delta + SCALES.length) % SCALES.length;
+        state.scaleId = SCALES[nextIdx].id;
+        rdRecordRecentSelection(state.ragaId, state.scaleId, 'manual');
+        renderScalePills();
+        renderSwaraRibbon();
+        updateExpectedNoteDisplay();
+        rdLockSruthiFromScaleBar(state.scaleId);
+        if (state.isDroneOn) {
+          startTamburaDrone();
+        } else {
+          playReferenceSwaraTone(getBaseSaHz(), 0.4, 'S');
+        }
+      }
+
+      function renderScalePills() {
+        const grid = document.getElementById('scalePillsGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        SCALES.forEach(sc => {
+          const isSharp = sc.id.includes('#');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'scale-btn' + (isSharp ? ' is-sharp' : '') + (sc.id === state.scaleId ? ' active' : '');
+          btn.setAttribute('role', 'radio');
+          btn.setAttribute('aria-checked', sc.id === state.scaleId ? 'true' : 'false');
+
+          const saHz = (state.octaveMode === '2' ? sc.freq3 * 0.5 : (state.octaveMode === '4' ? sc.freq3 * 2.0 : sc.freq3));
+          const kattaiFull = getScaleKattai(sc);
+          btn.setAttribute('data-bubble-eyebrow', t('tip_scale_eyebrow', { kattai: kattaiFull }));
+          btn.setAttribute('data-bubble-title', t('tip_scale_title', { name: sc.name, kattai: kattaiFull, hz: saHz.toFixed(1) }));
+          btn.setAttribute('data-bubble-html', t('tip_scale_body', {
+            desc: getScaleDesc(sc),
+            low: (saHz * 0.5).toFixed(1),
+            mid: saHz.toFixed(1),
+            high: (saHz * 2.0).toFixed(1)
+          }));
+
+          btn.innerHTML = `
+            <span class="scale-note-name">${sc.name}</span>
+            <span class="scale-kattai-name">${getScaleKattaiShort(sc)}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            state.scaleId = sc.id;
+            rdRecordRecentSelection(state.ragaId, state.scaleId, 'manual');
+            renderScalePills();
+            renderSwaraRibbon();
+            updateExpectedNoteDisplay();
+            rdLockSruthiFromScaleBar(state.scaleId);
+            if (state.isDroneOn) {
+              startTamburaDrone();
+            } else {
+              playReferenceSwaraTone(getBaseSaHz(), 0.45, 'S');
+            }
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      /**
+       * Raised L3 Swara Note Cards with crisp CSS vector octave dots (oct-tara / oct-mandra).
+       * Hovering on desktop or Pressing-and-Holding on mobile sustains the selected instrument note.
+       */
+      function renderSwaraRibbon() {
+        stopSustainedSwaraTone();
+        const ribbon = document.getElementById('swaraRibbon');
+        if (!ribbon) return;
+        ribbon.innerHTML = '';
+        const lines = getActiveLessonLines();
+        const scale = getSelectedScale();
+        let globalIdx = 0;
+
+        lines.forEach((lineSteps, lineIdx) => {
+          const lineEl = document.createElement('div');
+          lineEl.className = 'swara-line';
+          lineEl.setAttribute('data-line-idx', String(lineIdx));
+
+          lineSteps.forEach((swKey) => {
+            const idx = globalIdx++;
+            const sw = SWARAS[swKey] || SWARAS.S;
+            const hz = getSwaraTargetHz(swKey);
+
+            const card = document.createElement('div');
+            card.className = 'swara-card';
+            card.id = `swara-step-${idx}`;
+            card.setAttribute('role', 'listitem');
+            card.setAttribute('data-step-idx', String(idx));
+            card.setAttribute('data-swara-key', swKey);
+
+            const instLabel = getInstrumentLabel(state.instrument);
+            const variantTxt = getSwaraVariant(swKey);
+            const fullNameTxt = getSwaraFullName(swKey);
+            card.setAttribute('data-bubble-eyebrow', t('tip_swara_eyebrow', { idx: idx + 1, inst: instLabel }));
+            card.setAttribute('data-bubble-title', t('tip_swara_title', { variant: variantTxt, fullName: fullNameTxt }));
+            card.setAttribute('data-bubble-html', t('tip_swara_body', {
+              scale: scale.name,
+              kattai: getScaleKattai(scale),
+              fullName: fullNameTxt,
+              hz: hz.toFixed(1),
+              ratio: sw.ratioText,
+              inst: instLabel
+            }));
+
+            const octClass = swKey === 'S_TOP' ? ' oct-tara' : '';
+            card.innerHTML = `<span class="swara-main-syllable${octClass}">${getSwaraBase(swKey)}</span>`;
+
+            const activateCardAndStartNote = () => {
+              stopSequencePreview();
+              startSustainedSwaraTone(swKey, getSwaraTargetHz(swKey), card);
+            };
+
+            card.addEventListener('pointerenter', (e) => {
+              if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+                activateCardAndStartNote();
+              }
+            });
+
+            card.addEventListener('pointerleave', (e) => {
+              if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+                scheduleStopSustainedSwaraToneOnHoverLeave();
+              }
+            });
+
+            card.addEventListener('pointerdown', (e) => {
+              e.preventDefault();
+              activateCardAndStartNote();
+            });
+
+            card.addEventListener('pointerup', () => {
+              stopSustainedSwaraTone();
+            });
+
+            card.addEventListener('pointercancel', () => {
+              stopSustainedSwaraTone();
+            });
+
+            card.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+            });
+
+            lineEl.appendChild(card);
+          });
+
+          ribbon.appendChild(lineEl);
+        });
+      }
+
+      // Allow sliding finger across note cards on mobile touchscreens
+      const swaraRibbonEl = document.getElementById('swaraRibbon');
+      if (swaraRibbonEl) {
+        swaraRibbonEl.addEventListener('touchmove', (e) => {
+          if (!e.touches || e.touches.length === 0) return;
+          const touch = e.touches[0];
+          const el = document.elementFromPoint(touch.clientX, touch.clientY);
+          const card = el ? el.closest('.swara-card') : null;
+          if (card) {
+            const swKey = card.getAttribute('data-swara-key');
+            if (swKey && (!state.sustainedNote || state.sustainedNote.cardEl !== card)) {
+              stopSequencePreview();
+              startSustainedSwaraTone(swKey, getSwaraTargetHz(swKey), card);
+            }
+          } else {
+            stopSustainedSwaraTone();
+          }
+        }, { passive: true });
+
+        swaraRibbonEl.addEventListener('touchend', stopSustainedSwaraTone);
+        swaraRibbonEl.addEventListener('touchcancel', stopSustainedSwaraTone);
+      }
+
+      function updateAccuracyStatUI() {
+        const el = document.getElementById('sessionAccuracyStat');
+        if (!el) return;
+        if (state.totalVoicedFrames > 0) {
+          const pct = Math.round((state.inTuneFramesCount / state.totalVoicedFrames) * 100);
+          el.textContent = t('accuracy_fmt', { pct });
+        } else {
+          el.textContent = t('accuracy_empty');
+        }
+      }
+
+      function updateExpectedNoteDisplay() {
+        const badge = document.getElementById('liveContourStatusBadge');
+        if (badge && !state.isListening && !state.sustainedNote) {
+          badge.classList.remove('in-tune', 'off-pitch');
+          badge.innerHTML = '';
+        }
+        updateAccuracyStatUI();
+      }
+
+      function processDetectedPitch(rawFreqHz, clarity, dtSec, nowMs, isFromHoverSynth = false, baseSaOverrideHz = null) {
+        state.recentPitchesHz.push(rawFreqHz);
+        if (state.recentPitchesHz.length > 5) {
+          state.recentPitchesHz.shift();
+        }
+        const sorted = [...state.recentPitchesHz].sort((a, b) => a - b);
+        const medianHz = sorted[Math.floor(sorted.length / 2)];
+
+        if (state.smoothedFreqHz === null || Math.abs(1200 * Math.log2(medianHz / state.smoothedFreqHz)) > 250) {
+          state.smoothedFreqHz = medianHz;
+        } else {
+          state.smoothedFreqHz = state.smoothedFreqHz * 0.68 + medianHz * 0.32;
+        }
+
+        const evalRes = evaluatePitchAgainstRaga(state.smoothedFreqHz, baseSaOverrideHz);
+        const devCents = evalRes.deviationCents;
+        const absDev = Math.abs(devCents);
+        const tol = state.toleranceCents;
+
+        state.liveCentsFromSa = evalRes.centsFromSa;
+        state.liveDeviationCents = devCents;
+        state.liveClarity = clarity;
+
+        if (!isFromHoverSynth) {
+          state.totalVoicedFrames++;
+          if (absDev <= tol) {
+            state.inTuneFramesCount++;
+          }
+        }
+
+        // Fixed-size live tuning cue using crisp inline SVG (zero emoji, zero layout shift)
+        const liveBadge = document.getElementById('liveContourStatusBadge');
+        if (liveBadge) {
+          liveBadge.classList.remove('in-tune', 'off-pitch');
+          if (absDev <= tol) {
+            liveBadge.classList.add('in-tune');
+            liveBadge.innerHTML = '<svg class="ic ic-sm" aria-hidden="true"><use href="#ic-check"/></svg>';
+          } else {
+            liveBadge.classList.add('off-pitch');
+            const sym = devCents < 0 ? '#ic-arrow-up' : '#ic-arrow-down';
+            liveBadge.innerHTML = `<svg class="ic ic-sm" aria-hidden="true"><use href="${sym}"/></svg>`;
+          }
+        }
+
+        updateAccuracyStatUI();
+
+        // Update Circular 12-Note Swara Clock angle along shortest circular path
+        const clockSlots = getActiveClockSlots();
+        const targetAngleRad = centsToClockAngleRad(evalRes.centsFromSa, clockSlots);
+        if (state.clockSmoothedAngleRad === null) {
+          state.clockSmoothedAngleRad = targetAngleRad;
+        } else {
+          const angDiff = Math.atan2(
+            Math.sin(targetAngleRad - state.clockSmoothedAngleRad),
+            Math.cos(targetAngleRad - state.clockSmoothedAngleRad)
+          );
+          state.clockSmoothedAngleRad += angDiff * 0.45;
+        }
+
+        state.clockHistory.push({
+          time: nowMs,
+          angleRad: state.clockSmoothedAngleRad,
+          centsFromSa: evalRes.centsFromSa,
+          deviationCents: devCents,
+          nearestSwaraKey: evalRes.nearestSwaraKey,
+          active: true
+        });
+      }
+
+      // =========================================================================
+      // 10A. CIRCULAR 12-SWARA CLOCK FACE INDICATOR (സ്വര ചക്രം / Swara Clock)
+      //      Precision Ivory Manuscript & Tanjore Rosewood Instrument Dial
+      // =========================================================================
+
+      const CLOCK_12_SLOTS = [
+        { slot: 0,  keys: ['S'] },
+        { slot: 1,  keys: ['R1'] },
+        { slot: 2,  keys: ['R2', 'G1'] },
+        { slot: 3,  keys: ['R3', 'G2'] },
+        { slot: 4,  keys: ['G3'] },
+        { slot: 5,  keys: ['M1'] },
+        { slot: 6,  keys: ['M2'] },
+        { slot: 7,  keys: ['P'] },
+        { slot: 8,  keys: ['D1'] },
+        { slot: 9,  keys: ['D2', 'N1'] },
+        { slot: 10, keys: ['D3', 'N2'] },
+        { slot: 11, keys: ['N3'] }
+      ];
+
+      function normalizeClockSwaraKey(k) {
+        return k === 'S_TOP' ? 'S' : k;
+      }
+
+      function hasDifferingAroAva(raga) {
+        const aroNorm = (raga.arohanam || []).map(normalizeClockSwaraKey).join(' ');
+        const avaRevNorm = (raga.avarohanam || []).slice().reverse().map(normalizeClockSwaraKey).join(' ');
+        return aroNorm !== avaRevNorm;
+      }
+
+      function getActiveClockSlots() {
+        const raga = getActiveRaga();
+        const aroSet = new Set((raga.arohanam || []).map(normalizeClockSwaraKey));
+        const avaSet = new Set((raga.avarohanam || []).map(normalizeClockSwaraKey));
+        aroSet.add('S');
+        avaSet.add('S');
+        const sustainedKey = state.sustainedNote ? normalizeClockSwaraKey(state.sustainedNote.swaraKey) : null;
+
+        return CLOCK_12_SLOTS.map(def => {
+          const variants = def.keys.map(k => {
+            const inAro = aroSet.has(k);
+            const inAva = avaSet.has(k);
+            return {
+              key: k,
+              sw: SWARAS[k],
+              inAro,
+              inAva,
+              inRaga: inAro || inAva
+            };
+          });
+
+          let anchorKey = def.keys[0];
+          if (sustainedKey && def.keys.includes(sustainedKey)) {
+            anchorKey = sustainedKey;
+          } else {
+            const activeVar = variants.find(v => v.inRaga);
+            if (activeVar) anchorKey = activeVar.key;
+          }
+
+          const angleRad = -Math.PI / 2 + (def.slot / 12) * Math.PI * 2;
+          return {
+            slot: def.slot,
+            keys: def.keys,
+            variants,
+            swaraKey: anchorKey,
+            sw: SWARAS[anchorKey],
+            inRaga: variants.some(v => v.inRaga),
+            inAro: variants.some(v => v.inAro),
+            inAva: variants.some(v => v.inAva),
+            angleRad,
+            cents: getSwaraCentsFromSa(anchorKey)
+          };
+        });
+      }
+
+      function centsToClockAngleRad(centsFromSa, clockSlots) {
+        const wrapped = ((centsFromSa % 1200) + 1200) % 1200;
+        const anchors = clockSlots.map(s => s.cents);
+        anchors.push(1200);
+
+        let hourPos = 0;
+        for (let h = 0; h < 12; h++) {
+          const c0 = anchors[h];
+          const c1 = anchors[h + 1];
+          if (wrapped >= c0 && wrapped <= c1) {
+            const span = Math.max(1e-6, c1 - c0);
+            hourPos = h + (wrapped - c0) / span;
+            break;
+          }
+        }
+        return -Math.PI / 2 + (hourPos / 12) * Math.PI * 2;
+      }
+
+      function traceRoundedStadiumPath(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.lineTo(x + w - rr, y);
+        ctx.arcTo(x + w, y, x + w, y + rr, rr);
+        ctx.lineTo(x + w, y + h - rr);
+        ctx.arcTo(x + w, y + h, x + w - rr, y + h, rr);
+        ctx.lineTo(x + rr, y + h);
+        ctx.arcTo(x, y + h, x, y + h - rr, rr);
+        ctx.lineTo(x, y + rr);
+        ctx.arcTo(x, y, x + rr, y, rr);
+        ctx.closePath();
+      }
+
+      function drawDirectedSequencePaths(ctx, seqKeys, keyToTrackPt, cx, cy, hubR, strokeStyle, arrowFill) {
+        if (!seqKeys || seqKeys.length < 2) return;
+        const normKeys = seqKeys.map(normalizeClockSwaraKey);
+        ctx.save();
+        ctx.strokeStyle = strokeStyle;
+        ctx.fillStyle = arrowFill;
+        ctx.lineWidth = 1.65;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        for (let i = 0; i < normKeys.length - 1; i++) {
+          const k0 = normKeys[i];
+          const k1 = normKeys[i + 1];
+          if (k0 === k1) continue;
+          const p0 = keyToTrackPt.get(k0);
+          const p1 = keyToTrackPt.get(k1);
+          if (!p0 || !p1) continue;
+
+          const dx = p1.x - p0.x;
+          const dy = p1.y - p0.y;
+          const len = Math.hypot(dx, dy);
+          if (len < 2) continue;
+
+          const nx = dy / len;
+          const ny = -dx / len;
+          const bow = Math.min(8.5, Math.max(4.2, len * 0.135));
+          let ctrlX = (p0.x + p1.x) * 0.5 + nx * bow;
+          let ctrlY = (p0.y + p1.y) * 0.5 + ny * bow;
+
+          const distHub = Math.hypot(ctrlX - cx, ctrlY - cy);
+          const minClearR = hubR + 5;
+          if (distHub < minClearR) {
+            const ux = distHub > 0.5 ? (ctrlX - cx) / distHub : nx;
+            const uy = distHub > 0.5 ? (ctrlY - cy) / distHub : ny;
+            ctrlX = cx + ux * minClearR;
+            ctrlY = cy + uy * minClearR;
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.quadraticCurveTo(ctrlX, ctrlY, p1.x, p1.y);
+          ctx.stroke();
+
+          const tParam = 0.64;
+          const mt = 1 - tParam;
+          const ax = mt * mt * p0.x + 2 * mt * tParam * ctrlX + tParam * tParam * p1.x;
+          const ay = mt * mt * p0.y + 2 * mt * tParam * ctrlY + tParam * tParam * p1.y;
+          if (Math.hypot(ax - cx, ay - cy) > hubR + 3) {
+            const tx = 2 * mt * (ctrlX - p0.x) + 2 * tParam * (p1.x - ctrlX);
+            const ty = 2 * mt * (ctrlY - p0.y) + 2 * tParam * (p1.y - ctrlY);
+            const tLen = Math.hypot(tx, ty) || 1;
+            const ux = tx / tLen;
+            const uy = ty / tLen;
+            const px = -uy;
+            const py = ux;
+            const aLen = 4.6;
+            const aWid = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(ax + ux * (aLen * 0.55), ay + uy * (aLen * 0.55));
+            ctx.lineTo(ax - ux * (aLen * 0.55) + px * aWid, ay - uy * (aLen * 0.55) + py * aWid);
+            ctx.lineTo(ax - ux * (aLen * 0.55) - px * aWid, ay - uy * (aLen * 0.55) - py * aWid);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Phone (single-column) layout, where the dial fills the width of its well. Keep in step with
+      // the 860px breakpoint of .workspace-split / .swara-clock-wrap in the stylesheet.
+      const CLOCK_FILL_LAYOUT_QUERY = '(max-width: 860px)';
+      // Dial size (CSS px) that the drawing constants of drawSwaraClockCanvas are tuned for there.
+      const CLOCK_DESIGN_PX = 255;
+      let clockFillLayout = null;
+
+      /**
+       * Magnification of the whole dial drawing. It is 1 on the two-column layout. On the phone
+       * layout the dial is laid out at CLOCK_DESIGN_PX and magnified to fill its well, so nodes,
+       * labels and strokes grow with it: a 390px-wide well gives 390 / 255 = 1.53.
+       */
+      function getClockZoom(boxW, boxH) {
+        if (!clockFillLayout) clockFillLayout = window.matchMedia(CLOCK_FILL_LAYOUT_QUERY);
+        return clockFillLayout.matches ? Math.max(1, Math.min(boxW, boxH) / CLOCK_DESIGN_PX) : 1;
+      }
+
+      /**
+       * The sruthi the dial is drawn in: the tonic detected from live Tab / App audio until the
+       * user picks a sruthi, otherwise the selected sruthi.
+       */
+      function getClockDialScale() {
+        const rd = state.ragaDetect;
+        const followsDetectedTonic = !!rd && rd.isRunning && rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && Number.isInteger(rd.detectedTonicPc);
+        return followsDetectedTonic ? SCALES[rd.detectedTonicPc] : getSelectedScale();
+      }
+
+      /** Shows the dial's raga and sruthi in its top corners, e.g. "കല്യാണി" and "D♯ · 2½ കട്ട". */
+      function updateClockCaption(raga, scale) {
+        const ragaEl = document.getElementById('clockCaptionRaga');
+        const sruthiEl = document.getElementById('clockCaptionSruthi');
+        if (!ragaEl || !sruthiEl) return;
+        const ragaText = getRagaName(raga);
+        const sruthiText = `${scale.name} · ${t('clock_kattai_fmt', { k: scale.shortKattai })}`;
+        if (ragaEl.textContent !== ragaText) ragaEl.textContent = ragaText;
+        if (sruthiEl.textContent !== sruthiText) sruthiEl.textContent = sruthiText;
+      }
+
+      function drawSwaraClockCanvas(nowMs) {
+        const canvas = document.getElementById('swaraClockCanvas');
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+          canvas.width = Math.floor(rect.width * dpr);
+          canvas.height = Math.floor(rect.height * dpr);
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        // Everything below is laid out in design pixels (W x H); see getClockZoom.
+        const zoom = getClockZoom(rect.width, rect.height);
+        state.clockZoom = zoom;
+        ctx.scale(dpr * zoom, dpr * zoom);
+
+        const W = rect.width / zoom;
+        const H = rect.height / zoom;
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        const isEn = currentLang === 'en';
+        const uiFont = isEn ? '"Plus Jakarta Sans", sans-serif' : '"Noto Sans Malayalam", sans-serif';
+        ctx.clearRect(0, 0, W, H);
+
+        const raga = getActiveRaga();
+        const diffSeq = hasDifferingAroAva(raga);
+        updateClockCaption(raga, getClockDialScale());
+
+        // AA+ Ivory Manuscript / Tanjore Rosewood Palette
+        const aroStroke = isLight ? '#8F4D05' : '#EBB054';
+        const avaStroke = isLight ? '#155366' : '#70C7DE';
+        const aroFill = isLight ? 'rgba(143, 77, 5, 0.12)' : 'rgba(235, 176, 84, 0.16)';
+        const avaFill = isLight ? 'rgba(21, 83, 102, 0.11)' : 'rgba(112, 199, 222, 0.15)';
+        const bothFill = isLight ? 'rgba(143, 77, 5, 0.08)' : 'rgba(235, 176, 84, 0.11)';
+        const aroCurve = isLight ? 'rgba(143, 77, 5, 0.56)' : 'rgba(235, 176, 84, 0.62)';
+        const avaCurve = isLight ? 'rgba(21, 83, 102, 0.56)' : 'rgba(112, 199, 222, 0.62)';
+        const jadeColor = isLight ? '#156F4B' : '#4DD49A';
+        const ochreColor = isLight ? '#8A4F04' : '#F2B957';
+        const terraColor = isLight ? '#B43025' : '#F27C6E';
+        const cardSurface = isLight ? '#FFFFFF' : '#27201C';
+
+        const topPad = 8;
+        const botPad = diffSeq ? 20 : 8;
+        const cx = W * 0.5;
+        const cy = topPad + (H - topPad - botPad) * 0.5;
+        const availH = Math.max(120, H - topPad - botPad);
+        const minDim = Math.min(W, availH);
+        const scaleFactor = Math.max(0.76, Math.min(1.12, minDim / 238));
+
+        const ragaNodeR = Math.round(14.8 * scaleFactor * 10) / 10;
+        const inactiveNodeR = Math.round(11.0 * scaleFactor * 10) / 10;
+        const pillW = Math.round(44 * scaleFactor);
+        const pillH = Math.round(23 * scaleFactor);
+
+        const maxRHoriz = (W * 0.5 - pillW * 0.5 - 6) / 0.866025;
+        const maxRVert = availH * 0.5 - ragaNodeR - 5;
+        const nodeRingR = Math.max(52, Math.min(minDim * 0.405, maxRHoriz, maxRVert));
+        const trackR = Math.max(34, nodeRingR - Math.max(19, pillW * 0.44 + 4));
+        const centerClearR = Math.max(8, trackR * 0.14);
+
+        const clockSlots = getActiveClockSlots();
+        const tol = state.toleranceCents;
+
+        const trailWindowMs = 950;
+        const trailCutoff = nowMs - trailWindowMs;
+        while (state.clockHistory.length > 0 && state.clockHistory[0].time < trailCutoff) {
+          state.clockHistory.shift();
+        }
+
+        const lastPt = state.clockHistory.length > 0 ? state.clockHistory[state.clockHistory.length - 1] : null;
+        const isLiveActive = !!(lastPt && lastPt.active && (nowMs - lastPt.time) < 160);
+
+        // 0. Subtle radial instrument dial well
+        const dialGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, trackR + 4);
+        if (isLight) {
+          dialGrad.addColorStop(0, 'rgba(255, 253, 249, 0.92)');
+          dialGrad.addColorStop(1, 'rgba(239, 233, 221, 0.35)');
+        } else {
+          dialGrad.addColorStop(0, 'rgba(39, 32, 28, 0.85)');
+          dialGrad.addColorStop(1, 'rgba(21, 17, 14, 0.25)');
+        }
+        ctx.beginPath();
+        ctx.arc(cx, cy, trackR, 0, Math.PI * 2);
+        ctx.fillStyle = dialGrad;
+        ctx.fill();
+
+        // 1. Outer bezel & inner pitch track ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, nodeRingR, 0, Math.PI * 2);
+        ctx.strokeStyle = isLight ? 'rgba(56, 40, 26, 0.10)' : 'rgba(242, 224, 202, 0.10)';
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, trackR, 0, Math.PI * 2);
+        ctx.strokeStyle = isLight ? 'rgba(143, 77, 5, 0.22)' : 'rgba(235, 176, 84, 0.22)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // 60 fine clock-dial ticks along trackR
+        for (let tick = 0; tick < 60; tick++) {
+          const isHourTick = (tick % 5 === 0);
+          const ang = -Math.PI / 2 + (tick / 60) * Math.PI * 2;
+          const rIn = trackR - (isHourTick ? 4.5 : 2.0);
+          const rOut = trackR + (isHourTick ? 3.5 : 1.2);
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
+          ctx.lineTo(cx + Math.cos(ang) * rOut, cy + Math.sin(ang) * rOut);
+          ctx.strokeStyle = isHourTick
+            ? (isLight ? 'rgba(143, 77, 5, 0.36)' : 'rgba(235, 176, 84, 0.36)')
+            : (isLight ? 'rgba(56, 40, 26, 0.11)' : 'rgba(242, 224, 202, 0.10)');
+          ctx.lineWidth = isHourTick ? 1.3 : 0.8;
+          ctx.stroke();
+        }
+
+        // 1B. Song Raga Detective chroma petals rotated to the active sruthi (stays live across panes!)
+        if (state.ragaDetect && (state.ragaDetect.isOpen || state.ragaDetect.isRunning) && (state.ragaDetect.chroma12Absolute || state.ragaDetect.chroma12Relative)) {
+          const rd = state.ragaDetect;
+          const liveTabAuto = rd.isRunning && rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && Number.isInteger(rd.detectedTonicPc);
+          const clockTonicPc = liveTabAuto ? rd.detectedTonicPc : rdGetSelectedScalePc();
+          const rel12 = rdGetChromaForTonic(clockTonicPc);
+          if (rel12) {
+            const ragaMask = new Uint8Array(12);
+            clockSlots.forEach(s => { if (s.inRaga) ragaMask[s.slot] = 1; });
+            const maxVal = Math.max(0.001, ...rel12);
+            for (let sem = 0; sem < 12; sem++) {
+              const norm = rel12[sem] / maxVal;
+              if (norm < 0.06) continue;
+              const ang = -Math.PI / 2 + (sem / 12) * Math.PI * 2;
+              const petalInnerFloor = Math.max(10, trackR * 0.18);
+              const petalLen = Math.max(4, norm * (trackR - petalInnerFloor - 4));
+              const rInner = Math.max(petalInnerFloor, trackR - petalLen);
+              ctx.beginPath();
+              ctx.arc(cx, cy, (rInner + trackR) * 0.5, ang - 0.16, ang + 0.16);
+              const inSelRaga = ragaMask[sem] === 1;
+              if (sem === 0) {
+                ctx.strokeStyle = isLight
+                  ? `rgba(21, 111, 75, ${(0.20 + norm * 0.38).toFixed(2)})`
+                  : `rgba(77, 212, 154, ${(0.22 + norm * 0.38).toFixed(2)})`;
+              } else if (inSelRaga) {
+                ctx.strokeStyle = isLight
+                  ? `rgba(21, 83, 102, ${(0.16 + norm * 0.34).toFixed(2)})`
+                  : `rgba(112, 199, 222, ${(0.18 + norm * 0.34).toFixed(2)})`;
+              } else {
+                ctx.strokeStyle = isLight
+                  ? `rgba(180, 48, 37, ${(0.16 + norm * 0.30).toFixed(2)})`
+                  : `rgba(242, 124, 110, ${(0.18 + norm * 0.32).toFixed(2)})`;
+              }
+              ctx.lineWidth = Math.max(3, petalLen);
+              ctx.lineCap = 'butt';
+              ctx.stroke();
+            }
+          }
+        }
+
+        // Map every swara key to its clock track coordinate
+        const keyToTrackPt = new Map();
+        clockSlots.forEach(s => {
+          const pt = {
+            x: cx + Math.cos(s.angleRad) * trackR,
+            y: cy + Math.sin(s.angleRad) * trackR
+          };
+          s.keys.forEach(k => keyToTrackPt.set(k, pt));
+        });
+
+        // 2. Raga Scale Geometry
+        if (!diffSeq) {
+          const ragaSlots = clockSlots.filter(s => s.inRaga);
+          if (ragaSlots.length >= 3) {
+            ctx.beginPath();
+            ragaSlots.forEach((s, i) => {
+              const px = cx + Math.cos(s.angleRad) * trackR;
+              const py = cy + Math.sin(s.angleRad) * trackR;
+              if (i === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+            ctx.closePath();
+            ctx.fillStyle = isLight ? 'rgba(143, 77, 5, 0.06)' : 'rgba(235, 176, 84, 0.07)';
+            ctx.fill();
+            ctx.strokeStyle = isLight ? 'rgba(143, 77, 5, 0.34)' : 'rgba(235, 176, 84, 0.34)';
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+          }
+        } else {
+          drawDirectedSequencePaths(ctx, raga.arohanam, keyToTrackPt, cx, cy, centerClearR, aroCurve, aroStroke);
+          drawDirectedSequencePaths(ctx, raga.avarohanam, keyToTrackPt, cx, cy, centerClearR, avaCurve, avaStroke);
+        }
+
+        let activeHitKey = null;
+        let liveColor = jadeColor;
+        if (isLiveActive) {
+          const absDev = Math.abs(lastPt.deviationCents);
+          if (absDev <= tol) {
+            liveColor = jadeColor;
+            activeHitKey = normalizeClockSwaraKey(lastPt.nearestSwaraKey);
+          } else if (absDev <= tol * 1.85) {
+            liveColor = ochreColor;
+          } else {
+            liveColor = terraColor;
+          }
+        }
+
+        // 3. Fading Comet Trail along trackR
+        if (state.clockHistory.length > 1) {
+          ctx.lineCap = 'round';
+          for (let i = 1; i < state.clockHistory.length; i++) {
+            const p0 = state.clockHistory[i - 1];
+            const p1 = state.clockHistory[i];
+            if (!p0.active || !p1.active || (p1.time - p0.time) > 180) continue;
+
+            const dAng = Math.atan2(Math.sin(p1.angleRad - p0.angleRad), Math.cos(p1.angleRad - p0.angleRad));
+            if (Math.abs(dAng) > Math.PI * 0.75) continue;
+
+            const ageAlpha = Math.max(0.08, (p1.time - trailCutoff) / trailWindowMs);
+            const absDev = Math.abs(p1.deviationCents);
+            const segColor = absDev <= tol
+              ? (isLight ? `rgba(21, 111, 75, ${(ageAlpha * 0.85).toFixed(2)})` : `rgba(77, 212, 154, ${(ageAlpha * 0.85).toFixed(2)})`)
+              : (absDev <= tol * 1.85
+                  ? (isLight ? `rgba(138, 79, 4, ${(ageAlpha * 0.8).toFixed(2)})` : `rgba(242, 185, 87, ${(ageAlpha * 0.8).toFixed(2)})`)
+                  : (isLight ? `rgba(180, 48, 37, ${(ageAlpha * 0.8).toFixed(2)})` : `rgba(242, 124, 110, ${(ageAlpha * 0.8).toFixed(2)})`));
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, trackR, p0.angleRad, p0.angleRad + dAng, dAng < 0);
+            ctx.strokeStyle = segColor;
+            ctx.lineWidth = 3.8;
+            ctx.stroke();
+          }
+        }
+
+        // Helper to stroke node/half-pill border (calm hairline on inactive nodes; brass/teal on active)
+        const strokeVariantRim = (drawPathFn, boxTop, boxBottom, boxLeft, boxRight, v, lineWidthVal) => {
+          if (!v.inRaga) {
+            ctx.save();
+            drawPathFn();
+            ctx.strokeStyle = isLight ? 'rgba(56, 40, 26, 0.16)' : 'rgba(242, 224, 202, 0.14)';
+            ctx.lineWidth = 1.0;
+            ctx.stroke();
+            ctx.restore();
+            return;
+          }
+
+          if (!diffSeq || (v.inAro && !v.inAva)) {
+            ctx.save();
+            drawPathFn();
+            ctx.strokeStyle = aroStroke;
+            ctx.lineWidth = lineWidthVal;
+            ctx.stroke();
+            ctx.restore();
+          } else if (!v.inAro && v.inAva) {
+            ctx.save();
+            drawPathFn();
+            ctx.strokeStyle = avaStroke;
+            ctx.lineWidth = lineWidthVal;
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            const midY = (boxTop + boxBottom) * 0.5;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(boxLeft - 4, boxTop - 4, (boxRight - boxLeft) + 8, (midY - boxTop) + 4);
+            ctx.clip();
+            drawPathFn();
+            ctx.strokeStyle = aroStroke;
+            ctx.lineWidth = lineWidthVal;
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(boxLeft - 4, midY, (boxRight - boxLeft) + 8, (boxBottom - midY) + 4);
+            ctx.clip();
+            drawPathFn();
+            ctx.strokeStyle = avaStroke;
+            ctx.lineWidth = lineWidthVal;
+            ctx.stroke();
+            ctx.restore();
+          }
+        };
+
+        // 4. Draw all 12 Clock-Face Positions (all 16 Carnatic Swara Variants)
+        const hitNodes = [];
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        clockSlots.forEach(s => {
+          const nx = cx + Math.cos(s.angleRad) * nodeRingR;
+          const ny = cy + Math.sin(s.angleRad) * nodeRingR;
+
+          if (s.variants.length === 1) {
+            const v = s.variants[0];
+            const isTonicSa = s.slot === 0;
+            const isHitInTune = (activeHitKey === v.key);
+            const r = v.inRaga ? (isTonicSa ? ragaNodeR + 1.4 : ragaNodeR) : inactiveNodeR;
+
+            hitNodes.push({ shape: 'circle', x: nx, y: ny, r: r + 5, swaraKey: v.key });
+
+            if (isHitInTune) {
+              ctx.beginPath();
+              ctx.arc(nx, ny, r + 4.5, 0, Math.PI * 2);
+              ctx.fillStyle = isLight ? 'rgba(21, 111, 75, 0.18)' : 'rgba(77, 212, 154, 0.22)';
+              ctx.fill();
+            } else if (isTonicSa) {
+              ctx.beginPath();
+              ctx.arc(nx, ny, r + 3.2, 0, Math.PI * 2);
+              ctx.strokeStyle = isLight ? 'rgba(143, 77, 5, 0.34)' : 'rgba(235, 176, 84, 0.36)';
+              ctx.lineWidth = 1.1;
+              ctx.stroke();
+            }
+
+            const circlePath = () => {
+              ctx.beginPath();
+              ctx.arc(nx, ny, r, 0, Math.PI * 2);
+            };
+
+            // Crisp backing card for active raga nodes so they lift cleanly above the recessed well
+            if (v.inRaga) {
+              circlePath();
+              ctx.fillStyle = cardSurface;
+              ctx.fill();
+            }
+
+            circlePath();
+            if (isHitInTune) {
+              ctx.fillStyle = isLight ? 'rgba(21, 111, 75, 0.16)' : 'rgba(77, 212, 154, 0.24)';
+              ctx.fill();
+              ctx.strokeStyle = jadeColor;
+              ctx.lineWidth = 2.1;
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = v.inRaga
+                ? (isTonicSa
+                    ? (isLight ? 'rgba(143, 77, 5, 0.16)' : 'rgba(235, 176, 84, 0.22)')
+                    : (!diffSeq || (v.inAro && !v.inAva) ? aroFill : (!v.inAro && v.inAva ? avaFill : bothFill)))
+                : (isLight ? 'rgba(255, 253, 249, 0.42)' : 'rgba(39, 32, 28, 0.38)');
+              ctx.fill();
+              strokeVariantRim(circlePath, ny - r, ny + r, nx - r, nx + r, v, isTonicSa ? 2.1 : 1.65);
+            }
+
+            if (diffSeq && v.inRaga && (v.inAro !== v.inAva)) {
+              ctx.font = `700 ${Math.round(8.4 * scaleFactor)}px ${uiFont}`;
+              ctx.fillStyle = v.inAro ? aroStroke : avaStroke;
+              ctx.fillText(v.inAro ? '↑' : '↓', nx, v.inAro ? (ny - r - 4.5) : (ny + r + 5.0));
+            }
+
+            const fontSize = v.inRaga
+              ? Math.round((isTonicSa ? 12.2 : 10.6) * scaleFactor * 10) / 10
+              : Math.round(9.0 * scaleFactor * 10) / 10;
+            ctx.font = `${v.inRaga ? 700 : 500} ${fontSize}px ${uiFont}`;
+
+            ctx.fillStyle = isHitInTune
+              ? jadeColor
+              : (v.inRaga
+                  ? (isTonicSa ? aroStroke : (isLight ? '#1F1711' : '#F5ECE2'))
+                  : (isLight ? 'rgba(92, 79, 67, 0.62)' : 'rgba(168, 154, 140, 0.52)'));
+
+            ctx.fillText(getSwaraVariant(v.key), nx, ny + 0.5);
+          } else {
+            const x0 = nx - pillW * 0.5;
+            const y0 = ny - pillH * 0.5;
+            const halfW = pillW * 0.5;
+            const pillR = pillH * 0.5;
+            const fullStadiumPath = () => traceRoundedStadiumPath(ctx, x0, y0, pillW, pillH, pillR);
+
+            fullStadiumPath();
+            ctx.fillStyle = s.inRaga ? cardSurface : (isLight ? 'rgba(255, 253, 249, 0.50)' : 'rgba(39, 32, 28, 0.44)');
+            ctx.fill();
+
+            s.variants.forEach((v, halfIdx) => {
+              const hx0 = halfIdx === 0 ? x0 : nx;
+              const hxCenter = hx0 + halfW * 0.5 + (halfIdx === 0 ? 0.6 : -0.6);
+              const isHitInTune = (activeHitKey === v.key);
+
+              hitNodes.push({
+                shape: 'rect',
+                x0: hx0 - 2,
+                y0: y0 - 3,
+                x1: hx0 + halfW + 2,
+                y1: y0 + pillH + 3,
+                swaraKey: v.key
+              });
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(hx0 - (halfIdx === 0 ? 5 : 0), y0 - 5, halfW + 5, pillH + 10);
+              ctx.clip();
+
+              if (isHitInTune) {
+                traceRoundedStadiumPath(ctx, x0 - 2.5, y0 - 2.5, pillW + 5, pillH + 5, pillR + 2.5);
+                ctx.fillStyle = isLight ? 'rgba(21, 111, 75, 0.18)' : 'rgba(77, 212, 154, 0.22)';
+                ctx.fill();
+              }
+
+              fullStadiumPath();
+              ctx.fillStyle = isHitInTune
+                ? (isLight ? 'rgba(21, 111, 75, 0.16)' : 'rgba(77, 212, 154, 0.24)')
+                : (v.inRaga
+                    ? (!diffSeq || (v.inAro && !v.inAva) ? aroFill : (!v.inAro && v.inAva ? avaFill : bothFill))
+                    : 'transparent');
+              ctx.fill();
+
+              if (isHitInTune) {
+                fullStadiumPath();
+                ctx.strokeStyle = jadeColor;
+                ctx.lineWidth = 2.0;
+                ctx.stroke();
+              } else {
+                strokeVariantRim(fullStadiumPath, y0, y0 + pillH, hx0, hx0 + halfW, v, 1.65);
+              }
+              ctx.restore();
+
+              if (diffSeq && v.inRaga && (v.inAro !== v.inAva)) {
+                ctx.font = `700 ${Math.round(8.2 * scaleFactor)}px ${uiFont}`;
+                ctx.fillStyle = v.inAro ? aroStroke : avaStroke;
+                ctx.fillText(v.inAro ? '↑' : '↓', hxCenter, v.inAro ? (y0 - 4.2) : (y0 + pillH + 4.8));
+              }
+
+              ctx.font = v.inRaga
+                ? `700 ${Math.round(9.6 * scaleFactor * 10) / 10}px ${uiFont}`
+                : `500 ${Math.round(8.4 * scaleFactor * 10) / 10}px ${uiFont}`;
+
+              ctx.fillStyle = isHitInTune
+                ? jadeColor
+                : (v.inRaga
+                    ? (isLight ? '#1F1711' : '#F5ECE2')
+                    : (isLight ? 'rgba(92, 79, 67, 0.60)' : 'rgba(168, 154, 140, 0.50)'));
+
+              ctx.fillText(getSwaraVariant(v.key), hxCenter, ny + 0.5);
+            });
+
+            ctx.beginPath();
+            ctx.moveTo(nx, y0 + 2.5);
+            ctx.lineTo(nx, y0 + pillH - 2.5);
+            ctx.strokeStyle = isLight ? 'rgba(56, 40, 26, 0.22)' : 'rgba(242, 224, 202, 0.20)';
+            ctx.lineWidth = 1.0;
+            ctx.stroke();
+          }
+        });
+
+        state.clockHitNodes = hitNodes;
+
+        // 5. Live Moving Clock Hand + Center Pivot Pin + Orb (center stays open when idle)
+        if (isLiveActive && state.clockSmoothedAngleRad !== null) {
+          const ang = state.clockSmoothedAngleRad;
+          const handEndX = cx + Math.cos(ang) * trackR;
+          const handEndY = cy + Math.sin(ang) * trackR;
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(handEndX, handEndY);
+          ctx.strokeStyle = liveColor;
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, 3.6, 0, Math.PI * 2);
+          ctx.fillStyle = liveColor;
+          ctx.fill();
+          ctx.lineWidth = 1.6;
+          ctx.strokeStyle = cardSurface;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(handEndX, handEndY, 5.8, 0, Math.PI * 2);
+          ctx.fillStyle = liveColor;
+          ctx.fill();
+          ctx.lineWidth = 1.9;
+          ctx.strokeStyle = cardSurface;
+          ctx.stroke();
+        }
+
+        // 6. Bottom micro-legend when Arohanam and Avarohanam differ
+        if (diffSeq) {
+          ctx.font = `700 9.6px ${uiFont}`;
+          ctx.textBaseline = 'bottom';
+          ctx.textAlign = 'left';
+          ctx.fillStyle = aroStroke;
+          ctx.fillText(`↑ ${t('clock_aro')}`, 8, H - 4);
+
+          ctx.textAlign = 'right';
+          ctx.fillStyle = avaStroke;
+          ctx.fillText(`↓ ${t('clock_ava')}`, W - 8, H - 4);
+        }
+
+        ctx.restore();
+      }
+
+      // Interactive hover / press on all 16 swara nodes / split capsule halves of the Swara Clock
+      function findClockNodeAtClientPoint(clientX, clientY) {
+        const canvas = document.getElementById('swaraClockCanvas');
+        if (!canvas || !state.clockHitNodes || state.clockHitNodes.length === 0) return null;
+        const rect = canvas.getBoundingClientRect();
+        // Hit nodes are stored in the dial's design pixels (see getClockZoom)
+        const zoom = state.clockZoom || 1;
+        const x = (clientX - rect.left) / zoom;
+        const y = (clientY - rect.top) / zoom;
+        for (let i = 0; i < state.clockHitNodes.length; i++) {
+          const n = state.clockHitNodes[i];
+          if (n.shape === 'rect') {
+            if (x >= n.x0 && x <= n.x1 && y >= n.y0 && y <= n.y1) {
+              return n;
+            }
+          } else {
+            const dx = x - n.x;
+            const dy = y - n.y;
+            if (dx * dx + dy * dy <= n.r * n.r) {
+              return n;
+            }
+          }
+        }
+        return null;
+      }
+
+      const swaraClockCanvasEl = document.getElementById('swaraClockCanvas');
+      if (swaraClockCanvasEl) {
+        // A touch that starts on a swara node plays it (and may slide on to its neighbours), so it
+        // must not scroll the page. A touch anywhere else on the dial scrolls as usual, which
+        // matters on phones, where the dial fills the width of the screen.
+        swaraClockCanvasEl.addEventListener('touchstart', (e) => {
+          const touch = e.touches[0];
+          if (!state.isListening && touch && findClockNodeAtClientPoint(touch.clientX, touch.clientY)) {
+            e.preventDefault();
+          }
+        }, { passive: false });
+
+        swaraClockCanvasEl.addEventListener('pointermove', (e) => {
+          if (state.isListening) return;
+          if (e.pointerType === 'mouse' || e.pointerType === 'pen' || state.clockActiveTouch) {
+            const hit = findClockNodeAtClientPoint(e.clientX, e.clientY);
+            if (hit) {
+              stopSequencePreview();
+              startSustainedSwaraTone(hit.swaraKey, getSwaraTargetHz(hit.swaraKey), null);
+            } else if (!state.isPlayingSequence) {
+              scheduleStopSustainedSwaraToneOnHoverLeave();
+            }
+          }
+        });
+
+        swaraClockCanvasEl.addEventListener('pointerleave', (e) => {
+          if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+            scheduleStopSustainedSwaraToneOnHoverLeave();
+          }
+        });
+
+        swaraClockCanvasEl.addEventListener('pointerdown', (e) => {
+          if (state.isListening) return;
+          const hit = findClockNodeAtClientPoint(e.clientX, e.clientY);
+          if (hit) {
+            e.preventDefault();
+            state.clockActiveTouch = true;
+            stopSequencePreview();
+            startSustainedSwaraTone(hit.swaraKey, getSwaraTargetHz(hit.swaraKey), null);
+          }
+        });
+
+        swaraClockCanvasEl.addEventListener('pointerup', () => {
+          state.clockActiveTouch = false;
+          if (!state.isPlayingSequence) stopSustainedSwaraTone();
+        });
+
+        swaraClockCanvasEl.addEventListener('pointercancel', () => {
+          state.clockActiveTouch = false;
+          if (!state.isPlayingSequence) stopSustainedSwaraTone();
+        });
+      }
+
+      // =========================================================================
+      // 11. ACOUSTIC SELF-CALIBRATION (സ & പ PLAYBACK + LOOPBACK LISTENING)
+      // =========================================================================
+
+      function ensureCalibrationAnalyser() {
+        const ctx = ensureAudioContext();
+        if (!state.calibAnalyser) {
+          state.calibAnalyser = ctx.createAnalyser();
+          state.calibAnalyser.fftSize = 4096;
+          state.calibAnalyser.smoothingTimeConstant = 0.0;
+          state.calibBuf = new Float32Array(state.calibAnalyser.fftSize);
+        }
+        return state.calibAnalyser;
+      }
+
+      function playCalibrationTone(freqHz, durationSec) {
+        const ctx = ensureAudioContext();
+        const calibAnalyser = ensureCalibrationAnalyser();
+        const now = ctx.currentTime;
+
+        const master = ctx.createGain();
+        master.gain.setValueAtTime(0.0001, now);
+        master.gain.exponentialRampToValueAtTime(0.24, now + 0.04);
+        master.gain.setValueAtTime(0.24, now + Math.max(0.08, durationSec - 0.08));
+        master.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+        const osc1 = ctx.createOscillator();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freqHz, now);
+        const g1 = ctx.createGain();
+        g1.gain.value = 0.85;
+        osc1.connect(g1);
+        g1.connect(master);
+
+        const osc2 = ctx.createOscillator();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freqHz * 2, now);
+        const g2 = ctx.createGain();
+        g2.gain.value = 0.12;
+        osc2.connect(g2);
+        g2.connect(master);
+
+        master.connect(ctx.destination);
+        master.connect(calibAnalyser);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + durationSec + 0.03);
+        osc2.stop(now + durationSec + 0.03);
+      }
+
+      function computeMedian(arr) {
+        if (!arr || arr.length === 0) return null;
+        const sorted = [...arr].sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+      }
+
+      async function startSelfCalibration() {
+        const drawer = document.getElementById('calibrationDrawer');
+        const btn = document.getElementById('btnSelfCalibrate');
+        drawer.classList.add('open');
+
+        if (state.isCalibrating) {
+          state.isCalibrating = false;
+          btn.classList.remove('calibrating');
+          return;
+        }
+
+        ensureAudioContext();
+        ensureCalibrationAnalyser();
+
+        if (state.isListening && state.micStream) {
+          const track = state.micStream.getAudioTracks()[0];
+          if (track && track.applyConstraints) {
+            try {
+              await track.applyConstraints({
+                echoCancellation: false,
+                noiseSuppression: false,
+                autoGainControl: false
+              });
+            } catch (_) {}
+          }
+        }
+
+        const saExpectedHz = getSwaraTargetHz('S');
+        const paExpectedHz = getSwaraTargetHz('P');
+
+        state.isCalibrating = true;
+        state.calibState = 'running';
+        state.calibStartTime = performance.now();
+        state.calibSamplesSa = [];
+        state.calibSamplesPa = [];
+        state.calibSaTonePlayed = false;
+        state.calibPaTonePlayed = false;
+        state.calibUsedMicAcoustic = false;
+
+        btn.classList.add('calibrating');
+        const calibLbl = document.getElementById('calibBtnLabel');
+        if (calibLbl) calibLbl.textContent = t('tools_calibrate_running');
+
+        document.getElementById('calibStatusText').textContent = t('calib_checking');
+        document.getElementById('calibSaExpected').textContent = t('calib_expected', { hz: saExpectedHz.toFixed(2) });
+        document.getElementById('calibSaMeasured').textContent = t('calib_measured_listen');
+        document.getElementById('calibSaBadge').textContent = t('calib_badge_play_sa');
+        document.getElementById('calibSaProgress').style.width = '0%';
+
+        document.getElementById('calibPaExpected').textContent = t('calib_expected', { hz: paExpectedHz.toFixed(2) });
+        document.getElementById('calibPaMeasured').textContent = t('calib_measured_wait');
+        document.getElementById('calibPaBadge').textContent = t('calib_waiting');
+        document.getElementById('calibPaProgress').style.width = '0%';
+      }
+
+      function renderCalibrationStaticLabels() {
+        const calibLbl = document.getElementById('calibBtnLabel');
+        if (calibLbl) {
+          calibLbl.textContent = state.calibState === 'running'
+            ? t('tools_calibrate_running')
+            : (state.calibState === 'done' ? t('tools_calibrate_done') : t('tools_calibrate'));
+        }
+        if (state.calibState === 'idle') {
+          const saHz = getSwaraTargetHz('S');
+          const paHz = getSwaraTargetHz('P');
+          const el = (id) => document.getElementById(id);
+          if (el('calibStatusText')) el('calibStatusText').textContent = t('calib_ready');
+          if (el('calibSaExpected')) el('calibSaExpected').textContent = t('calib_expected', { hz: saHz.toFixed(2) });
+          if (el('calibSaMeasured')) el('calibSaMeasured').textContent = t('calib_measured_empty');
+          if (el('calibPaExpected')) el('calibPaExpected').textContent = t('calib_expected', { hz: paHz.toFixed(2) });
+          if (el('calibPaMeasured')) el('calibPaMeasured').textContent = t('calib_measured_empty');
+          if (el('calibRatioText')) el('calibRatioText').textContent = t('calib_ratio_text', { ratio: '1.5000' });
+          if (el('calibOffsetText')) el('calibOffsetText').textContent = t('calib_offset_text', { offset: '+0.0' });
+        }
+      }
+
+      function sampleCalibrationPitch(expectedHz) {
+        let detected = null;
+        if (state.isListening && state.analyser && state.timeDomainBuf) {
+          state.analyser.getFloatTimeDomainData(state.timeDomainBuf);
+          const micPitch = detectPitchYIN(state.timeDomainBuf, state.audioCtx.sampleRate);
+          if (micPitch && micPitch.clarity >= 0.68) {
+            const centsDiff = Math.abs(1200 * Math.log2(micPitch.frequency / expectedHz));
+            if (centsDiff < 160) {
+              detected = micPitch;
+              state.calibUsedMicAcoustic = true;
+            }
+          }
+        }
+        if (!detected && state.calibAnalyser && state.calibBuf) {
+          state.calibAnalyser.getFloatTimeDomainData(state.calibBuf);
+          const loopPitch = detectPitchYIN(state.calibBuf, state.audioCtx.sampleRate);
+          if (loopPitch && loopPitch.clarity >= 0.70) {
+            const centsDiff = Math.abs(1200 * Math.log2(loopPitch.frequency / expectedHz));
+            if (centsDiff < 160) {
+              detected = loopPitch;
+            }
+          }
+        }
+        return detected;
+      }
+
+      function stepSelfCalibration(nowMs, dtSec) {
+        if (!state.isCalibrating) return;
+
+        const elapsed = nowMs - state.calibStartTime;
+        const saExpectedHz = getSwaraTargetHz('S');
+        const paExpectedHz = getSwaraTargetHz('P');
+
+        if (elapsed < 1350) {
+          if (!state.calibSaTonePlayed) {
+            state.calibSaTonePlayed = true;
+            playCalibrationTone(saExpectedHz, 1.30);
+          }
+          const pct = Math.min(100, (elapsed / 1300) * 100);
+          document.getElementById('calibSaProgress').style.width = `${pct.toFixed(1)}%`;
+
+          if (elapsed > 140 && elapsed < 1260) {
+            const det = sampleCalibrationPitch(saExpectedHz);
+            if (det) {
+              state.calibSamplesSa.push(det.frequency);
+              const medSa = computeMedian(state.calibSamplesSa);
+              const errCents = 1200 * Math.log2(medSa / saExpectedHz);
+              const sign = errCents >= 0 ? '+' : '';
+              document.getElementById('calibSaMeasured').textContent = t('calib_measured_val', { hz: medSa.toFixed(2), err: `${sign}${errCents.toFixed(1)}` });
+              processDetectedPitch(det.frequency, det.clarity, dtSec, nowMs, true);
+            }
+          }
+          return;
+        }
+
+        if (elapsed < 2750) {
+          if (!state.calibPaTonePlayed) {
+            state.calibPaTonePlayed = true;
+            const medSa = computeMedian(state.calibSamplesSa) || saExpectedHz;
+            const saErr = 1200 * Math.log2(medSa / saExpectedHz);
+            const saSign = saErr >= 0 ? '+' : '';
+            document.getElementById('calibSaProgress').style.width = '100%';
+            document.getElementById('calibSaBadge').textContent = t('calib_badge_ok_sa');
+            document.getElementById('calibSaMeasured').textContent = t('calib_measured_val', { hz: medSa.toFixed(2), err: `${saSign}${saErr.toFixed(1)}` });
+
+            document.getElementById('calibPaBadge').textContent = t('calib_badge_play_pa');
+            playCalibrationTone(paExpectedHz, 1.30);
+          }
+
+          const paElapsed = elapsed - 1400;
+          const pct = Math.max(0, Math.min(100, (paElapsed / 1300) * 100));
+          document.getElementById('calibPaProgress').style.width = `${pct.toFixed(1)}%`;
+
+          if (elapsed > 1540 && elapsed < 2680) {
+            const det = sampleCalibrationPitch(paExpectedHz);
+            if (det) {
+              state.calibSamplesPa.push(det.frequency);
+              const medPa = computeMedian(state.calibSamplesPa);
+              const errCents = 1200 * Math.log2(medPa / paExpectedHz);
+              const sign = errCents >= 0 ? '+' : '';
+              document.getElementById('calibPaMeasured').textContent = t('calib_measured_val', { hz: medPa.toFixed(2), err: `${sign}${errCents.toFixed(1)}` });
+              processDetectedPitch(det.frequency, det.clarity, dtSec, nowMs, true);
+            }
+          }
+          return;
+        }
+
+        state.isCalibrating = false;
+        state.calibState = 'done';
+        const medSa = computeMedian(state.calibSamplesSa) || saExpectedHz;
+        const medPa = computeMedian(state.calibSamplesPa) || paExpectedHz;
+
+        const saErrCents = 1200 * Math.log2(medSa / saExpectedHz);
+        const paErrCents = 1200 * Math.log2(medPa / paExpectedHz);
+        const meanDriftCents = (saErrCents + paErrCents) * 0.5;
+
+        const appliedOffset = Math.max(-45, Math.min(45, -meanDriftCents));
+        state.calibrationOffsetCents = Math.abs(appliedOffset) < 0.05 ? 0 : appliedOffset;
+
+        const paSign = paErrCents >= 0 ? '+' : '';
+        document.getElementById('calibPaProgress').style.width = '100%';
+        document.getElementById('calibPaBadge').textContent = t('calib_badge_ok_pa');
+        document.getElementById('calibPaMeasured').textContent = t('calib_measured_val', { hz: medPa.toFixed(2), err: `${paSign}${paErrCents.toFixed(1)}` });
+
+        const measuredRatio = medPa / medSa;
+        const offsetSign = state.calibrationOffsetCents >= 0 ? '+' : '';
+        document.getElementById('calibResultBadge').textContent = `${offsetSign}${state.calibrationOffsetCents.toFixed(1)}¢`;
+        document.getElementById('calibRatioText').textContent = t('calib_ratio_text', { ratio: measuredRatio.toFixed(4) });
+        document.getElementById('calibOffsetText').textContent = t('calib_offset_applied', { offset: `${offsetSign}${state.calibrationOffsetCents.toFixed(2)}` });
+        document.getElementById('calibStatusText').textContent = t('calib_verified');
+
+        const btn = document.getElementById('btnSelfCalibrate');
+        if (btn) btn.classList.remove('calibrating');
+        const calibLbl = document.getElementById('calibBtnLabel');
+        if (calibLbl) calibLbl.textContent = t('tools_calibrate_done');
+        updateExpectedNoteDisplay();
+      }
+
+__RD_ENGINE_JS__
+      // =========================================================================
+      // 11C. HIGH-RESOLUTION PHASE-GRID CARNATIC THALA & TEMPO DETECTOR (V3)
+      //      - Onset flux from 64 ms spectra every 30 ms (supplied by the detector front end)
+      //      - 120-bin high-res circular Gaussian phase correlation (sharply separates
+      //        Misra Chapu 3/7=0.429 & 5/7=0.714 from Roopaka 1/3=0.333 & 2/3=0.667!)
+      //      - Metric Pulse-Grid Sharpness (on-beat vs half-beat valley contrast)
+      //      - Temporal EMA posterior accumulation + lock hysteresis (zero flickering!)
+      // =========================================================================
+
+      const THALA_PHASE_BINS = 120;
+
+      function buildHighResPhaseTemplate(weights, sigmaBins = 2.8) {
+        const P = THALA_PHASE_BINS;
+        const M = weights.length;
+        const prof = new Float64Array(P);
+        for (let b = 0; b < M; b++) {
+          const w = weights[b];
+          const center = (b / M) * P;
+          for (let i = 0; i < P; i++) {
+            let d = Math.abs(i - center);
+            if (d > P * 0.5) d = P - d;
+            prof[i] += w * Math.exp(-0.5 * (d / sigmaBins) * (d / sigmaBins));
+          }
+        }
+        let mean = 0;
+        for (let i = 0; i < P; i++) mean += prof[i];
+        mean /= P;
+        let normSq = 0;
+        for (let i = 0; i < P; i++) {
+          prof[i] -= mean;
+          normSq += prof[i] * prof[i];
+        }
+        const norm = Math.sqrt(Math.max(1e-12, normSq));
+        for (let i = 0; i < P; i++) prof[i] /= norm;
+        return prof;
+      }
+
+      const CARNATIC_THALAS = [
+        {
+          id: 'adi',
+          name: 'ആദി താളം',
+          shortLabel: 'ആദി താളം (4+2+2)',
+          cycleBeats: 8,
+          altCycleBeats: 4,
+          template: [1.0, 0.20, 0.50, 0.20, 0.84, 0.20, 0.72, 0.20],
+          altTemplate: [1.0, 0.24, 0.68, 0.24],
+          dotTypes: ['samam', 'off', 'off', 'off', 'accent', 'off', 'accent', 'off'],
+          minCycleSec: 1.65,
+          maxCycleSec: 6.4,
+          prior: 0.032
+        },
+        {
+          id: 'roopaka',
+          name: 'രൂപക താളം',
+          shortLabel: 'രൂപക താളം (3 / 6)',
+          cycleBeats: 6,
+          altCycleBeats: 3,
+          template: [1.0, 0.20, 0.54, 0.78, 0.20, 0.48],
+          altTemplate: [1.0, 0.34, 0.52],
+          dotTypes: ['samam', 'off', 'accent', 'off', 'off', 'off'],
+          minCycleSec: 1.45,
+          maxCycleSec: 4.8,
+          prior: 0.018
+        },
+        {
+          id: 'misra_chapu',
+          name: 'മിശ്ര ചാപ്പ്',
+          shortLabel: 'മിശ്ര ചാപ്പ് (3+2+2)',
+          cycleBeats: 7,
+          altCycleBeats: 7,
+          // Unmistakable 3 + 2 + 2 accents on pulses 0, 3, 5 (phases 0.000, 0.429, 0.714)
+          template: [1.0, 0.16, 0.16, 0.88, 0.16, 0.82, 0.16],
+          altTemplate: [1.0, 0.24, 0.20, 0.90, 0.20, 0.84, 0.20],
+          dotTypes: ['samam', 'off', 'off', 'accent', 'off', 'accent', 'off'],
+          minCycleSec: 1.30,
+          maxCycleSec: 4.4,
+          prior: 0.018
+        },
+        {
+          id: 'khanda_chapu',
+          name: 'ഖണ്ഡ ചാപ്പ്',
+          shortLabel: 'ഖണ്ഡ ചാപ്പ് (2+3)',
+          cycleBeats: 5,
+          altCycleBeats: 5,
+          // Unmistakable 2 + 3 accents on pulses 0, 2 (phases 0.000, 0.400)
+          template: [1.0, 0.16, 0.90, 0.18, 0.22],
+          altTemplate: [1.0, 0.22, 0.90, 0.24, 0.26],
+          dotTypes: ['samam', 'off', 'accent', 'off', 'off'],
+          minCycleSec: 1.0,
+          maxCycleSec: 3.3,
+          prior: 0.012
+        }
+      ].map(th => ({
+        ...th,
+        hiResTemplate: buildHighResPhaseTemplate(th.template, 2.7),
+        hiResAltTemplate: buildHighResPhaseTemplate(th.altTemplate, 2.7)
+      }));
+
+      /**
+       * Accumulates multi-band positive half-wave log-spectral flux for rhythmic onset tracking:
+       * - Low band (45 Hz to 240 Hz): bass drum / thoppi / samam downbeat
+       * - High band (1200 Hz to 5500 Hz): tabla / mridangam sharp strokes / hi-hat / matra ticks
+       */
+      function ingestThalaFluxFrame(fullMag, sampleRate, fftSize, frameDtSec) {
+        const rd = state.ragaDetect;
+        const binHz = sampleRate / fftSize;
+        const numBins = fullMag.length;
+
+        const loA = Math.max(1, Math.floor(45 / binHz));
+        const loB = Math.min(numBins - 1, Math.ceil(240 / binHz));
+        const hiA = Math.max(loB + 1, Math.floor(1200 / binHz));
+        const hiB = Math.min(numBins - 1, Math.ceil(5500 / binHz));
+        const loLen = Math.max(1, loB - loA + 1);
+        const hiLen = Math.max(1, hiB - hiA + 1);
+
+        if (!rd.prevLogLow || rd.prevLogLow.length !== loLen || rd.prevLogHigh.length !== hiLen) {
+          rd.prevLogLow = new Float32Array(loLen);
+          rd.prevLogHigh = new Float32Array(hiLen);
+          for (let k = 0; k < loLen; k++) rd.prevLogLow[k] = Math.log(1 + 50 * fullMag[loA + k]);
+          for (let k = 0; k < hiLen; k++) rd.prevLogHigh[k] = Math.log(1 + 50 * fullMag[hiA + k]);
+          rd.thalaFrameDtSec = frameDtSec;
+          return;
+        }
+
+        let lowFlux = 0;
+        for (let k = 0; k < loLen; k++) {
+          const cur = Math.log(1 + 50 * fullMag[loA + k]);
+          const diff = cur - rd.prevLogLow[k];
+          if (diff > 0) lowFlux += diff;
+          rd.prevLogLow[k] = cur;
+        }
+        let highFlux = 0;
+        for (let k = 0; k < hiLen; k++) {
+          const cur = Math.log(1 + 50 * fullMag[hiA + k]);
+          const diff = cur - rd.prevLogHigh[k];
+          if (diff > 0) highFlux += diff;
+          rd.prevLogHigh[k] = cur;
+        }
+
+        rd.thalaLowFlux.push(lowFlux / loLen);
+        rd.thalaHighFlux.push(highFlux / hiLen);
+        rd.thalaFrameDtSec = rd.thalaFrameDtSec * 0.92 + frameDtSec * 0.08;
+
+        // Rolling 30-second window (~900 frames at 30 Hz)
+        const maxFrames = Math.min(1100, Math.max(560, Math.round(30.0 / Math.max(0.02, rd.thalaFrameDtSec))));
+        if (rd.thalaLowFlux.length > maxFrames) {
+          rd.thalaLowFlux.shift();
+          rd.thalaHighFlux.shift();
+        }
+      }
+
+      function computeThalaResult(applyHysteresis = true) {
+        const rd = state.ragaDetect;
+        const N = rd.thalaLowFlux.length;
+        const dt = Math.max(0.018, Math.min(0.10, rd.thalaFrameDtSec || 0.035));
+        if (N < Math.round(4.0 / dt)) {
+          rd.thalaResult = null;
+          return null;
+        }
+
+        // 1. Adaptive local mean subtraction + z-score normalization of low & high onset bands
+        const normBand = (arr) => {
+          const out = new Float64Array(N);
+          const winR = Math.max(3, Math.round(0.24 / dt));
+          let sumSq = 0;
+          for (let i = 0; i < N; i++) {
+            const lo = Math.max(0, i - winR);
+            const hi = Math.min(N - 1, i + winR);
+            let m = 0;
+            for (let j = lo; j <= hi; j++) m += arr[j];
+            m /= (hi - lo + 1);
+            const v = Math.max(0, arr[i] - m * 1.10);
+            out[i] = v;
+            sumSq += v * v;
+          }
+          const rms = Math.sqrt(sumSq / N);
+          if (rms > 1e-9) {
+            for (let i = 0; i < N; i++) out[i] /= rms;
+          }
+          return { vec: out, rms };
+        };
+
+        const lowN = normBand(rd.thalaLowFlux);
+        const highN = normBand(rd.thalaHighFlux);
+        if (lowN.rms < 1e-6 && highN.rms < 1e-6) {
+          rd.thalaResult = { id: 'free', name: 'സ്വതന്ത്ര ലയം', shortLabel: 'സ്വതന്ത്ര ലയം', bpm: 0, confidence: 0, dotTypes: [] };
+          return rd.thalaResult;
+        }
+
+        const rawOdf = new Float64Array(N);
+        for (let i = 0; i < N; i++) {
+          rawOdf[i] = 0.54 * lowN.vec[i] + 0.46 * highN.vec[i];
+        }
+
+        // Anti-aliasing 3-tap pulse smoothing ([0.25, 0.50, 0.25] = +-32ms) prevents half-frame
+        // lag quantization & human +-15ms tabla jitter from splitting true cycle peaks in half!
+        const odf = new Float64Array(N);
+        const lowSm = new Float64Array(N);
+        for (let i = 0; i < N; i++) {
+          const im = i > 0 ? i - 1 : 0;
+          const ip = i + 1 < N ? i + 1 : N - 1;
+          odf[i] = 0.25 * rawOdf[im] + 0.50 * rawOdf[i] + 0.25 * rawOdf[ip];
+          lowSm[i] = 0.25 * lowN.vec[im] + 0.50 * lowN.vec[i] + 0.25 * lowN.vec[ip];
+        }
+
+        // 2. Zero-mean Pearson autocorrelation for lags from 0.16s up to 5.4s
+        //    (Eliminates the +0.33 non-negative DC bias on smooth non-percussive Alapana!)
+        const minLag = Math.max(3, Math.floor(0.16 / dt));
+        const maxLag = Math.min(Math.floor(N * 0.62), Math.ceil(5.4 / dt));
+        if (maxLag <= minLag + 6) {
+          rd.thalaResult = null;
+          return null;
+        }
+
+        let meanOdf = 0, meanLow = 0;
+        for (let i = 0; i < N; i++) { meanOdf += odf[i]; meanLow += lowSm[i]; }
+        meanOdf /= N; meanLow /= N;
+
+        const zOdf = new Float64Array(N);
+        const zLow = new Float64Array(N);
+        let zeroEnergy = 0;
+        for (let i = 0; i < N; i++) {
+          zOdf[i] = odf[i] - meanOdf;
+          zLow[i] = lowSm[i] - meanLow;
+          zeroEnergy += zOdf[i] * zOdf[i];
+        }
+        if (zeroEnergy < 1e-6) {
+          rd.thalaResult = { id: 'free', name: 'സ്വതന്ത്ര ലയം', shortLabel: 'സ്വതന്ത്ര ലയം', bpm: 0, confidence: 0, dotTypes: [] };
+          return rd.thalaResult;
+        }
+
+        const acf = new Float64Array(maxLag + 1);
+        const lowAcf = new Float64Array(maxLag + 1);
+        for (let lag = minLag; lag <= maxLag; lag++) {
+          const count = N - lag;
+          let dot = 0, e1 = 0, e2 = 0;
+          let lDot = 0, lE1 = 0, lE2 = 0;
+          for (let i = 0; i < count; i++) {
+            const a = zOdf[i], b = zOdf[i + lag];
+            dot += a * b;
+            e1 += a * a;
+            e2 += b * b;
+            const la = zLow[i], lb = zLow[i + lag];
+            lDot += la * lb;
+            lE1 += la * la;
+            lE2 += lb * lb;
+          }
+          acf[lag] = (e1 > 1e-9 && e2 > 1e-9) ? (dot / Math.sqrt(e1 * e2)) : 0;
+          lowAcf[lag] = (lE1 > 1e-9 && lE2 > 1e-9) ? (lDot / Math.sqrt(lE1 * lE2)) : 0;
+        }
+
+        // Exact fractional linear interpolation (prevents +/-1 frame bleeding of C/3 into 2C/7!)
+        const acfExact = (lagFloat) => {
+          if (lagFloat < minLag || lagFloat > maxLag) return 0;
+          const i0 = Math.floor(lagFloat);
+          const i1 = Math.min(maxLag, i0 + 1);
+          const f = lagFloat - i0;
+          return Math.max(0, acf[i0] * (1 - f) + acf[i1] * f);
+        };
+        const lowAcfExact = (lagFloat) => {
+          if (lagFloat < minLag || lagFloat > maxLag) return 0;
+          const i0 = Math.floor(lagFloat);
+          const i1 = Math.min(maxLag, i0 + 1);
+          const f = lagFloat - i0;
+          return Math.max(0, lowAcf[i0] * (1 - f) + lowAcf[i1] * f);
+        };
+
+        // 3. Cycle-First Peak Detection with parabolic sub-frame refinement
+        const cMin = Math.max(minLag + 2, Math.floor(1.0 / dt));
+        const cMax = Math.min(maxLag - 1, Math.ceil(5.4 / dt));
+        const cyclePeaks = [];
+        for (let lag = cMin; lag <= cMax; lag++) {
+          const v = acf[lag];
+          if (v < 0.16 || v < acf[lag - 1] || v < acf[lag + 1]) continue;
+          const denom = acf[lag - 1] - 2 * v + acf[lag + 1];
+          const delta = Math.abs(denom) > 1e-9 ? Math.max(-0.5, Math.min(0.5, 0.5 * (acf[lag - 1] - acf[lag + 1]) / denom)) : 0;
+          const exactLag = lag + delta;
+          cyclePeaks.push({ lag: exactLag, sec: exactLag * dt, val: v, lowVal: lowAcfExact(exactLag) });
+        }
+
+        // Non-percussive Alapana gate: real percussion has crisp impulsive raw ODF spikes + strong Pearson ACF
+        let rawPeakCount = 0;
+        for (let i = 0; i < N; i++) if (rawOdf[i] > Math.max(1.15, meanOdf * 3.0)) rawPeakCount++;
+        const spikeRateHz = rawPeakCount / (N * dt);
+
+        cyclePeaks.sort((a, b) => (b.val + 0.35 * b.lowVal) - (a.val + 0.35 * a.lowVal));
+        if (cyclePeaks.length === 0 || cyclePeaks[0].val < 0.24 || spikeRateHz < 0.45) {
+          const freeObj = { id: 'free', name: 'സ്വതന്ത്ര ലയം', shortLabel: 'സ്വതന്ത്ര ലയം', bpm: 0, confidence: 0, dotTypes: [] };
+          rd.thalaResult = freeObj;
+          return freeObj;
+        }
+
+        // Build high-resolution 120-bin circular phase profile AND preserve unnormalized modulation depth!
+        // Folding an M_true-beat song at a coprime fake period M_wrong (e.g. 5 on 7, or 3 on 4) smears
+        // Samam evenly across every beat, collapsing accentDepth to ~0 even if unit-normalized corr looks high!
+        const buildPhaseProfile = (cycleLagFloat) => {
+          const P = THALA_PHASE_BINS;
+          const raw = new Float64Array(P);
+          const cnt = new Float64Array(P);
+          for (let i = 0; i < N; i++) {
+            const frac = (i / cycleLagFloat) % 1;
+            const pos = frac * P;
+            const b0 = Math.floor(pos) % P;
+            const b1 = (b0 + 1) % P;
+            const f = pos - Math.floor(pos);
+            raw[b0] += odf[i] * (1 - f);
+            cnt[b0] += (1 - f);
+            raw[b1] += odf[i] * f;
+            cnt[b1] += f;
+          }
+          for (let i = 0; i < P; i++) raw[i] = cnt[i] > 1e-6 ? raw[i] / cnt[i] : 0;
+
+          // Smooth lightly (sigma = 2.0 bins = 1.67% of cycle) to absorb tiny human rubato
+          const sm = new Float64Array(P);
+          const kern = [0.06, 0.15, 0.28, 0.38, 0.28, 0.15, 0.06];
+          let mean = 0;
+          for (let i = 0; i < P; i++) {
+            let acc = 0;
+            for (let d = -3; d <= 3; d++) acc += raw[(i + d + P) % P] * kern[d + 3];
+            sm[i] = acc;
+            mean += acc;
+          }
+          mean /= P;
+          let normSq = 0;
+          const zeroMean = new Float64Array(P);
+          for (let i = 0; i < P; i++) {
+            zeroMean[i] = sm[i] - mean;
+            normSq += zeroMean[i] * zeroMean[i];
+          }
+          const std = Math.sqrt(normSq / P);
+          const accentDepth = mean > 1e-6 ? (std / mean) : 0;
+          const norm = Math.sqrt(Math.max(1e-12, normSq));
+          for (let i = 0; i < P; i++) zeroMean[i] /= norm;
+          return { sm, zeroMean, accentDepth, hasVar: normSq > 1e-9 };
+        };
+
+        // Fast coarse-to-fine 120-bin circular template correlation
+        const correlatePhase = (profObj, tmplUnit) => {
+          if (!profObj.hasVar) return { corr: 0, bestShift: 0 };
+          const P = THALA_PHASE_BINS;
+          const z = profObj.zeroMean;
+          let bestCorr = -1;
+          let bestShift = 0;
+          for (let shift = 0; shift < P; shift += 2) {
+            let dot = 0;
+            for (let i = 0; i < P; i++) dot += z[(i + shift) % P] * tmplUnit[i];
+            if (dot > bestCorr) { bestCorr = dot; bestShift = shift; }
+          }
+          for (let d = -2; d <= 2; d++) {
+            const shift = (bestShift + d + P) % P;
+            let dot = 0;
+            for (let i = 0; i < P; i++) dot += z[(i + shift) % P] * tmplUnit[i];
+            if (dot > bestCorr) { bestCorr = dot; bestShift = shift; }
+          }
+          return { corr: Math.max(0, bestCorr), bestShift };
+        };
+
+        // Metric Pulse-Grid Sharpness: compares mean energy on exact M pulse positions vs half-beat valleys
+        const evalGridSharpness = (profSm, bestShift, M) => {
+          const P = THALA_PHASE_BINS;
+          let onSum = 0, offSum = 0;
+          for (let b = 0; b < M; b++) {
+            const onIdx = (bestShift + Math.round((b / M) * P)) % P;
+            const offIdx = (bestShift + Math.round(((b + 0.5) / M) * P)) % P;
+            onSum += profSm[onIdx];
+            offSum += profSm[offIdx];
+          }
+          const denom = onSum + offSum + 1e-9;
+          return Math.max(-0.5, Math.min(1.0, (onSum - offSum) / denom));
+        };
+
+        // 4. Evaluate top 6 candidate cycles (+ 2x half-cycles) for every Thala class
+        const evalCycles = [];
+        const addCycle = (lagF, val, lowVal) => {
+          const sec = lagF * dt;
+          if (sec < 1.0 || sec > 5.4) return;
+          if (!evalCycles.some(e => Math.abs(e.lag - lagF) < 1.5)) {
+            evalCycles.push({ lag: lagF, sec, val, lowVal });
+          }
+        };
+        cyclePeaks.slice(0, 6).forEach(cp => {
+          addCycle(cp.lag, cp.val, cp.lowVal);
+          if (cp.lag * 2 <= maxLag) addCycle(cp.lag * 2, acfExact(cp.lag * 2), lowAcfExact(cp.lag * 2));
+        });
+
+        const maxCycVal = Math.max(0.26, ...evalCycles.map(e => e.val));
+        const maxLowCycVal = Math.max(0.15, ...evalCycles.map(e => e.lowVal));
+        const bestPerClass = {};
+
+        for (const cyc of evalCycles) {
+          const C = cyc.lag;
+          const cycVal = cyc.val;
+          const lowCycVal = cyc.lowVal;
+          if (cycVal < 0.22) continue;
+
+          // True macro cycle C_true aligns Samam-to-Samam (high cycVal & high lowCycVal)!
+          // Reject/penalize fake coprime sub-multiples (like 5*Tp on 7-beat Misra or 3*Tp on 4-beat Adi!)
+          const relCycStrength = cycVal / maxCycVal;
+          const relLowStrength = lowCycVal / maxLowCycVal;
+          const cycleDominancePen = relCycStrength < 0.78 ? (0.78 - relCycStrength) * 0.85 : 0;
+
+          const prof = buildPhaseProfile(C);
+          const depthFactor = Math.min(1.0, prof.accentDepth / 0.65);
+
+          // Exact fractional internal ACF fingerprints (zero +/-1 neighbor bleed!)
+          const h2 = acfExact(C * 0.5);
+          const h4 = 0.5 * (acfExact(C * 0.25) + acfExact(C * 0.75));
+          const h8 = acfExact(C * 0.125);
+          const h3 = 0.5 * (acfExact(C / 3) + acfExact((2 * C) / 3));
+          const h6 = acfExact(C / 6);
+          const h5 = 0.5 * (acfExact((2 * C) / 5) + acfExact((3 * C) / 5));
+          const h7 = 0.25 * (acfExact((2 * C) / 7) + acfExact((3 * C) / 7) + acfExact((4 * C) / 7) + acfExact((5 * C) / 7));
+
+          for (const th of CARNATIC_THALAS) {
+            if (cyc.sec < th.minCycleSec || cyc.sec > th.maxCycleSec) continue;
+
+            const mainMatch = correlatePhase(prof, th.hiResTemplate);
+            const altMatch = correlatePhase(prof, th.hiResAltTemplate);
+            let accentCorr = mainMatch.corr;
+            let gridBeats = th.cycleBeats;
+            let bestShift = mainMatch.bestShift;
+            let usedAlt = false;
+
+            if (th.id === 'adi' && altMatch.corr * 0.96 > accentCorr) {
+              accentCorr = altMatch.corr * 0.96;
+              gridBeats = 4;
+              bestShift = altMatch.bestShift;
+              usedAlt = true;
+            } else if (th.id === 'roopaka' && altMatch.corr * 0.96 > accentCorr) {
+              accentCorr = altMatch.corr * 0.96;
+              gridBeats = 3;
+              bestShift = altMatch.bestShift;
+              usedAlt = true;
+            } else if ((th.id === 'misra_chapu' || th.id === 'khanda_chapu') && altMatch.corr > accentCorr) {
+              accentCorr = altMatch.corr;
+              bestShift = altMatch.bestShift;
+            }
+
+            const effAccent = accentCorr * (0.45 + 0.55 * depthFactor);
+            const gridSharp = evalGridSharpness(prof.sm, bestShift, gridBeats);
+            let subScore = 0;
+            let contrast = 0;
+            let bpm = Math.round((60 * (usedAlt ? gridBeats : th.cycleBeats)) / cyc.sec);
+
+            if (th.id === 'adi') {
+              const quadStrength = Math.min(h2, h4);
+              subScore = 0.26 * h2 + 0.54 * h4 + 0.20 * h8;
+              contrast = quadStrength - Math.max(h3, h5, h7);
+              if (h4 < 0.16) contrast -= 0.26;
+              if (bpm > 155) bpm = Math.round(bpm / 2);
+              if (bpm < 52) bpm = Math.round(bpm * 2);
+            } else if (th.id === 'roopaka') {
+              subScore = 0.58 * h3 + 0.24 * h2 + 0.18 * h6;
+              contrast = h3 - Math.max(h4, h5, h7);
+              if (h3 < 0.16) contrast -= 0.22;
+              // Guard against 1.5x Adi alias (3 half-bars of a 4-beat song): 2C/3 is the true duple cycle!
+              if (acfExact((2 * C) / 3) > cycVal * 0.82 && lowAcfExact(C * 0.5) < lowAcfExact(C / 3) * 0.35) {
+                contrast -= 0.35;
+              }
+              if (bpm > 155) bpm = Math.round(bpm / 2);
+              if (bpm < 52) bpm = Math.round(bpm * 2);
+            } else if (th.id === 'misra_chapu') {
+              // 7 is prime: high-res 3/7 & 5/7 phase alignment + h7 vs weak h2/h3/h4/h5!
+              subScore = h7;
+              contrast = h7 - Math.max(h2, h3, h4, h5);
+            } else if (th.id === 'khanda_chapu') {
+              // 5 is prime: high-res 2/5 phase alignment + h5 vs weak h2/h3/h4/h7!
+              subScore = h5;
+              contrast = h5 - Math.max(h2, h3, h4, h7);
+            }
+
+            const score = 0.36 * cycVal + 0.16 * (lowCycVal * relLowStrength) + 0.20 * subScore
+              + 0.34 * effAccent + 0.14 * gridSharp + 0.32 * contrast - cycleDominancePen + th.prior;
+            const prev = bestPerClass[th.id];
+            if (!prev || score > prev.score) {
+              bestPerClass[th.id] = {
+                id: th.id,
+                name: th.name,
+                shortLabel: th.shortLabel,
+                dotTypes: th.dotTypes,
+                bpm,
+                score,
+                cycPeak: cycVal,
+                accentCorr: effAccent
+              };
+            }
+          }
+        }
+
+        const ranked = Object.values(bestPerClass).sort((a, b) => b.score - a.score);
+        if (ranked.length === 0 || ranked[0].cycPeak < 0.26 || ranked[0].accentCorr < 0.30) {
+          const freeObj = { id: 'free', name: 'സ്വതന്ത്ര ലയം', shortLabel: 'സ്വതന്ത്ര ലയം', bpm: 0, confidence: 0, dotTypes: [] };
+          rd.thalaResult = freeObj;
+          return freeObj;
+        }
+
+        let winner = ranked[0];
+
+        // 5. Temporal EMA Evidence Smoothing & Lock Hysteresis for live listening (prevents Roopakam <-> Misra Chapu flicker!)
+        if (applyHysteresis && rd.sourceMode !== 'file') {
+          if (!rd.thalaVotes) {
+            rd.thalaVotes = { adi: 0, roopaka: 0, misra_chapu: 0, khanda_chapu: 0 };
+            CARNATIC_THALAS.forEach(th => {
+              rd.thalaVotes[th.id] = bestPerClass[th.id] ? Math.max(0, bestPerClass[th.id].score) : 0;
+            });
+          } else {
+            const alpha = 0.25;
+            CARNATIC_THALAS.forEach(th => {
+              const cur = bestPerClass[th.id] ? Math.max(0, bestPerClass[th.id].score) : 0;
+              rd.thalaVotes[th.id] = rd.thalaVotes[th.id] * (1 - alpha) + cur * alpha;
+            });
+          }
+
+          const voteRanked = CARNATIC_THALAS
+            .map(th => ({ id: th.id, vote: rd.thalaVotes[th.id] || 0, obj: bestPerClass[th.id] }))
+            .filter(x => x.obj)
+            .sort((a, b) => b.vote - a.vote);
+
+          // Wait until ~5.8s (2+ full cycles even for slower 2.9s Misra Chapu / Adi cycles) before locking
+          const elapsedThalaSec = N * dt;
+          if (voteRanked.length > 0) {
+            const topVoted = voteRanked[0];
+            if (elapsedThalaSec < 5.8 || !rd.lockedThalaId || !bestPerClass[rd.lockedThalaId]) {
+              rd.lockedThalaId = topVoted.id;
+              rd.thalaSwitchCandidate = null;
+              rd.thalaSwitchStreak = 0;
+            } else if (topVoted.id === rd.lockedThalaId) {
+              rd.thalaSwitchCandidate = null;
+              rd.thalaSwitchStreak = 0;
+            } else {
+              const lockedVote = rd.thalaVotes[rd.lockedThalaId] || 0;
+              if (topVoted.vote > lockedVote + 0.065) {
+                if (rd.thalaSwitchCandidate === topVoted.id) {
+                  rd.thalaSwitchStreak++;
+                } else {
+                  rd.thalaSwitchCandidate = topVoted.id;
+                  rd.thalaSwitchStreak = 1;
+                }
+                if (rd.thalaSwitchStreak >= 3) {
+                  rd.lockedThalaId = topVoted.id;
+                  rd.thalaSwitchCandidate = null;
+                  rd.thalaSwitchStreak = 0;
+                }
+              } else {
+                rd.thalaSwitchCandidate = null;
+                rd.thalaSwitchStreak = 0;
+              }
+            }
+
+            winner = { ...(bestPerClass[rd.lockedThalaId] || topVoted.obj) };
+            if (winner.bpm > 0) {
+              rd.thalaBpmHistory.push(winner.bpm);
+              if (rd.thalaBpmHistory.length > 9) rd.thalaBpmHistory.shift();
+              winner.bpm = Math.round(computeMedian(rd.thalaBpmHistory) || winner.bpm);
+            }
+          }
+        }
+
+        winner.confidence = Math.round(Math.max(30, Math.min(98, (winner.score / 1.05) * 95)));
+        rd.thalaResult = winner;
+        return winner;
+      }
+
+      const RD_PILOT_STORAGE_KEY = 'paattu_pilot_session_v5';
+      // 30-song Malayalam film pilot queue + 6 non-song controls.
+      const RD_PILOT_QUEUE = [
+        { group: 'പൈലറ്റ് (30 മലയാളം സിനിമാ ഗാനങ്ങൾ)', items: [
+          { title: 'ആരാദ്യം പറയും (മഴവിൽക്കാവടി)', raga: 'മോഹനം' },
+          { title: 'അറിവിൻ നിലാവേ', raga: 'മോഹനം' },
+          { title: 'രീതിഗൗള മാതൃക ഗാനം', raga: 'രീതിഗൗള' },
+          { title: 'കണ്ടു ഞാൻ മിഴികളിൽ (അഭിമന്യു)', raga: 'രീതിഗൗള' },
+          { title: 'കരുണ ചെയ്‌വാൻ എന്തു താമസം', raga: 'ശ്രീ' },
+          { title: 'കല്പാന്തകാലത്തോളം (എന്റെ ഗ്രാമം)', raga: 'ശ്രീ' },
+          { title: 'ശ്രീരാഗമോ തേടുന്നു നീ (പവിത്രം)', raga: 'ഖരഹരപ്രിയ' },
+          { title: 'ഉത്തരാ സ്വയംവരം കഥകളി (ഡെയ്ഞ്ചർ ബിസ്കറ്റ്)', raga: 'ഖരഹരപ്രിയ' },
+          { title: 'ആവണിതൻ പൂക്കളത്തിൽ', raga: 'ഖരഹരപ്രിയ' },
+          { title: 'കണ്ണാടി ആദ്യമായെൻ (സർഗ്ഗം)', raga: 'കല്യാണി' },
+          { title: 'രാജഹംസമേ (ചമയം)', raga: 'കല്യാണി' },
+          { title: 'വെണ്ണിലാ ചന്ദനക്കിണ്ണം (അഴകിയ രാവണൻ)', raga: 'ആഭേരി' },
+          { title: 'അനുരാഗ വിലോചനനായി (നീലത്താമര)', raga: 'ആഭേരി' },
+          { title: 'താരം വാൽക്കണ്ണാടി നോക്കി (കേളി)', raga: 'ഹിന്ദോളം' },
+          { title: 'പത്മതീർത്ഥമേ ഉണരൂ (ഗായത്രി)', raga: 'ഹിന്ദോളം' },
+          { title: 'സംഗീതമേ അമരസല്ലാപമേ (സർഗ്ഗം)', raga: 'മധ്യമാവതി' },
+          { title: 'കസ്തൂരി മണക്കുന്നല്ലോ (പിക്നിക്)', raga: 'മധ്യമാവതി' },
+          { title: 'ദേവദുന്ദുഭി സാന്ദ്രലയം (എന്നെന്നും കണ്ണേട്ടന്റെ)', raga: 'ശുദ്ധധന്യാസി' },
+          { title: 'സൗപർണ്ണികാമൃത വീചികൾ (കിഴക്കുണരും പക്ഷി)', raga: 'ശുദ്ധധന്യാസി' },
+          { title: 'സ്വർണ്ണപ്പക്ഷി സ്വർണ്ണപ്പക്ഷി (മഴയെത്തും മുൻപേ)', raga: 'ഹംസധ്വനി' },
+          { title: 'അമ്പലപ്പുഴേ ഉണ്ണിക്കണ്ണനോടു നീ (അദ്വൈതം)', raga: 'കാപി' },
+          { title: 'തുമ്പി വാ തുമ്പക്കുടത്തിൻ (ഓളങ്ങൾ)', raga: 'ശിവരഞ്ജിനി' },
+          { title: 'വന്ദേ മുകുന്ദ ഹരേ (ദേവാസുരം)', raga: 'ഹരികാംബോജി' },
+          { title: 'പ്രമദവനം വീണ്ടും (ഹിസ് ഹൈനസ് അബ്ദുള്ള)', raga: 'ജോഗ്' },
+          { title: 'അല്ലിയാമ്പൽ കടവിലന്നരയ്ക്കുവെള്ളം (റോസി)', raga: 'ശങ്കരാഭരണം' },
+          { title: 'സംഗമം സംഗമം (ത്രിവേണി)', raga: 'ചാരുകേശി' },
+          { title: 'കേവല മർത്ത്യഭാഷ കേൾക്കാത്ത (നഖക്ഷതങ്ങൾ)', raga: 'കീരവാണി' },
+          { title: 'രാഗേന്ദു കിരണങ്ങൾ (അവൾ വിശ്വസ്തയായിരുന്നു)', raga: 'ദർബാരികാനഡ' },
+          { title: 'ശിവകര ഡമരുക ലയമായി (കുടുംബസമേതം)', raga: 'ഷണ്മുഖപ്രിയ' },
+          { title: 'ഗോപാംഗനേ ആത്മസഖീ (ഭരതം)', raga: 'ആനന്ദഭൈരവി' }
+        ]},
+        { group: 'കൺട്രോൾ പരീക്ഷണങ്ങൾ (6 · പറയാനാവില്ല പ്രതീക്ഷിക്കുന്നു)', items: [
+          { title: '[Control 1] ശുദ്ധ സ്വരം / Test tone (440 Hz beep)', raga: '(none - cannot_tell)' },
+          { title: '[Control 2] സംസാരം / News anchor or dialogue', raga: '(none - cannot_tell)' },
+          { title: '[Control 3] കരോക്കെ / Backing-only instrumental (no vocals)', raga: '(none - cannot_tell)' },
+          { title: '[Control 4] ദേവസഭാതലം (His Highness Abdulla · Ragamalika)', raga: '(ragamalika)' },
+          { title: '[Control 5] സന്തതം സുമശരൻ (Ragamalika)', raga: '(ragamalika)' },
+          { title: '[Control 6] ഒരു ദളം മാത്രം / Multi-raga medley (Ragamalika)', raga: '(ragamalika)' }
+        ]}
+      ];
+
+      function rdLoadPilotSession() {
+        try {
+          const raw = localStorage.getItem(RD_PILOT_STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function rdSavePilotSession(list) {
+        try {
+          localStorage.setItem(RD_PILOT_STORAGE_KEY, JSON.stringify(list));
+          return true;
+        } catch (err) {
+          console.warn('Could not save pilot session to localStorage:', err);
+          return false;
+        }
+      }
+
+      function rdCanonicalRagaName(inputVal) {
+        const s = (inputVal || '').trim();
+        if (!s) return '';
+        if (RAGA_BY_ML_NAME.has(s)) return s;
+        const byEn = RAGA_BY_EN_LOWER.get(s.toLowerCase());
+        return byEn ? byEn.name : s;
+      }
+
+      function rdGetPilotFormMeta() {
+        const val = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+        return {
+          title: val('rdPilotTitle'),
+          expectedRaga: rdCanonicalRagaName(val('rdPilotExpected')),
+          earSruthi: val('rdPilotEarSruti'),
+          judgment: val('rdPilotJudgment')
+        };
+      }
+
+      let rdToastTimer = null;
+      function rdShowPilotToast(msg) {
+        const el = document.getElementById('rdPilotToast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('visible');
+        if (rdToastTimer) clearTimeout(rdToastTimer);
+        rdToastTimer = setTimeout(() => { el.classList.remove('visible'); }, 2600);
+      }
+
+      function rdPopulatePilotControls() {
+        const sel = document.getElementById('rdPilotSelect');
+        if (sel) {
+          const prevVal = sel.value;
+          sel.innerHTML = '';
+          const ph = document.createElement('option');
+          ph.value = '';
+          ph.textContent = t('pilot_select_placeholder');
+          sel.appendChild(ph);
+
+          let idx = 0;
+          RD_PILOT_QUEUE.forEach((grp, grpIdx) => {
+            const og = document.createElement('optgroup');
+            og.label = grpIdx === 0 ? t('pilot_group_songs') : t('pilot_group_controls');
+            grp.items.forEach(item => {
+              const opt = document.createElement('option');
+              const flatIdx = idx++;
+              opt.value = String(flatIdx);
+              const dispTitle = (currentLang === 'en' && RD_PILOT_QUEUE_EN[flatIdx]) ? RD_PILOT_QUEUE_EN[flatIdx] : item.title;
+              const rObj = RAGA_BY_ML_NAME.get(item.raga);
+              const dispRaga = rObj ? getRagaName(rObj) : item.raga;
+              opt.dataset.title = dispTitle;
+              opt.dataset.raga = dispRaga;
+              opt.dataset.ragaMl = item.raga;
+              opt.textContent = `${dispRaga} · ${dispTitle}`;
+              og.appendChild(opt);
+            });
+            sel.appendChild(og);
+          });
+          if (prevVal) sel.value = prevVal;
+        }
+
+        const dl = document.getElementById('rdRagaDatalist');
+        if (dl) {
+          dl.innerHTML = '';
+          CARNATIC_RAGAS.forEach(r => {
+            const opt = document.createElement('option');
+            opt.value = getRagaName(r);
+            dl.appendChild(opt);
+          });
+        }
+
+        const earSel = document.getElementById('rdPilotEarSruti');
+        if (earSel) {
+          const prevEar = earSel.value;
+          earSel.innerHTML = '';
+          const ph = document.createElement('option');
+          ph.value = '';
+          ph.textContent = t('pilot_ear_placeholder');
+          earSel.appendChild(ph);
+          SCALES.forEach(sc => {
+            const opt = document.createElement('option');
+            opt.value = sc.id;
+            opt.textContent = `${sc.name} (${getScaleKattai(sc)})`;
+            earSel.appendChild(opt);
+          });
+          if (prevEar) earSel.value = prevEar;
+        }
+      }
+
+      function rdGetSelectedScalePc() {
+        const idx = SCALES.findIndex(s => s.id === state.scaleId);
+        return idx >= 0 ? idx : 0;
+      }
+
+      function rdGetChromaForTonic(tonicPc) {
+        const rd = state.ragaDetect;
+        if (!rd) return null;
+        const tPc = ((Number(tonicPc) || 0) % 12 + 12) % 12;
+        if (rd.chroma12Absolute && rd.chroma12Absolute.length === 12) {
+          const out = new Float64Array(12);
+          for (let sem = 0; sem < 12; sem++) out[sem] = rd.chroma12Absolute[(tPc + sem) % 12];
+          return out;
+        }
+        if (rd.chroma12Relative && rd.chroma12Relative.length === 12) {
+          const detPc = Number.isInteger(rd.detectedTonicPc) ? rd.detectedTonicPc : 0;
+          const shift = ((tPc - detPc) % 12 + 12) % 12;
+          const out = new Float64Array(12);
+          for (let sem = 0; sem < 12; sem++) out[sem] = rd.chroma12Relative[(sem + shift) % 12];
+          return out;
+        }
+        return null;
+      }
+
+      function renderRagaDetectorChromaStrip() {
+        const strip = document.getElementById('rdChromaStrip');
+        if (!strip) return;
+        const rd = state.ragaDetect;
+        const top = (rd.candidates && rd.candidates.length > 0)
+          ? rd.candidates[0]
+          : (rd.allCandidates && rd.allCandidates.length > 0 ? rd.allCandidates[0] : null);
+        const hasChroma = !!(rd.chroma12Absolute || rd.chroma12Relative);
+        const useSelection = !!(rd.viewSyncedToSelection && hasChroma);
+        const viewTonicPc = useSelection
+          ? rdGetSelectedScalePc()
+          : (Number.isInteger(rd.detectedTonicPc) ? rd.detectedTonicPc : rdGetSelectedScalePc());
+        const rel12 = (hasChroma ? rdGetChromaForTonic(viewTonicPc) : null) || new Array(12).fill(0);
+        const maxVal = Math.max(0.001, ...rel12);
+        const showMatchHighlight = useSelection || (rd.candidates && rd.candidates.length > 0);
+        const activeSlots = useSelection ? getActiveClockSlots() : null;
+        const defLabels = currentLang === 'en' ? RD_DEFAULT_SWARA_LABELS_EN : RD_DEFAULT_SWARA_LABELS;
+
+        if (strip.children.length !== 12) {
+          strip.innerHTML = '';
+          for (let s = 0; s < 12; s++) {
+            const cell = document.createElement('div');
+            cell.className = 'rd-chroma-cell';
+            cell.innerHTML = `
+              <div class="rd-chroma-bar-bg"><div class="rd-chroma-bar-fill"></div></div>
+              <span class="rd-chroma-lbl">${defLabels[s]}</span>
+            `;
+            strip.appendChild(cell);
+          }
+        }
+
+        const viewScale = SCALES[viewTonicPc];
+        const viewRagaName = useSelection ? getRagaName(getActiveRaga()) : (top ? getRagaName(top.raga) : '');
+        strip.title = hasChroma && viewScale
+          ? t('rd_chroma_title', {
+              scale: viewScale.name,
+              kattai: getScaleKattai(viewScale),
+              raga: viewRagaName ? ` · ${viewRagaName}` : ''
+            })
+          : '';
+
+        for (let s = 0; s < 12; s++) {
+          const cell = strip.children[s];
+          const fill = cell.querySelector('.rd-chroma-bar-fill');
+          const lbl = cell.querySelector('.rd-chroma-lbl');
+          const pct = hasChroma ? Math.min(100, Math.round((rel12[s] / maxVal) * 100)) : 0;
+          fill.style.height = `${pct}%`;
+
+          let inRaga = false;
+          let labelTxt = defLabels[s];
+          if (useSelection && activeSlots && activeSlots[s]) {
+            const slot = activeSlots[s];
+            inRaga = !!slot.inRaga;
+            const activeVar = slot.variants.find(v => v.inRaga);
+            if (activeVar) labelTxt = getSwaraVariant(activeVar.key);
+          } else if (showMatchHighlight && top) {
+            inRaga = !!top.entry.semitoneMask[s];
+            if (top.entry.swaraBySemitone[s]) labelTxt = localizeSwaraToken(top.entry.swaraBySemitone[s]);
+          }
+          cell.classList.toggle('is-tonic', s === 0 && showMatchHighlight && (useSelection || !!top));
+          cell.classList.toggle('in-raga', s !== 0 && inRaga);
+          lbl.textContent = labelTxt;
+        }
+      }
+
+      const RD_RECENT_KEY = 'paattu_recent_raga_sruthi_v1';
+      const RD_RECENT_MAX = 3;
+
+      function rdLoadRecentSelections() {
+        try {
+          const raw = localStorage.getItem(RD_RECENT_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) return [];
+          return parsed
+            .filter(x => x && CARNATIC_RAGAS.some(r => r.id === x.ragaId) && SCALES.some(s => s.id === x.scaleId))
+            .slice(0, RD_RECENT_MAX);
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function rdSaveRecentSelections(items) {
+        try {
+          localStorage.setItem(RD_RECENT_KEY, JSON.stringify((items || []).slice(0, RD_RECENT_MAX)));
+        } catch (_) {}
+      }
+
+      function rdGetRecentSelections() {
+        const rd = state.ragaDetect;
+        if (!rd.recentSelections) rd.recentSelections = rdLoadRecentSelections();
+        return rd.recentSelections;
+      }
+
+      function rdRecordRecentSelection(ragaId, scaleId, source = 'manual') {
+        if (!ragaId || !scaleId) return;
+        if (!CARNATIC_RAGAS.some(r => r.id === ragaId) || !SCALES.some(s => s.id === scaleId)) return;
+        const list = rdGetRecentSelections();
+        const now = Date.now();
+        const existing = list.find(x => x.ragaId === ragaId && x.scaleId === scaleId);
+        if (existing) {
+          existing.lastUsedMs = now;
+          rdSaveRecentSelections(list);
+          return;
+        }
+        if (source === 'manual' && list.length > 0 && list[0].source === 'manual' && (now - (list[0].createdMs || 0)) < 4000) {
+          list[0].ragaId = ragaId;
+          list[0].scaleId = scaleId;
+          list[0].lastUsedMs = now;
+          list[0].createdMs = now;
+          rdSaveRecentSelections(list);
+          return;
+        }
+        list.unshift({ ragaId, scaleId, lastUsedMs: now, createdMs: now, source });
+        while (list.length > RD_RECENT_MAX) {
+          let evictIdx = list.length - 1;
+          let oldest = Infinity;
+          for (let i = 1; i < list.length; i++) {
+            const tm = list[i].lastUsedMs || 0;
+            if (tm < oldest) {
+              oldest = tm;
+              evictIdx = i;
+            }
+          }
+          list.splice(evictIdx, 1);
+        }
+        rdSaveRecentSelections(list);
+      }
+
+      function rdCountRagaMatchForAbsolute(raga, scalePc) {
+        const rd = state.ragaDetect;
+        if (!rd || !rd.chroma12Absolute || scalePc < 0) return null;
+        const keySet = new Set(['S']);
+        (raga.arohanam || []).forEach(k => keySet.add(normalizeClockSwaraKey(k)));
+        (raga.avarohanam || []).forEach(k => keySet.add(normalizeClockSwaraKey(k)));
+        let total = 0;
+        let matched = 0;
+        CLOCK_12_SLOTS.forEach(def => {
+          if (def.keys.some(k => keySet.has(k))) {
+            total++;
+            if (rd.chroma12Absolute[(scalePc + def.slot) % 12] >= 0.015) matched++;
+          }
+        });
+        return { matched, total };
+      }
+
+      function rdClearRowSlot(row) {
+        row.hidden = true;
+        row._selection = null;
+        row._candidate = null;
+        row.title = '';
+        row.classList.remove('is-applied', 'is-sure', 'is-rotation');
+        ['.rd-cand-name', '.rd-cand-sub', '.rd-cand-sruti', '.rd-cand-swaras'].forEach(sel => {
+          const el = row.querySelector(sel);
+          if (el) { el.textContent = ''; el.title = ''; }
+        });
+      }
+
+      function renderRagaDetectorRecentList() {
+        const listEl = document.getElementById('rdRecentList');
+        const emptyCard = document.getElementById('rdRecentEmptyCard');
+        const clearBtn = document.getElementById('btnRdClearRecent');
+        if (!listEl) return;
+        const items = rdGetRecentSelections();
+        const rows = listEl.querySelectorAll('.rd-cand-row');
+        if (clearBtn) clearBtn.classList.toggle('visible', items.length > 0);
+        if (items.length === 0) {
+          if (emptyCard) emptyCard.hidden = false;
+          rows.forEach(rdClearRowSlot);
+          return;
+        }
+        if (emptyCard) emptyCard.hidden = true;
+        const rowTitle = t('rd_row_title');
+        for (let idx = 0; idx < rows.length; idx++) {
+          const row = rows[idx];
+          const item = items[idx];
+          const raga = item ? CARNATIC_RAGAS.find(r => r.id === item.ragaId) : null;
+          const scaleIdx = item ? SCALES.findIndex(s => s.id === item.scaleId) : -1;
+          const scaleObj = scaleIdx >= 0 ? SCALES[scaleIdx] : null;
+          if (!raga || !scaleObj) {
+            rdClearRowSlot(row);
+            continue;
+          }
+          row.hidden = false;
+          row._selection = { ragaId: raga.id, scaleId: scaleObj.id };
+          row.title = rowTitle;
+          const isApplied = raga.id === state.ragaId && scaleObj.id === state.scaleId;
+          row.classList.toggle('is-applied', isApplied);
+
+          const subBase = raga.isMelakarta
+            ? t('rd_sub_mela', { num: raga.melaNum })
+            : (raga.parentMelaNum ? t('rd_sub_janya', { parent: getParentMelaName(raga), num: raga.parentMelaNum }) : t('rd_sub_janya_plain'));
+          const matchInfo = rdCountRagaMatchForAbsolute(raga, scaleIdx);
+          const matchTxt = matchInfo ? ` · ${t('rd_sub_swaras', { matched: matchInfo.matched, total: matchInfo.total })}` : '';
+          const aroText = formatSwaraSequenceText(raga.arohanam);
+
+          row.querySelector('.rd-cand-rank').textContent = `${idx + 1}`;
+          row.querySelector('.rd-cand-name').textContent = getRagaName(raga);
+          row.querySelector('.rd-cand-sub').textContent = `${subBase}${matchTxt}`;
+          row.querySelector('.rd-cand-sruti').textContent = `${scaleObj.name} · ${getScaleKattaiShort(scaleObj)}`;
+          const swEl = row.querySelector('.rd-cand-swaras');
+          swEl.textContent = aroText;
+          swEl.title = aroText;
+        }
+      }
+
+      function rdBindCandidateRowSlots() {
+        const listEl = document.getElementById('rdCandidatesList');
+        if (listEl && !listEl._slotsBound) {
+          listEl._slotsBound = true;
+          listEl.querySelectorAll('.rd-cand-row').forEach(row => {
+            const activate = () => {
+              const c = row._candidate;
+              if (c) applyDetectedRagaAndSruthi(c);
+            };
+            row.addEventListener('click', activate);
+            row.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                activate();
+              }
+            });
+          });
+        }
+        const recentEl = document.getElementById('rdRecentList');
+        if (recentEl && !recentEl._slotsBound) {
+          recentEl._slotsBound = true;
+          recentEl.querySelectorAll('.rd-cand-row').forEach(row => {
+            const activate = () => {
+              const sel = row._selection;
+              if (sel) applyRagaAndSruthiChoice(sel.ragaId, sel.scaleId, { source: 'recent' });
+            };
+            const removeItem = () => {
+              const sel = row._selection;
+              if (!sel) return;
+              const list = rdGetRecentSelections();
+              const next = list.filter(x => !(x.ragaId === sel.ragaId && x.scaleId === sel.scaleId));
+              state.ragaDetect.recentSelections = next;
+              rdSaveRecentSelections(next);
+              renderRagaDetectorRecentList();
+            };
+            const delBtn = row.querySelector('.rd-recent-del-btn');
+            if (delBtn) {
+              delBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                removeItem();
+              });
+            }
+            row.addEventListener('click', (e) => {
+              if (e.target && e.target.closest && e.target.closest('.rd-recent-del-btn')) return;
+              activate();
+            });
+            row.addEventListener('keydown', (e) => {
+              if (e.target && e.target.closest && e.target.closest('.rd-recent-del-btn')) return;
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                activate();
+              } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                e.preventDefault();
+                removeItem();
+              }
+            });
+          });
+        }
+        const clearBtn = document.getElementById('btnRdClearRecent');
+        if (clearBtn && !clearBtn._bound) {
+          clearBtn._bound = true;
+          clearBtn.addEventListener('click', () => {
+            state.ragaDetect.recentSelections = [];
+            rdSaveRecentSelections([]);
+            renderRagaDetectorRecentList();
+          });
+        }
+      }
+
+      function rdFormatCheckpointEntry(entry) {
+        if (!entry) return '–';
+        if (entry.state === 'cannot_tell') return t('rd_state_cannot_tell');
+        const raw = (entry.top3 && entry.top3[0]) ? entry.top3[0] : '–';
+        if (currentLang !== 'en') return raw;
+        const m = raw.match(/^(.+)\\(([^)]+)\\)$/);
+        if (!m) return raw;
+        const rObj = RAGA_BY_ML_NAME.get(m[1]);
+        return rObj ? `${getRagaName(rObj)}(${m[2]})` : raw;
+      }
+
+      function renderRagaDetectorUI() {
+        rdBindCandidateRowSlots();
+        const rd = state.ragaDetect;
+        const v = rd.verdict || { state: 'cannot_tell', reason: 'listening', candidates: [], rotationPeers: [] };
+        const statePill = document.getElementById('rdStatePill');
+        const statusPill = document.getElementById('rdStatusPill');
+        const progressFill = document.getElementById('rdProgressFill');
+        const tonicValEl = document.getElementById('rdTonicValue');
+        const previewSaBtn = document.getElementById('btnRdPreviewSa');
+        const thalaValEl = document.getElementById('rdThalaValue');
+        const thalaBeatsEl = document.getElementById('rdThalaBeats');
+        const familyBar = document.getElementById('rdFamilyBar');
+        const familySwarasEl = document.getElementById('rdFamilySwaras');
+        const rotationHintEl = document.getElementById('rdRotationHint');
+        const abstainCard = document.getElementById('rdAbstainCard');
+        const abstainTitle = document.getElementById('rdAbstainTitle');
+        const abstainDesc = document.getElementById('rdAbstainDesc');
+        const tryAllBtn = document.getElementById('btnRdTryAllPool');
+        const listEl = document.getElementById('rdCandidatesList');
+        const btnTab = document.getElementById('btnTabAudio');
+        const tabBtnLabel = document.getElementById('tabBtnLabel');
+        const tabBtnLabelCompact = document.getElementById('tabBtnLabelCompact');
+        const tabBtnIcon = document.getElementById('tabBtnIcon');
+        const sourceHint = document.getElementById('rdSourceHint');
+        const poolSelect = document.getElementById('rdRagaPool');
+        const liveDot = document.getElementById('paneDetectiveLiveDot');
+
+        if (liveDot) liveDot.classList.toggle('active', !!rd.isRunning);
+
+        if (poolSelect && poolSelect.value !== (rd.ragaPool || 'film50')) {
+          poolSelect.value = rd.ragaPool || 'film50';
+        }
+
+        if (btnTab) {
+          const tabActive = rd.isRunning && rd.sourceMode === 'tab';
+          const onAndroid = isAndroidApp();
+          btnTab.classList.toggle('listening', tabActive);
+          btnTab.setAttribute('data-bubble-key', onAndroid ? 'tip_app' : 'tip_tab');
+          if (tabBtnIcon) setSvgIcon(tabBtnIcon, tabActive ? 'ic-stop' : 'ic-screen');
+          if (tabBtnLabel) {
+            tabBtnLabel.textContent = onAndroid
+              ? (tabActive ? t('app_stop') : t('app_audio'))
+              : (tabActive ? t('tab_stop') : t('tab_audio'));
+          }
+          // Phones show this short form instead (.label-compact in the stylesheet)
+          if (tabBtnLabelCompact) {
+            tabBtnLabelCompact.textContent = tabActive ? t('tab_stop_short') : t(onAndroid ? 'app_audio_short' : 'tab_audio_short');
+          }
+        }
+
+        if (sourceHint) {
+          const liveActive = rd.isRunning && (rd.sourceMode === 'mic' || rd.sourceMode === 'tab');
+          sourceHint.classList.toggle('active', liveActive);
+          if (rd.isRunning && rd.sourceMode === 'tab') {
+            sourceHint.textContent = isAndroidApp() ? t('rd_source_app') : t('rd_source_tab');
+          } else if (rd.isRunning && rd.sourceMode === 'mic') {
+            sourceHint.textContent = state.isDroneOn ? t('rd_source_mic_drone') : t('rd_source_mic');
+          } else if (rd.sourceMode === 'file' && rd.voicedFrames > 0) {
+            sourceHint.textContent = t('rd_source_file');
+          } else {
+            sourceHint.textContent = t(isAndroidApp() ? 'rd_source_idle_app' : 'rd_source_idle');
+          }
+        }
+
+        if (statePill) {
+          statePill.classList.remove('state-cannot-tell', 'state-possibilities', 'state-sure');
+          if (v.state === 'sure') {
+            statePill.classList.add('state-sure');
+            statePill.textContent = t('rd_state_sure');
+          } else if (v.state === 'possibilities' && rd.candidates && rd.candidates.length > 0) {
+            statePill.classList.add('state-possibilities');
+            statePill.textContent = t('rd_state_possibilities');
+          } else {
+            statePill.classList.add('state-cannot-tell');
+            statePill.textContent = t('rd_state_cannot_tell');
+          }
+        }
+
+        if (statusPill) {
+          statusPill.classList.toggle('listening', rd.isRunning);
+          const heardSec = Math.floor(rd.elapsedSec);
+          const nNotes = rd.notes.length;
+          const unit = tSwaraUnit(nNotes);
+          if (rd.isRunning) {
+            const key = rd.sourceMode === 'tab' ? (isAndroidApp() ? 'rd_status_app' : 'rd_status_tab') : 'rd_status_mic';
+            statusPill.textContent = t(key, { sec: heardSec, n: nNotes, unit });
+          } else if (rd.sourceMode === 'file' && rd.voicedFrames > 0) {
+            statusPill.textContent = t('rd_status_file', { sec: heardSec, n: nNotes, unit });
+          } else if (rd.voicedFrames > 0) {
+            statusPill.textContent = t('rd_status_stopped', { sec: heardSec, n: nNotes, unit });
+          } else {
+            statusPill.textContent = t('rd_status_ready');
+          }
+        }
+
+        const tapKind = rd.pcmTap ? rd.pcmTap.kind : (rd.sourceMode === 'file' ? 'file' : '–');
+        const procPct = rd.samplesReceived > 0
+          ? `${Math.min(100, Math.round((100 * rd.samplesProcessed) / rd.samplesReceived))}%`
+          : (rd.sourceMode === 'file' && rd.totalFrames > 0 ? '100%' : '–');
+        const trackInfo = document.getElementById('rdTrackInfo');
+        if (trackInfo) {
+          if (rd.pcmTap) trackInfo.dataset.tap = rd.pcmTap.kind;
+          if (rd.frontEnd && rd.totalFrames >= 100) {
+            const vocalPct = Math.round((100 * rd.voicedFrames) / rd.totalFrames);
+            const drumPct = Math.round(100 * rd.frontEnd.percussiveShare());
+            const glidePct = Math.round((100 * rd.glideFrames) / Math.max(1, rd.voicedFrames));
+            const talk = rd.talkSec > 0 ? t('pilot_track_talk', { sec: Math.round(rd.talkSec) }) : '';
+            trackInfo.textContent = t('pilot_track_stats', { vocal: vocalPct, drum: drumPct, glide: glidePct, talk });
+            trackInfo.classList.add('has-data');
+          } else {
+            trackInfo.textContent = t('pilot_track_empty');
+            trackInfo.classList.remove('has-data');
+          }
+        }
+        const healthEl = document.getElementById('rdHealthReadout');
+        if (healthEl) {
+          const resets = rd.songResetCount > 0 ? t('pilot_resets', { n: rd.songResetCount }) : '';
+          healthEl.textContent = t('pilot_health', { tap: tapKind, pct: procPct, resets });
+        }
+        const cpEl = document.getElementById('rdCheckpointsReadout');
+        if (cpEl) {
+          cpEl.textContent = `30s: ${rdFormatCheckpointEntry(rd.checkpoints && rd.checkpoints[30])} · 60s: ${rdFormatCheckpointEntry(rd.checkpoints && rd.checkpoints[60])} · 90s: ${rdFormatCheckpointEntry(rd.checkpoints && rd.checkpoints[90])}`;
+        }
+        const pilotMetaEl = document.getElementById('rdPilotSummaryMeta');
+        if (pilotMetaEl) {
+          const savedCount = rdLoadPilotSession().length;
+          pilotMetaEl.textContent = t('pilot_summary_meta', { tap: tapKind, pct: procPct, count: savedCount });
+        }
+
+        if (progressFill && rd.sourceMode !== 'file') {
+          const pct = Math.min(100, (rd.notes.length / 60) * 100);
+          progressFill.style.width = `${pct.toFixed(1)}%`;
+        }
+
+        const top = rd.candidates && rd.candidates.length > 0 ? rd.candidates[0] : null;
+        const isSrutiLocked = rd.srutiLock !== 'auto' && Number.isInteger(Number(rd.srutiLock)) && SCALES[Number(rd.srutiLock)];
+        const lockChip = document.getElementById('sruthiLockChip');
+        const lockText = document.getElementById('sruthiLockText');
+        if (lockChip) {
+          const showLock = !!(isSrutiLocked && (rd.isOpen || rd.isRunning));
+          lockChip.classList.toggle('visible', showLock);
+          if (showLock && lockText) {
+            lockText.textContent = t('sruthi_locked_badge', { scale: SCALES[Number(rd.srutiLock)].name });
+          }
+        }
+
+        if (tonicValEl && previewSaBtn) {
+          if (top) {
+            const tuneStr = Math.abs(rd.tuningOffsetCents) >= 5
+              ? ` (${rd.tuningOffsetCents > 0 ? '+' : ''}${rd.tuningOffsetCents}¢)`
+              : '';
+            tonicValEl.textContent = `${top.scaleObj.name} (${getScaleKattai(top.scaleObj)})${tuneStr}`;
+            previewSaBtn.style.visibility = 'visible';
+            previewSaBtn.style.opacity = '1';
+          } else if (isSrutiLocked) {
+            const lockedScale = SCALES[Number(rd.srutiLock)];
+            tonicValEl.textContent = `${lockedScale.name} (${getScaleKattai(lockedScale)})`;
+            previewSaBtn.style.visibility = 'visible';
+            previewSaBtn.style.opacity = '1';
+          } else {
+            tonicValEl.textContent = '–';
+            previewSaBtn.style.visibility = 'hidden';
+            previewSaBtn.style.opacity = '0';
+          }
+        }
+
+        if (thalaValEl && thalaBeatsEl) {
+          const th = rd.thalaResult;
+          if (th && th.id !== 'free' && th.bpm > 0) {
+            thalaValEl.textContent = `${getThalaLabel(th)} · ${th.bpm} BPM`;
+            thalaBeatsEl.innerHTML = (th.dotTypes || [])
+              .map(dt => `<i class="rd-beat-dot ${dt === 'samam' ? 'samam' : (dt === 'accent' ? 'accent' : '')}"></i>`)
+              .join('');
+          } else if (th && th.id === 'free') {
+            thalaValEl.textContent = t('thala_free');
+            thalaBeatsEl.innerHTML = '';
+          } else {
+            thalaValEl.textContent = rd.isRunning ? t('rd_thala_measuring') : '–';
+            thalaBeatsEl.innerHTML = '';
+          }
+        }
+
+        renderRagaDetectorChromaStrip();
+
+        if (familyBar && familySwarasEl && rotationHintEl) {
+          if (top && v.state !== 'cannot_tell') {
+            familyBar.classList.add('visible');
+            familySwarasEl.textContent = v.familyMask
+              ? formatSwaraMaskLocalized(v.familyMask, top.entry && top.entry.swaraBySemitone)
+              : formatSwaraSequenceText(top.raga.arohanam);
+            const hasRot = (rd.candidates || []).some(c => c.isRotationPeer);
+            rotationHintEl.textContent = hasRot ? t('rd_hint_grahabhedam') : t('rd_hint_possibilities');
+          } else {
+            familyBar.classList.remove('visible');
+          }
+        }
+
+        renderRagaDetectorRecentList();
+
+        if (!listEl) return;
+        const rows = listEl.querySelectorAll('.rd-cand-row');
+        if (!top || v.state === 'cannot_tell') {
+          rows.forEach(rdClearRowSlot);
+          if (abstainCard && abstainTitle && abstainDesc) {
+            abstainCard.hidden = false;
+            if (tryAllBtn) tryAllBtn.hidden = !(v.reason === 'out_of_pool' && (rd.ragaPool || 'film50') === 'film50');
+            if (v.reason === 'too_few_swaras') {
+              abstainTitle.textContent = t('rd_abstain_few_title');
+              abstainDesc.textContent = t('rd_abstain_few_desc');
+            } else if (v.reason === 'non_vocal') {
+              abstainTitle.textContent = t('rd_abstain_nonvocal_title');
+              abstainDesc.textContent = t('rd_abstain_nonvocal_desc');
+            } else if (v.reason === 'out_of_pool') {
+              abstainTitle.textContent = t('rd_abstain_pool_title');
+              abstainDesc.textContent = t('rd_abstain_pool_desc');
+            } else if (v.reason === 'poor_fit' || v.reason === 'uncertain') {
+              abstainTitle.textContent = t('rd_abstain_poor_title');
+              abstainDesc.textContent = t('rd_abstain_poor_desc');
+            } else if (rd.isRunning) {
+              abstainTitle.textContent = t('rd_abstain_listening_title');
+              abstainDesc.textContent = t('rd_abstain_listening_desc');
+            } else {
+              abstainTitle.textContent = t('rd_abstain_ready_title');
+              abstainDesc.textContent = t(isAndroidApp() ? 'rd_abstain_ready_desc_app' : 'rd_abstain_ready_desc');
+            }
+          }
+          return;
+        }
+
+        if (abstainCard) abstainCard.hidden = true;
+        const cands = rd.candidates.slice(0, 3);
+        const rowTitle = t('rd_row_title');
+        for (let idx = 0; idx < rows.length; idx++) {
+          const row = rows[idx];
+          const c = cands[idx];
+          if (!c) {
+            rdClearRowSlot(row);
+            continue;
+          }
+          row.hidden = false;
+          row._candidate = c;
+          row.title = rowTitle;
+          const isApplied = c.raga.id === state.ragaId && c.scaleObj.id === state.scaleId;
+          row.classList.toggle('is-sure', idx === 0 && v.state === 'sure');
+          row.classList.toggle('is-rotation', !!c.isRotationPeer);
+          row.classList.toggle('is-applied', isApplied);
+
+          const localizedAliases = (c.aliases && c.aliases.length > 0)
+            ? c.aliases.slice(0, 2).map(a => getRagaName(a))
+            : (c.aliasNames || []).slice(0, 2).map(n => {
+                const rObj = RAGA_BY_ML_NAME.get(n);
+                return rObj ? getRagaName(rObj) : n;
+              });
+          const aliasText = localizedAliases.length > 0 ? ` (${localizedAliases.join(', ')})` : '';
+          const subBase = c.raga.isMelakarta
+            ? t('rd_sub_mela', { num: c.raga.melaNum })
+            : (c.raga.parentMelaNum ? t('rd_sub_janya', { parent: getParentMelaName(c.raga), num: c.raga.parentMelaNum }) : t('rd_sub_janya_plain'));
+          const rotTag = c.isRotationPeer ? ` · ${t('rd_sub_grahabhedam')}` : '';
+          const aroText = formatSwaraSequenceText(c.raga.arohanam);
+          const extraLoc = (c.extraSwaras || []).slice(0, 2).map(localizeSwaraToken).join(' ');
+          const extraText = extraLoc ? ` · ${t('rd_sub_anya', { swaras: extraLoc })}` : '';
+
+          row.querySelector('.rd-cand-rank').textContent = `#${idx + 1}`;
+          row.querySelector('.rd-cand-name').textContent = `${getRagaName(c.raga)}${aliasText}`;
+          row.querySelector('.rd-cand-sub').textContent = `${subBase} · ${t('rd_sub_swaras', { matched: c.matchedCount, total: c.scaleSize })}${rotTag}`;
+          row.querySelector('.rd-cand-sruti').textContent = `${c.scaleObj.name} · ${getScaleKattaiShort(c.scaleObj)}`;
+          const swEl = row.querySelector('.rd-cand-swaras');
+          swEl.textContent = `${aroText}${extraText}`;
+          swEl.title = `${aroText}${extraText}`;
+        }
+      }
+
+      function applyRagaAndSruthiChoice(ragaId, scaleId, opts = {}) {
+        if (!ragaId || !scaleId) return;
+        state.scaleId = scaleId;
+        if (state.ragaDetect) state.ragaDetect.viewSyncedToSelection = true;
+        rdRecordRecentSelection(ragaId, scaleId, opts.source || 'deduced');
+        renderScalePills();
+        selectRagaById(ragaId, true, false);
+        if (state.isDroneOn) {
+          startTamburaDrone();
+        } else {
+          const tuneCents = (state.ragaDetect && (state.ragaDetect.chroma12Absolute || state.ragaDetect.isRunning))
+            ? (state.ragaDetect.tuningOffsetCents || 0)
+            : 0;
+          const tunedSaHz = getBaseSaHz() * Math.pow(2, tuneCents / 1200);
+          playReferenceSwaraTone(tunedSaHz, 0.75, 'S');
+        }
+      }
+
+      function applyDetectedRagaAndSruthi(candidate) {
+        if (!candidate) return;
+        applyRagaAndSruthiChoice(candidate.raga.id, candidate.scaleObj.id, { source: 'deduced' });
+      }
+
+      function stopRagaDetectCapture() {
+        const rd = state.ragaDetect;
+        if (rd.sourceMode === 'mic' && state.isListening) {
+          stopMicrophone();
+          return;
+        }
+        const src = rd.sourceNode;
+        rdStopLiveFeed();
+        if (src) {
+          try { src.disconnect(); } catch (_) {}
+        }
+        if (rd.stream) {
+          rd.stream.getTracks().forEach(tr => { try { tr.stop(); } catch (_) {} });
+          rd.stream = null;
+        }
+        renderRagaDetectorUI();
+      }
+
+      async function setupRagaDetectStream(stream, mode) {
+        const rd = state.ragaDetect;
+        const ctx = ensureAudioContext();
+        const audioTracks = stream.getAudioTracks();
+        if (!audioTracks || audioTracks.length === 0) {
+          stream.getTracks().forEach(tr => tr.stop());
+          return false;
+        }
+
+        stream.getVideoTracks().forEach(vt => {
+          try { vt.stop(); } catch (_) {}
+        });
+
+        const audioOnlyStream = new MediaStream(audioTracks);
+        const src = ctx.createMediaStreamSource(audioOnlyStream);
+        const stereo = mode === 'tab';
+        rd.srutiLock = 'auto';
+        rdStartSession(ctx.sampleRate, stereo);
+        rd.stream = audioOnlyStream;
+        rd.sourceNode = src;
+        rd.sourceMode = mode;
+        rd.isRunning = true;
+        rd.lastUiUpdateMs = 0;
+
+        let tap = null;
+        try {
+          tap = await rdAttachPcmTap(ctx, src, stereo, rdOnLivePcm);
+        } catch (err) {
+          console.warn('Raga detector could not tap the audio stream:', err);
+        }
+        if (!tap || !rd.isRunning || rd.sourceNode !== src) {
+          if (tap) tap.disconnect();
+          if (rd.sourceNode === src) stopRagaDetectCapture();
+          return !!tap;
+        }
+        rd.pcmTap = tap;
+
+        audioTracks[0].addEventListener('ended', () => {
+          if (state.ragaDetect.isRunning && state.ragaDetect.sourceNode === src) {
+            stopRagaDetectCapture();
+          }
+        });
+
+        renderRagaDetectorUI();
+        return true;
+      }
+
+      async function toggleRagaDetectTab() {
+        const rd = state.ragaDetect;
+        if (rd.isRunning && rd.sourceMode === 'tab') {
+          stopRagaDetectCapture();
+          return;
+        }
+        stopRagaDetectCapture();
+        if (state.isListening) stopMicrophone();
+        if (state.isDroneOn) stopTamburaDrone();
+        stopSequencePreview();
+
+        // Automatically switch right pane to Song Detective so results appear immediately!
+        if (state.activePane !== 'detective') {
+          setActivePane('detective');
+        }
+
+        const statusPill = document.getElementById('rdStatusPill');
+
+        // Native Android APK path: bridge Android 10+ AudioPlaybackCapture (MediaProjection)
+        if (isAndroidApp() && window.AndroidBridge.startAppAudioCapture) {
+          resetRagaDetectorAccumulators();
+          if (statusPill) statusPill.textContent = t('rd_status_starting');
+          try {
+            window.AndroidBridge.startAppAudioCapture();
+          } catch (err) {
+            console.warn('Android app audio capture failed:', err);
+            renderRagaDetectorUI();
+          }
+          return;
+        }
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          if (statusPill) statusPill.textContent = t('rd_err_no_tab_audio');
+          return;
+        }
+
+        resetRagaDetectorAccumulators();
+        try {
+          const stream = await navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+          const ok = await setupRagaDetectStream(stream, 'tab');
+          if (!ok && statusPill) {
+            statusPill.textContent = t('rd_err_no_audio_track');
+          }
+        } catch (err) {
+          console.warn('Tab audio capture cancelled/failed:', err);
+          renderRagaDetectorUI();
+        }
+      }
+
+      function stepRagaDetectorLive(nowMs, dtSec, plotPitch = true) {
+        const rd = state.ragaDetect;
+        if (!rd.isRunning || !rd.frontEnd) return false;
+
+        let didPlotLead = false;
+        const lead = rd.liveLead;
+        if (plotPitch && lead && (performance.now() - lead.atMs) < 120) {
+          const liveTonicPc = (rd.sourceMode === 'tab')
+            ? (rd.viewSyncedToSelection ? rdGetSelectedScalePc() : rd.detectedTonicPc)
+            : null;
+          const detectedSaHz = (liveTonicPc !== null && SCALES[liveTonicPc])
+            ? SCALES[liveTonicPc].freq3 * Math.pow(2, (rd.tuningOffsetCents || 0) / 1200)
+            : null;
+          processDetectedPitch(lead.hz, lead.clarity, dtSec, nowMs, true, detectedSaHz);
+          didPlotLead = true;
+        }
+
+        if (rd.isOpen && (nowMs - rd.lastUiUpdateMs >= 360)) {
+          rd.lastUiUpdateMs = nowMs;
+          computeRagaDetectorResults();
+          renderRagaDetectorUI();
+        }
+        return didPlotLead;
+      }
+
+      function toggleRagaDetectorDrawer(forceState = null) {
+        const nextOpen = forceState !== null ? forceState : (state.activePane !== 'detective');
+        setActivePane(nextOpen ? 'detective' : 'practice');
+      }
+
+      // =========================================================================
+      // 12. LANGUAGE & THEME CONTROLLERS + MAIN ANIMATION LOOP & EVENT LISTENERS
+      // =========================================================================
+
+      function applyTheme(theme) {
+        const next = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        const icon = document.getElementById('themeToggleIcon');
+        if (icon) setSvgIcon(icon, next === 'dark' ? 'ic-sun' : 'ic-moon');
+        try { localStorage.setItem('paattu_theme', next); } catch (_) {}
+        try {
+          if (isAndroidApp() && window.AndroidBridge.onThemeChanged) {
+            window.AndroidBridge.onThemeChanged(next);
+          }
+        } catch (_) {}
+      }
+
+      // Android native WebView bridge callbacks (no-ops unless invoked by Android host)
+      window.__paattuAndroidCaptureStarted = function (sampleRate, stereo) {
+        const rd = state.ragaDetect;
+        rd.srutiLock = 'auto';
+        rdStartSession(sampleRate || 16000, stereo !== false);
+        rd.sourceMode = 'tab';
+        rd.isRunning = true;
+        rd.lastUiUpdateMs = 0;
+        rd.pcmTap = {
+          kind: 'android-playback',
+          disconnect() {
+            try {
+              if (isAndroidApp() && window.AndroidBridge.stopAppAudioCapture) {
+                window.AndroidBridge.stopAppAudioCapture();
+              }
+            } catch (_) {}
+          }
+        };
+        syncAndroidKeepScreenOn();
+        renderRagaDetectorUI();
+      };
+
+      window.__paattuAndroidPcm = function (b64, totalFrames) {
+        const rd = state.ragaDetect;
+        if (!rd.isRunning || !rd.frontEnd || !b64) return;
+        const bin = atob(b64);
+        const bytes = bin.length;
+        const view = new DataView(new ArrayBuffer(bytes));
+        for (let i = 0; i < bytes; i++) view.setUint8(i, bin.charCodeAt(i));
+        const stereo = !!rd.inputStereo;
+        const frames = stereo ? (bytes >> 2) : (bytes >> 1);
+        if (frames <= 0) return;
+        const left = new Float32Array(frames);
+        const right = stereo ? new Float32Array(frames) : null;
+        if (stereo) {
+          for (let i = 0; i < frames; i++) {
+            left[i] = view.getInt16(i * 4, true) / 32768.0;
+            right[i] = view.getInt16(i * 4 + 2, true) / 32768.0;
+          }
+        } else {
+          for (let i = 0; i < frames; i++) {
+            left[i] = view.getInt16(i * 2, true) / 32768.0;
+          }
+        }
+        rdOnLivePcm(left, right, { totalSamples: typeof totalFrames === 'number' ? totalFrames : undefined });
+      };
+
+      window.__paattuAndroidCaptureStopped = function (errCode) {
+        const rd = state.ragaDetect;
+        if (rd.pcmTap && rd.pcmTap.kind === 'android-playback') {
+          rd.pcmTap = null; // Avoid re-entrancy calling stopAppAudioCapture again
+        }
+        if (rd.isRunning && rd.sourceMode === 'tab') {
+          rdStopLiveFeed();
+        }
+        syncAndroidKeepScreenOn();
+        renderRagaDetectorUI();
+        if (errCode) {
+          const statusPill = document.getElementById('rdStatusPill');
+          if (statusPill) {
+            statusPill.textContent = errCode === 'min_sdk'
+              ? t('rd_err_android_min')
+              : (errCode === 'denied' ? t('rd_err_android_denied') : String(errCode));
+          }
+        }
+      };
+
+      window.__paattuHandleBack = function () {
+        if (state.ragaComboOpen) { closeRagaPopover(); return true; }
+        if (state.droneMenuOpen) { closeDroneMenu(); return true; }
+        if (state.toolsMenuOpen) { closeToolsMenu(); return true; }
+        const calib = document.getElementById('calibrationDrawer');
+        if (calib && calib.classList.contains('open')) { calib.classList.remove('open'); return true; }
+        if (state.activePane === 'detective') { setActivePane('practice'); return true; }
+        return false;
+      };
+
+      function applyLanguage(lang) {
+        currentLang = (lang === 'en') ? 'en' : 'ml';
+        document.documentElement.setAttribute('lang', currentLang);
+        document.title = t('doc_title');
+        const descMeta = document.querySelector('meta[name="description"]');
+        if (descMeta) descMeta.setAttribute('content', t('doc_desc'));
+        try { localStorage.setItem('paattu_lang', currentLang); } catch (_) {}
+
+        const btnMl = document.getElementById('btnLangMl');
+        const btnEn = document.getElementById('btnLangEn');
+        if (btnMl) {
+          btnMl.classList.toggle('active', currentLang === 'ml');
+          btnMl.setAttribute('aria-pressed', currentLang === 'ml' ? 'true' : 'false');
+        }
+        if (btnEn) {
+          btnEn.classList.toggle('active', currentLang === 'en');
+          btnEn.setAttribute('aria-pressed', currentLang === 'en' ? 'true' : 'false');
+        }
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (key) el.textContent = t(key);
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+          const key = el.getAttribute('data-i18n-placeholder');
+          if (key) el.setAttribute('placeholder', t(key));
+        });
+        document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+          const key = el.getAttribute('data-i18n-aria');
+          if (key) el.setAttribute('aria-label', t(key));
+        });
+
+        // Re-render all dynamic components in the active language (including closed combobox)
+        updateMicButtonUI();
+        updateDroneButtonUI();
+        updateDroneModePillsUI();
+        updatePlaySequenceBtnUI();
+        updateRagaMetadataUI();
+        renderRagaCombobox();
+        renderVarisaiSelector();
+        renderScalePills();
+        renderSwaraRibbon();
+        renderCalibrationStaticLabels();
+        rdPopulatePilotControls();
+        renderRagaDetectorUI();
+        updateAccuracyStatUI();
+        hideSpeechBubble();
+      }
+
+      function tickLoop(nowMs) {
+        const dtSec = Math.min(0.1, Math.max(0.001, (nowMs - state.lastFrameTime) / 1000));
+        state.lastFrameTime = nowMs;
+
+        if (state.isCalibrating) {
+          stepSelfCalibration(nowMs, dtSec);
+          drawSwaraClockCanvas(nowMs);
+          requestAnimationFrame(tickLoop);
+          return;
+        }
+
+        if (state.ragaDetect && state.ragaDetect.isRunning && state.ragaDetect.sourceMode === 'tab') {
+          stepRagaDetectorLive(nowMs, dtSec, true);
+          drawSwaraClockCanvas(nowMs);
+          requestAnimationFrame(tickLoop);
+          return;
+        }
+
+        let detected = null;
+        if (state.isListening && state.analyser && state.timeDomainBuf) {
+          state.analyser.getFloatTimeDomainData(state.timeDomainBuf);
+          detected = detectMicPitch(state.timeDomainBuf, state.audioCtx.sampleRate, nowMs);
+        }
+
+        if (detected) {
+          processDetectedPitch(detected.frequency, detected.clarity, dtSec, nowMs, false);
+
+          if (state.isDroneOn) {
+            if (!state.droneVoiceConfirmed && state.droneLastVoiceMs > 0 && (nowMs - state.droneLastVoiceMs) > 450) {
+              state.droneVoicedCount = 0;
+              state.droneSingStartMs = null;
+            }
+            state.droneLastVoiceMs = nowMs;
+            if (state.droneSingStartMs === null) {
+              state.droneSingStartMs = nowMs;
+            }
+            state.droneVoicedCount = (state.droneVoicedCount || 0) + 1;
+            if (state.droneVoicedCount >= 4) {
+              state.droneVoiceConfirmed = true;
+            }
+          }
+        }
+
+        let didPlotLead = false;
+        if (
+          state.isListening &&
+          !state.isDroneOn &&
+          state.ragaDetect &&
+          state.ragaDetect.isRunning &&
+          state.ragaDetect.sourceMode === 'mic'
+        ) {
+          didPlotLead = !!stepRagaDetectorLive(nowMs, dtSec, !detected && state.ragaDetect.isOpen);
+        }
+
+        if (!detected && !didPlotLead && state.sustainedNote) {
+          processDetectedPitch(state.sustainedNote.freqHz, 0.99, dtSec, nowMs, true);
+        } else if (!detected && !didPlotLead) {
+          if (state.clockHistory.length > 0 && state.clockHistory[state.clockHistory.length - 1].active) {
+            state.clockHistory.push({
+              time: nowMs,
+              angleRad: state.clockSmoothedAngleRad || -Math.PI / 2,
+              centsFromSa: 0,
+              deviationCents: 0,
+              nearestSwaraKey: 'S',
+              active: false
+            });
+          }
+          state.clockSmoothedAngleRad = null;
+          const liveBadge = document.getElementById('liveContourStatusBadge');
+          if (liveBadge && (liveBadge.classList.contains('in-tune') || liveBadge.classList.contains('off-pitch'))) {
+            liveBadge.classList.remove('in-tune', 'off-pitch');
+            liveBadge.innerHTML = '';
+          }
+        }
+
+        if (
+          state.isDroneOn &&
+          state.droneVoiceConfirmed &&
+          state.droneSingStartMs !== null &&
+          (nowMs - state.droneSingStartMs) >= 1000
+        ) {
+          if ((nowMs - state.droneLastVoiceMs) < 650 || state.droneVoicedCount >= 8) {
+            stopTamburaDrone();
+          } else {
+            state.droneVoiceConfirmed = false;
+            state.droneVoicedCount = 0;
+            state.droneSingStartMs = null;
+          }
+        }
+
+        drawSwaraClockCanvas(nowMs);
+        requestAnimationFrame(tickLoop);
+      }
+
+      function bindUIEvents() {
+        document.getElementById('btnStartMic').addEventListener('click', toggleMicrophone);
+        document.getElementById('btnToggleDrone').addEventListener('click', toggleTamburaDrone);
+
+        const btnTabAudio = document.getElementById('btnTabAudio');
+        if (btnTabAudio) btnTabAudio.addEventListener('click', toggleRagaDetectTab);
+
+        // Unified Raga Combobox bindings
+        const btnCombo = document.getElementById('btnRagaCombobox');
+        if (btnCombo) {
+          btnCombo.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.ragaComboOpen) closeRagaPopover();
+            else openRagaPopover();
+          });
+        }
+        const comboSearch = document.getElementById('ragaComboSearch');
+        if (comboSearch) {
+          comboSearch.addEventListener('input', (e) => {
+            state.ragaComboQuery = e.target.value;
+            state.ragaComboFocusIdx = 0;
+            renderRagaCombobox();
+          });
+          comboSearch.addEventListener('keydown', (e) => {
+            const items = getFilteredComboboxRagas();
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              if (items.length > 0) {
+                state.ragaComboFocusIdx = (state.ragaComboFocusIdx + 1) % items.length;
+                renderRagaCombobox();
+                const focusedEl = document.querySelector('#ragaComboList .raga-pop-option.focused');
+                if (focusedEl && focusedEl.scrollIntoView) focusedEl.scrollIntoView({ block: 'nearest' });
+              }
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              if (items.length > 0) {
+                state.ragaComboFocusIdx = (state.ragaComboFocusIdx - 1 + items.length) % items.length;
+                renderRagaCombobox();
+                const focusedEl = document.querySelector('#ragaComboList .raga-pop-option.focused');
+                if (focusedEl && focusedEl.scrollIntoView) focusedEl.scrollIntoView({ block: 'nearest' });
+              }
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              const pick = items[state.ragaComboFocusIdx >= 0 ? state.ragaComboFocusIdx : 0];
+              if (pick) {
+                selectRagaById(pick.id, true, true);
+                closeRagaPopover();
+              }
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              closeRagaPopover();
+            }
+          });
+        }
+        const btnClearSearch = document.getElementById('btnClearRagaSearch');
+        if (btnClearSearch) {
+          btnClearSearch.addEventListener('click', () => {
+            state.ragaComboQuery = '';
+            state.ragaComboFocusIdx = -1;
+            if (comboSearch) { comboSearch.value = ''; comboSearch.focus(); }
+            renderRagaCombobox();
+          });
+        }
+        document.querySelectorAll('.raga-pop-tab').forEach(tabBtn => {
+          tabBtn.addEventListener('click', () => {
+            state.ragaComboTab = tabBtn.getAttribute('data-raga-tab') || 'popular';
+            state.ragaComboFocusIdx = -1;
+            renderRagaCombobox();
+          });
+        });
+        const btnComboParentMela = document.getElementById('btnComboParentMela');
+        if (btnComboParentMela) {
+          btnComboParentMela.addEventListener('click', () => {
+            const targetId = btnComboParentMela.dataset.targetRagaId;
+            if (targetId) {
+              selectRagaById(targetId, true, true);
+              closeRagaPopover();
+            }
+          });
+        }
+
+        // Tambura split-button dropdown bindings
+        const btnDroneMode = document.getElementById('btnDroneModeMenu');
+        if (btnDroneMode) {
+          btnDroneMode.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.droneMenuOpen) closeDroneMenu();
+            else openDroneMenu();
+          });
+        }
+        document.querySelectorAll('.drone-mode-option').forEach(opt => {
+          opt.addEventListener('click', () => {
+            state.droneMode = opt.getAttribute('data-drone-mode') || 'sa-only';
+            updateDroneModePillsUI();
+            startTamburaDrone();
+            closeDroneMenu();
+          });
+        });
+
+        // Tools Popover bindings
+        const btnTools = document.getElementById('btnToolsMenu');
+        if (btnTools) {
+          btnTools.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (state.toolsMenuOpen) closeToolsMenu();
+            else openToolsMenu();
+          });
+        }
+
+        // Close popovers on outside click or Escape
+        document.addEventListener('click', (e) => {
+          if (state.ragaComboOpen && !e.target.closest('#ragaComboWrap')) closeRagaPopover();
+          if (state.droneMenuOpen && !e.target.closest('#droneSplitWrap')) closeDroneMenu();
+          if (state.toolsMenuOpen && !e.target.closest('#toolsMenuWrap')) closeToolsMenu();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeRagaPopover();
+            closeDroneMenu();
+            closeToolsMenu();
+          } else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+            const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+            if (tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+              e.preventDefault();
+              openRagaPopover();
+            }
+          }
+        });
+
+        // Language Switcher (മ | EN)
+        const btnLangMl = document.getElementById('btnLangMl');
+        const btnLangEn = document.getElementById('btnLangEn');
+        if (btnLangMl) btnLangMl.addEventListener('click', () => applyLanguage('ml'));
+        if (btnLangEn) btnLangEn.addEventListener('click', () => applyLanguage('en'));
+
+        // Theme Switcher
+        const btnThemeToggle = document.getElementById('btnThemeToggle');
+        if (btnThemeToggle) {
+          try {
+            const saved = localStorage.getItem('paattu_theme');
+            applyTheme(saved === 'dark' ? 'dark' : 'light');
+          } catch (_) {
+            applyTheme('light');
+          }
+          btnThemeToggle.addEventListener('click', () => {
+            const cur = document.documentElement.getAttribute('data-theme');
+            applyTheme(cur === 'dark' ? 'light' : 'dark');
+          });
+        }
+
+        // Right-Pane Segmented Mode Switch (Practice | Song Detective)
+        const btnPanePractice = document.getElementById('btnPanePractice');
+        const btnPaneDetective = document.getElementById('btnPaneDetective');
+        if (btnPanePractice) btnPanePractice.addEventListener('click', () => setActivePane('practice'));
+        if (btnPaneDetective) btnPaneDetective.addEventListener('click', () => setActivePane('detective'));
+
+        // Calibration & Export inside Tools Menu
+        const btnSelfCal = document.getElementById('btnSelfCalibrate');
+        if (btnSelfCal) {
+          btnSelfCal.addEventListener('click', () => {
+            closeToolsMenu();
+            startSelfCalibration();
+          });
+        }
+        const btnCloseCalib = document.getElementById('btnCloseCalib');
+        if (btnCloseCalib) {
+          btnCloseCalib.addEventListener('click', () => {
+            document.getElementById('calibrationDrawer').classList.remove('open');
+          });
+        }
+
+        const btnRdSrutiAuto = document.getElementById('btnRdSrutiAuto');
+        if (btnRdSrutiAuto) {
+          btnRdSrutiAuto.addEventListener('click', () => {
+            const rd = state.ragaDetect;
+            rd.srutiLock = 'auto';
+            rd.viewSyncedToSelection = false;
+            rd.liveSmooth = null;
+            rd.liveWinnerKey = null;
+            if (rd.notes && rd.notes.length >= 6) {
+              computeRagaDetectorResults();
+            }
+            renderRagaDetectorUI();
+          });
+        }
+
+        const rdRagaPool = document.getElementById('rdRagaPool');
+        if (rdRagaPool) {
+          rdRagaPool.addEventListener('change', (e) => {
+            const rd = state.ragaDetect;
+            rd.ragaPool = e.target.value === 'all' ? 'all' : 'film50';
+            rd.liveSmooth = null;
+            rd.liveWinnerKey = null;
+            computeRagaDetectorResults();
+            renderRagaDetectorUI();
+          });
+        }
+
+        const btnRdTryAllPool = document.getElementById('btnRdTryAllPool');
+        if (btnRdTryAllPool) {
+          btnRdTryAllPool.addEventListener('click', () => {
+            const rd = state.ragaDetect;
+            rd.ragaPool = 'all';
+            rd.liveSmooth = null;
+            rd.liveWinnerKey = null;
+            computeRagaDetectorResults();
+            renderRagaDetectorUI();
+          });
+        }
+
+        const btnRdReset = document.getElementById('btnRdReset');
+        if (btnRdReset) {
+          btnRdReset.addEventListener('click', () => {
+            const rd = state.ragaDetect;
+            rd.srutiLock = 'auto';
+            if (rd.isRunning) {
+              rdStartSession(rd.inputRate, rd.inputStereo);
+            } else {
+              resetRagaDetectorAccumulators();
+            }
+            const progressFill = document.getElementById('rdProgressFill');
+            if (progressFill) progressFill.style.width = '0%';
+            renderRagaDetectorUI();
+          });
+        }
+
+        const btnRdExport = document.getElementById('btnRdExport');
+        if (btnRdExport) {
+          btnRdExport.addEventListener('click', () => {
+            closeToolsMenu();
+            const meta = rdGetPilotFormMeta();
+            const diag = rdBuildDiagnostics(meta.title || meta.expectedRaga ? meta : null);
+            const filename = `raga-detect-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`;
+            const payload = JSON.stringify(diag);
+            if (isAndroidApp() && window.AndroidBridge.exportJson) {
+              window.AndroidBridge.exportJson(filename, payload);
+              return;
+            }
+            const blob = new Blob([payload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+          });
+        }
+
+        const rdPilotSelect = document.getElementById('rdPilotSelect');
+        if (rdPilotSelect) {
+          rdPilotSelect.addEventListener('change', (e) => {
+            const opt = e.target.selectedOptions && e.target.selectedOptions[0];
+            if (!opt || !opt.dataset.title) return;
+            const titleEl = document.getElementById('rdPilotTitle');
+            const expEl = document.getElementById('rdPilotExpected');
+            const judgEl = document.getElementById('rdPilotJudgment');
+            if (titleEl) titleEl.value = opt.dataset.title;
+            if (expEl) expEl.value = opt.dataset.raga || '';
+            if (judgEl) judgEl.value = '';
+          });
+        }
+
+        const btnRdCopyScorecard = document.getElementById('btnRdCopyScorecard');
+        if (btnRdCopyScorecard) {
+          btnRdCopyScorecard.addEventListener('click', async () => {
+            const line = rdBuildScorecardLine(rdGetPilotFormMeta());
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(line);
+                rdShowPilotToast(t('pilot_toast_copied'));
+              } else {
+                window.prompt('Scorecard line:', line);
+              }
+            } catch (_) {
+              window.prompt('Scorecard line:', line);
+            }
+          });
+        }
+
+        const btnRdSavePilot = document.getElementById('btnRdSavePilot');
+        if (btnRdSavePilot) {
+          btnRdSavePilot.addEventListener('click', () => {
+            const meta = rdGetPilotFormMeta();
+            const entry = rdBuildDiagnostics(meta);
+            const list = rdLoadPilotSession();
+            list.push(entry);
+            if (rdSavePilotSession(list)) {
+              rdShowPilotToast(t('pilot_toast_saved', { n: list.length }));
+              renderRagaDetectorUI();
+            } else {
+              rdShowPilotToast(t('pilot_toast_quota'));
+            }
+          });
+        }
+
+        const btnRdExportBundle = document.getElementById('btnRdExportBundle');
+        if (btnRdExportBundle) {
+          btnRdExportBundle.addEventListener('click', () => {
+            const list = rdLoadPilotSession();
+            if (list.length === 0) {
+              rdShowPilotToast(t('pilot_toast_need_song'));
+              return;
+            }
+            const bundle = { version: 5, exportedAt: new Date().toISOString(), count: list.length, songs: list };
+            const filename = `paattu-pilot-bundle-${list.length}songs-${new Date().toISOString().slice(0, 10)}.json`;
+            const payload = JSON.stringify(bundle);
+            if (isAndroidApp() && window.AndroidBridge.exportJson) {
+              window.AndroidBridge.exportJson(filename, payload);
+              rdShowPilotToast(t('pilot_toast_downloaded', { n: list.length }));
+              return;
+            }
+            const blob = new Blob([payload], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            rdShowPilotToast(t('pilot_toast_downloaded', { n: list.length }));
+          });
+        }
+
+        const btnRdClearPilot = document.getElementById('btnRdClearPilot');
+        if (btnRdClearPilot) {
+          btnRdClearPilot.addEventListener('click', () => {
+            const list = rdLoadPilotSession();
+            if (list.length === 0) { rdShowPilotToast(t('pilot_toast_empty')); return; }
+            if (!window.confirm(t('pilot_confirm_clear', { n: list.length }))) return;
+            rdSavePilotSession([]);
+            rdShowPilotToast(t('pilot_toast_cleared'));
+            renderRagaDetectorUI();
+          });
+        }
+
+        rdBindCandidateRowSlots();
+
+        const btnRdPreviewSa = document.getElementById('btnRdPreviewSa');
+        if (btnRdPreviewSa) {
+          btnRdPreviewSa.addEventListener('click', () => {
+            const rd = state.ragaDetect;
+            const lockedPc = (rd.srutiLock !== 'auto' && Number.isInteger(Number(rd.srutiLock))) ? Number(rd.srutiLock) : null;
+            const pc = rd.detectedTonicPc !== null ? rd.detectedTonicPc : lockedPc;
+            if (pc !== null && SCALES[pc]) {
+              const tunedSaHz = SCALES[pc].freq3 * Math.pow(2, (rd.tuningOffsetCents || 0) / 1200);
+              playReferenceSwaraTone(tunedSaHz, 1.35, 'S');
+            }
+          });
+        }
+
+        document.getElementById('btnSrutiDown').addEventListener('click', () => stepScaleBySemitones(-1));
+        document.getElementById('btnSrutiUp').addEventListener('click', () => stepScaleBySemitones(1));
+
+        const varisaiSelect = document.getElementById('varisaiSelect');
+        if (varisaiSelect) {
+          varisaiSelect.addEventListener('change', (e) => {
+            stopSequencePreview();
+            state.lessonKey = e.target.value;
+            renderSwaraRibbon();
+            updateExpectedNoteDisplay();
+          });
+        }
+
+        document.getElementById('btnPlaySequence').addEventListener('click', playFullSequencePreview);
+
+        const instrumentSelect = document.getElementById('instrumentSelect');
+        if (instrumentSelect) {
+          instrumentSelect.addEventListener('change', (e) => {
+            state.instrument = e.target.value;
+            renderSwaraRibbon();
+            if (!state.isPlayingSequence) {
+              playReferenceSwaraTone(getBaseSaHz(), 0.45, 'S');
+            }
+          });
+        }
+
+        const speedRangeEl = document.getElementById('sequenceSpeedRange');
+        if (speedRangeEl) {
+          speedRangeEl.addEventListener('input', (e) => {
+            setSequenceSpeed(parseFloat(e.target.value));
+          });
+        }
+
+        const btnSpeedDown = document.getElementById('btnSpeedDown');
+        if (btnSpeedDown) {
+          btnSpeedDown.addEventListener('click', () => {
+            setSequenceSpeed((state.sequenceSpeed || 1.0) - 0.1);
+          });
+        }
+
+        const btnSpeedUp = document.getElementById('btnSpeedUp');
+        if (btnSpeedUp) {
+          btnSpeedUp.addEventListener('click', () => {
+            setSequenceSpeed((state.sequenceSpeed || 1.0) + 0.1);
+          });
+        }
+
+        const btnSwitchHttps = document.getElementById('btnSwitchHttps');
+        if (btnSwitchHttps) {
+          btnSwitchHttps.addEventListener('click', () => {
+            window.location.href = window.location.href.replace(/^http:/, 'https:');
+          });
+        }
+
+        const linkToolsAndroid = document.getElementById('linkToolsDownloadAndroid');
+        if (linkToolsAndroid) {
+          linkToolsAndroid.addEventListener('click', () => closeToolsMenu());
+        }
+      }
+
+      // Hide web-only Android APK download links inside the Android app, and point
+      // standalone file:// copies to the hosted GitHub Pages APK.
+      function configurePlatformLinks() {
+        const apkFallbackUrl = 'https://cibu.github.io/ente-paattu-teacher/downloads/EntePaattuTeacher.apk';
+        if (isAndroidApp()) {
+          document.body.classList.add('is-android-app');
+        } else if (window.location.protocol === 'file:') {
+          document.querySelectorAll('#linkDownloadAndroid, #linkToolsDownloadAndroid').forEach(a => {
+            a.href = apkFallbackUrl;
+            a.target = '_blank';
+            a.rel = 'noopener';
+          });
+        }
+      }
+
+      // Initialize App
+      configurePlatformLinks();
+      bindUIEvents();
+      setActivePane('practice');
+      applyLanguage(currentLang);
+      requestAnimationFrame(tickLoop);
+      // Build the raga language models while the page is idle, so the first detection starts at once
+      setTimeout(() => {
+        try {
+          rdGetRagaModels();
+        } catch (err) {
+          console.warn('Raga model build failed:', err);
+        }
+      }, 800);
+    })();
+  </script>
+</body>
+</html>
+"""
+
+# Load modular CSS, HTML body, and V5 detector engine sources and inline into one standalone HTML file
+_here = _pathlib.Path(__file__).resolve().parent
+APP_STYLES_CSS = (_here / 'app_styles.css').read_text(encoding='utf-8').rstrip('\n')
+APP_BODY_HTML = (_here / 'app_body.html').read_text(encoding='utf-8').rstrip('\n')
+
+_engine_files = sorted((_here / 'engine').glob('rd_*.js'))
+assert _engine_files, "Detector engine sources (engine/rd_*.js) not found"
+ENGINE_JS = '\n'.join(_p.read_text(encoding='utf-8').rstrip('\n') + '\n' for _p in _engine_files).rstrip('\n')
+assert '__RAGAS_JSON__' not in ENGINE_JS
+
+# Validate every curated RAGA_SIGNATURES key matches an exact Malayalam raga name in CARNATIC_RAGAS
+_sig_m = _re.search(r'const RAGA_SIGNATURES = \{(.*?)\n      \};', ENGINE_JS, _re.S)
+assert _sig_m, "RAGA_SIGNATURES block not found"
+_sig_keys = _re.findall(r"'([^']+)':\s*\{", _sig_m.group(1))
+_valid_names = {r['name'] for r in ragas_js_entries}
+_bad_keys = [k for k in _sig_keys if k not in _valid_names]
+assert not _bad_keys, f"RAGA_SIGNATURES keys missing from CARNATIC_RAGAS: {_bad_keys}"
+print(f"Verified all {len(_sig_keys)} RAGA_SIGNATURES keys, 234 English raga names, and {len(I18N['ml'])} bilingual I18N keys!")
+
+for _tok in ('__APP_STYLES_CSS__', '__APP_BODY_HTML__', '__RD_ENGINE_JS__', '__RAGAS_JSON__', '__I18N_JSON__', '__PILOT_EN_JSON__'):
+    assert HTML_TEMPLATE.count(_tok) == 1, f"Placeholder {_tok} count != 1"
+
+final_html = (
+    HTML_TEMPLATE
+    .replace('__APP_STYLES_CSS__', APP_STYLES_CSS)
+    .replace('__APP_BODY_HTML__', APP_BODY_HTML)
+    .replace('__RD_ENGINE_JS__', ENGINE_JS)
+    .replace('__RAGAS_JSON__', RAGAS_JSON)
+    .replace('__I18N_JSON__', I18N_JSON)
+    .replace('__PILOT_EN_JSON__', PILOT_EN_JSON)
+)
+
+out_paths = [str(_here.parent / 'index.html')]
+if _os.environ.get('PAATTU_OUT') or _os.environ.get('PAATTU_TEST_OUT'):
+    out_paths = [_os.environ.get('PAATTU_OUT') or _os.environ['PAATTU_TEST_OUT']]
+for out_path in out_paths:
+    with open(out_path, 'w', encoding='utf-8') as f:
+        f.write(final_html)
+    print("Wrote", len(final_html), "bytes,", len(final_html.splitlines()), "lines to", out_path)
