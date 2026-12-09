@@ -71,7 +71,7 @@
         },
         'ദർബാരികാനഡ': {
           jiva: 'G D', nyasa: 'R P',
-          phrases: "n s R G M R S | M P D N P | G M R S | d n R S | S' D N P M P G M R S | M P N P G M R S | R' S' D N P | n s R S"
+          phrases: "n s R G M R S | M P D N P | G M R S | d n R S | S' D N P M P G M R S | M P N P G M R S | R' S' D N P | n s R S | S' N D N P | R G R S n s | M P M G R S | D P M P G M R S"
         },
         'ശുദ്ധധന്യാസി': {
           phrases: "G M P N S' | S' N P M G S | n s G M | P N P M G | M G S n s | G M G S | P M G M P N S' | n s G S"

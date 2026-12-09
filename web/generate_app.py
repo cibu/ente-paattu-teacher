@@ -282,7 +282,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>എൻ്റെ പാട്ടുടീച്ചർ · കർണ്ണാടക സംഗീത പരിശീലന സഹായി</title>
   <meta name="description" content="എൻ്റെ പാട്ടുടീച്ചർ: കർണ്ണാടക സംഗീത രാഗങ്ങളിലെ സ്വരങ്ങളും (സ, രി, ഗ, മ, പ, ധ, നി) ശ്രുതിയും താളവും പരിശീലിക്കാനും പാട്ടുകളിലെ രാഗം തിരിച്ചറിയാനുമുള്ള സംഗീത സഹായി." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231B1613'/%3E%3Ccircle cx='32' cy='32' r='26' fill='%2327201C'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23EBB054' stroke-width='2.6'/%3E%3Cpolygon points='32,15 46,23 47,38 38,47 26,47 17,38 18,23' fill='%23EBB054' fill-opacity='0.14' stroke='%2370C7DE' stroke-width='1.6'/%3E%3Ccircle cx='32' cy='12' r='4.6' fill='%23EBB054'/%3E%3Ccircle cx='49.3' cy='22' r='3' fill='%23F5ECE2'/%3E%3Ccircle cx='49.3' cy='42' r='3' fill='%23F5ECE2'/%3E%3Ccircle cx='32' cy='52' r='3' fill='%2370C7DE'/%3E%3Ccircle cx='14.7' cy='42' r='3' fill='%23F5ECE2'/%3E%3Ccircle cx='14.7' cy='22' r='3' fill='%23F5ECE2'/%3E%3Ccircle cx='32' cy='32' r='7.2' fill='%231B1613' stroke='%23EBB054' stroke-width='2.2'/%3E%3Ccircle cx='32' cy='32' r='2.8' fill='%234DD49A'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2316213A'/%3E%3Crect x='10' y='9' width='44' height='4.5' rx='2' fill='%23E09F3E'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-family='Noto Serif Malayalam,Malayalam Sangam MN,Georgia,serif' font-size='30' font-weight='700' fill='%23FAF7F2'%3E%E0%B4%B0%3C/text%3E%3C/svg%3E" />
   <script>
     !function(){try{var t=localStorage.getItem('paattu_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);var l=localStorage.getItem('paattu_lang');if(l==='en'||l==='ml')document.documentElement.setAttribute('lang',l);}catch(_){}}();
   </script>
@@ -8208,7 +8208,11 @@ __RD_ENGINE_JS__
         // Primary Header Mode Tabs (Ragas [default] | Varisai; Mic / Tab open live detection directly)
         const btnPaneRagas = document.getElementById('btnPaneRagas');
         const btnPanePractice = document.getElementById('btnPanePractice');
-        if (btnPaneRagas) btnPaneRagas.addEventListener('click', () => setActivePane('ragas'));
+        if (btnPaneRagas) {
+          btnPaneRagas.addEventListener('click', () => {
+            setActivePane(state.activePane === 'ragas' && isRecordSessionActive() ? 'detective' : 'ragas');
+          });
+        }
         if (btnPanePractice) btnPanePractice.addEventListener('click', () => setActivePane('practice'));
 
         // Granthappura-Style Raga Classifier & Explorer bindings (Unified Single Ragam Selector)
