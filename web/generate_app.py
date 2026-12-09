@@ -7022,6 +7022,7 @@ __RD_ENGINE_JS__
           } else {
             familyBar.classList.remove('visible');
           }
+          rotationHintEl.hidden = !familyBar.classList.contains('visible');
         }
 
         // Sync sruthi rail dimming, active key highlight, and Swara Clock rotation bar status.

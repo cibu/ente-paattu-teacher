@@ -438,6 +438,11 @@
             </div>
           </div>
 
+          <!-- Identified Swara Set (shown during live listening directly above arohanam/avarohanam) -->
+          <div id="rdFamilyBar" class="rd-family-bar" aria-live="polite">
+            <span class="rd-family-line"><span data-i18n="rd_family_label">കണ്ടെത്തിയ സ്വരക്കൂട്ടം:</span> <span id="rdFamilySwaras" class="rd-family-swaras">–</span></span>
+          </div>
+
           <!-- Arohanam / Avarohanam sequences positioned below the Swara Chakram (arrow colors double as edge legend) -->
           <div id="clockScaleSeq" class="clock-scale-seq" aria-live="polite">
             <span class="clock-scale-lbl is-aro">
@@ -611,13 +616,8 @@
               <span id="rdAutoPauseText" class="rd-autopause-text"></span>
             </div>
 
-            <!-- Scale Evidence Strip: Row 1 Swara Set + Row 2 Popular & Identified Signature Phrases -->
+            <!-- Signature Phrase Evidence Strip: Popular + Identified Phrases -->
             <div id="rdEvidenceStrip" class="rd-evidence-strip">
-              <div id="rdFamilyBar" class="rd-family-bar" aria-live="polite">
-                <span><span data-i18n="rd_family_label">കണ്ടെത്തിയ സ്വരക്കൂട്ടം:</span> <span id="rdFamilySwaras" class="rd-family-swaras">–</span></span>
-                <span id="rdRotationHint" class="rd-rotation-hint"></span>
-              </div>
-
               <div id="rdKnownPhrasesBar" class="rd-phrases-bar" aria-live="polite" hidden>
                 <div class="rd-phrases-head">
                   <span class="rd-phrases-title" data-i18n="rd_known_phrases_label">പ്രധാന സഞ്ചാരങ്ങൾ:</span>
@@ -636,6 +636,8 @@
                 </div>
               </div>
             </div>
+
+            <div id="rdRotationHint" class="rd-rotation-hint" aria-live="polite" hidden></div>
 
             <!-- 2-Column Scrollable Split: Deduced Possibilities (Left) | Previously Selected (Right) -->
             <div class="rd-candidates-split">
