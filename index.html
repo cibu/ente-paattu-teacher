@@ -2935,6 +2935,40 @@
       border: 1px solid var(--border-hairline);
       padding: 7px 11px;
       font-size: 0.74rem;
+      flex-shrink: 0;
+      margin-top: auto;
+    }
+
+    /* Desktop split: anchor the pilot log at the panel bottom and stretch candidate lists to fill above it. */
+    @media (min-width: 861px) {
+      body[data-pane="detective"] .right-pane-well {
+        position: relative;
+        min-height: 460px;
+      }
+      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) {
+        position: absolute;
+        inset: 10px 12px 12px;
+        min-height: 0;
+      }
+      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) .rd-autopause-banner,
+      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) .rd-evidence-strip,
+      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) .rd-rotation-hint {
+        flex-shrink: 0;
+      }
+      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) .rd-candidates-split {
+        flex: 1 1 0;
+        min-height: 0;
+        align-items: stretch;
+        grid-auto-rows: minmax(0, 1fr);
+      }
+      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) .rd-cand-col {
+        min-height: 0;
+      }
+      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) .rd-candidates-list {
+        flex: 1 1 0;
+        min-height: 0;
+        max-height: none;
+      }
     }
 
     .rd-pilot-card summary {
