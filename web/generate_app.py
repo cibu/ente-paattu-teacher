@@ -699,6 +699,11 @@ __APP_BODY_HTML__
           isOpen: false,
           isRunning: false,
           isPaused: false,
+          autoPauseReason: null,      // 'silence' | 'speech' | 'non_music' while live monitor auto-pauses
+          lastRenderedAutoPause: null,
+          _lastBlockLoud: null,
+          _resumeBreakNext: false,
+          musicMon: null,
           chosenRagaLocked: false,
           streamEnded: false,
           lastPrep: null,
@@ -2531,29 +2536,26 @@ __APP_BODY_HTML__
 
         document.body.setAttribute('data-transport', ts);
 
-        const recBtn = document.getElementById('btnTransportRecord');
-        const playBtn = document.getElementById('btnTransportPlay');
         const pauseBtn = document.getElementById('btnTransportPause');
-        const stopBtn = document.getElementById('btnTransportStop');
-        if (recBtn) {
-          recBtn.classList.toggle('is-active', isRec);
-          recBtn.setAttribute('aria-pressed', (isRec || isRecPaused) ? 'true' : 'false');
-        }
-        if (playBtn) {
-          playBtn.classList.toggle('is-active', isPlaying);
-          playBtn.setAttribute('aria-pressed', (isPlaying || isPlayPaused) ? 'true' : 'false');
-        }
         if (pauseBtn) {
           pauseBtn.disabled = isStopped;
           pauseBtn.classList.toggle('is-active', isPaused);
           pauseBtn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
           pauseBtn.setAttribute('aria-label', isPaused ? t('transport_resume_aria') : t('transport_pause_aria'));
         }
-        if (stopBtn) {
-          stopBtn.classList.toggle('is-active', isStopped);
-          stopBtn.setAttribute('aria-pressed', isStopped ? 'true' : 'false');
+
+        const playSeqBtn = document.getElementById('btnPlaySequence');
+        const playSeqActive = isPlaying || isPlayPaused;
+        if (playSeqBtn) {
+          playSeqBtn.classList.toggle('playing', playSeqActive);
+          playSeqBtn.setAttribute('aria-pressed', playSeqActive ? 'true' : 'false');
+          const iconEl = document.getElementById('playSeqIcon');
+          const lblEl = document.getElementById('playSeqLabel');
+          if (iconEl) setSvgIcon(iconEl, playSeqActive ? 'ic-stop' : 'ic-play');
+          if (lblEl) lblEl.textContent = t(playSeqActive ? 'stop_sequence' : 'play_sequence');
         }
 
+        const isRecSession = isRec || isRecPaused;
         const srcSwitch = document.getElementById('inputSourceSwitch');
         const btnMic = document.getElementById('btnSourceMic');
         const btnTab = document.getElementById('btnSourceTab');
@@ -2562,14 +2564,14 @@ __APP_BODY_HTML__
           srcSwitch.setAttribute('aria-label', t(onAndroid ? 'input_source_aria_app' : 'input_source_aria'));
         }
         if (btnMic) {
-          const isMic = state.recordSource === 'mic';
-          btnMic.classList.toggle('active', isMic);
-          btnMic.setAttribute('aria-checked', isMic ? 'true' : 'false');
+          const micOn = isRecSession && state.recordSource === 'mic';
+          btnMic.classList.toggle('active', micOn);
+          btnMic.setAttribute('aria-pressed', micOn ? 'true' : 'false');
         }
         if (btnTab) {
-          const isTab = state.recordSource === 'tab';
-          btnTab.classList.toggle('active', isTab);
-          btnTab.setAttribute('aria-checked', isTab ? 'true' : 'false');
+          const tabOn = isRecSession && state.recordSource === 'tab';
+          btnTab.classList.toggle('active', tabOn);
+          btnTab.setAttribute('aria-pressed', tabOn ? 'true' : 'false');
           btnTab.setAttribute('data-bubble-key', onAndroid ? 'tip_src_app' : 'tip_src_tab');
         }
         if (tabLbl) {
@@ -2579,11 +2581,12 @@ __APP_BODY_HTML__
         const btnLiveDet = document.getElementById('btnPaneLiveDetective');
         const rdHeaderTools = document.getElementById('rdHeaderTools');
         const inDetective = state.activePane === 'detective';
-        const showLiveDetTab = isRec || isRecPaused || inDetective;
+        const showLiveDetTab = isRecSession || inDetective;
+        const isAutoPaused = !!(isRec && state.ragaDetect && state.ragaDetect.autoPauseReason);
         if (btnLiveDet) {
           btnLiveDet.hidden = !showLiveDetTab;
           btnLiveDet.classList.toggle('active', inDetective);
-          btnLiveDet.classList.toggle('is-paused', !isRec);
+          btnLiveDet.classList.toggle('is-paused', !isRec || isAutoPaused);
           btnLiveDet.setAttribute('aria-selected', inDetective ? 'true' : 'false');
         }
         if (rdHeaderTools) rdHeaderTools.hidden = !inDetective;
@@ -2677,20 +2680,20 @@ __APP_BODY_HTML__
       // 8. UNIFIED TRANSPORT CONTROLLER + MICROPHONE CAPTURE
       // =========================================================================
 
-      async function setRecordSource(source) {
+      async function toggleRecordSource(source) {
         const next = source === 'tab' ? 'tab' : 'mic';
-        if (state.recordSource === next) {
-          updateTransportUI();
+        const isRecSession = state.transportState === 'recording' || state.transportState === 'record_paused';
+        if (isRecSession && state.recordSource === next) {
+          transportStop();
           return;
         }
         state.recordSource = next;
-        updateTransportUI();
-        // If actively recording or paused in Detective, seamlessly swap live source
-        if (state.transportState === 'recording' || state.transportState === 'record_paused') {
+        if (isRecSession) {
           releaseLiveCapture(false);
           state.transportState = 'stopped';
-          await transportRecord();
         }
+        updateTransportUI();
+        await transportRecord();
       }
 
       async function transportRecord() {
@@ -2706,6 +2709,8 @@ __APP_BODY_HTML__
           const canResumeTab = rd.sourceMode === 'tab' && rd.isRunning && !rd.streamEnded && (!!rd.stream || (rd.pcmTap && rd.pcmTap.kind === 'android-playback'));
           if ((state.recordSource === 'mic' && canResumeMic) || (state.recordSource === 'tab' && canResumeTab)) {
             rd.isPaused = false;
+            rdResetMusicMonitor(rd);
+            rd.lastRenderedAutoPause = null;
             state.transportState = 'recording';
             setActivePane('detective');
             updateTransportUI();
@@ -2760,6 +2765,8 @@ __APP_BODY_HTML__
         const rd = state.ragaDetect;
         if (ts === 'recording') {
           rd.isPaused = true;
+          rd.autoPauseReason = null;
+          rd.lastRenderedAutoPause = null;
           state.livePitchPoint = null;
           state.clockSmoothedAngleRad = null;
           state.transportState = 'record_paused';
@@ -2810,6 +2817,8 @@ __APP_BODY_HTML__
         if (rd) {
           rd.isPaused = false;
           rd.streamEnded = false;
+          rdResetMusicMonitor(rd);
+          rd.lastRenderedAutoPause = null;
         }
         state.livePitchPoint = null;
         state.clockSmoothedAngleRad = null;
@@ -2827,10 +2836,12 @@ __APP_BODY_HTML__
         if (hadNotes && (state.transportState === 'recording' || state.transportState === 'record_paused')) {
           rd.isPaused = true;
           rd.streamEnded = true;
+          rd.autoPauseReason = null;
+          rd.lastRenderedAutoPause = null;
           state.transportState = 'record_paused';
           setActivePane('detective');
         } else {
-          if (rd) { rd.isPaused = false; rd.streamEnded = false; }
+          if (rd) { rd.isPaused = false; rd.streamEnded = false; rdResetMusicMonitor(rd); rd.lastRenderedAutoPause = null; }
           state.transportState = 'stopped';
           setActivePane('ragas');
         }
@@ -7038,11 +7049,12 @@ __RD_ENGINE_JS__
           }
         }
 
+        const isRecPaused = state.transportState === 'record_paused' || !!rd.isPaused;
+        const autoPauseReason = (rd.isRunning && !isRecPaused && rd.autoPauseReason) ? rd.autoPauseReason : null;
         if (statusPill) {
-          const isRecPaused = state.transportState === 'record_paused' || !!rd.isPaused;
-          const isActivelyListening = rd.isRunning && !isRecPaused;
+          const isActivelyListening = rd.isRunning && !isRecPaused && !autoPauseReason;
           statusPill.classList.toggle('listening', isActivelyListening);
-          statusPill.classList.toggle('paused', isRecPaused);
+          statusPill.classList.toggle('paused', isRecPaused || !!autoPauseReason);
           const heardSec = Math.floor(rd.elapsedSec);
           const nNotes = rd.notes.length;
           const unit = tSwaraUnit(nNotes);
@@ -7050,6 +7062,8 @@ __RD_ENGINE_JS__
             statusPill.textContent = t('rd_status_ended', { sec: heardSec, n: nNotes, unit });
           } else if (isRecPaused) {
             statusPill.textContent = t('rd_status_paused', { sec: heardSec, n: nNotes, unit });
+          } else if (autoPauseReason) {
+            statusPill.textContent = t(`rd_status_autopause_${autoPauseReason}`);
           } else if (rd.isRunning) {
             const key = rd.sourceMode === 'tab' ? (isAndroidApp() ? 'rd_status_app' : 'rd_status_tab') : 'rd_status_mic';
             statusPill.textContent = t(key, { sec: heardSec, n: nNotes, unit });
@@ -7059,6 +7073,16 @@ __RD_ENGINE_JS__
             statusPill.textContent = t('rd_status_stopped', { sec: heardSec, n: nNotes, unit });
           } else {
             statusPill.textContent = t('rd_status_ready');
+          }
+        }
+        const autoPauseBanner = document.getElementById('rdAutoPauseBanner');
+        const autoPauseText = document.getElementById('rdAutoPauseText');
+        if (autoPauseBanner) {
+          autoPauseBanner.hidden = !autoPauseReason;
+          if (autoPauseReason) autoPauseBanner.dataset.reason = autoPauseReason;
+          else delete autoPauseBanner.dataset.reason;
+          if (autoPauseReason && autoPauseText) {
+            autoPauseText.textContent = t(`rd_autopause_${autoPauseReason}`);
           }
         }
 
@@ -7525,6 +7549,19 @@ __RD_ENGINE_JS__
         const rd = state.ragaDetect;
         if (!rd.isRunning || rd.isPaused || !rd.frontEnd) return false;
 
+        const curAutoPause = rd.autoPauseReason || null;
+        const autoPauseChanged = curAutoPause !== rd.lastRenderedAutoPause;
+        if (autoPauseChanged) {
+          rd.lastRenderedAutoPause = curAutoPause;
+          if (curAutoPause) {
+            state.livePitchPoint = null;
+            state.clockSmoothedAngleRad = null;
+          }
+          updateTransportUI();
+          if (rd.isOpen) renderRagaDetectorUI();
+        }
+        if (curAutoPause) return false;
+
         let didPlotLead = false;
         const lead = rd.liveLead;
         if (plotPitch && lead && (performance.now() - lead.atMs) < 120) {
@@ -7571,10 +7608,12 @@ __RD_ENGINE_JS__
         const rd = state.ragaDetect;
         rd.srutiLock = 'auto';
         rdStartSession(sampleRate || 16000, stereo !== false);
+        state.recordSource = 'tab';
         rd.sourceMode = 'tab';
         rd.isRunning = true;
         rd.isPaused = false;
         rd.streamEnded = false;
+        rd.lastRenderedAutoPause = null;
         rd.lastUiUpdateMs = 0;
         rd.pcmTap = {
           kind: 'android-playback',
@@ -7658,37 +7697,35 @@ __RD_ENGINE_JS__
         sing: {
           titleKey: 'tut_r_sing_title',
           steps: [
-            { target: '#btnSourceMic',       titleKey: 'tut_r_sing_s1_t', bodyKey: 'tut_r_sing_s1_b', ensurePane: 'ragas', actionMood: 'tap' },
-            { target: '#btnTransportRecord', titleKey: 'tut_r_sing_s2_t', bodyKey: 'tut_r_sing_s2_b', safeAutoPane: 'detective', actionMood: 'listen' },
-            { target: '#clockRotateBar',     titleKey: 'tut_r_sing_s3_t', bodyKey: 'tut_r_sing_s3_b', ensurePane: 'detective', actionMood: 'tap' },
-            { target: '#rdPhrasesBar',       titleKey: 'tut_r_sing_s4_t', bodyKey: 'tut_r_sing_s4_b', ensurePane: 'detective', actionMood: 'idle' }
+            { target: '#btnSourceMic',     titleKey: 'tut_r_sing_s1_t', bodyKey: 'tut_r_sing_s1_b', safeAutoPane: 'detective', actionMood: 'listen' },
+            { target: '#clockRotateBar',   titleKey: 'tut_r_sing_s2_t', bodyKey: 'tut_r_sing_s2_b', ensurePane: 'detective', actionMood: 'tap' },
+            { target: '#rdPhrasesBar',     titleKey: 'tut_r_sing_s4_t', bodyKey: 'tut_r_sing_s4_b', ensurePane: 'detective', actionMood: 'idle' }
           ]
         },
         youtube: {
           titleKey: 'tut_r_yt_title',
           steps: [
-            { target: '#btnSourceTab',       titleKey: 'tut_r_yt_s1_t', bodyKey: 'tut_r_yt_s1_b', appTitleKey: 'tut_r_yt_s1_app_t', appBodyKey: 'tut_r_yt_s1_app_b', ensurePane: 'ragas', actionMood: 'tap' },
-            { target: '#btnTransportRecord', titleKey: 'tut_r_yt_s2_t', bodyKey: 'tut_r_yt_s2_b', appTitleKey: 'tut_r_yt_s2_app_t', appBodyKey: 'tut_r_yt_s2_app_b', safeAutoPane: 'detective', actionMood: 'listen' },
-            { target: '.rd-summary-bar',     titleKey: 'tut_r_yt_s3_t', bodyKey: 'tut_r_yt_s3_b', ensurePane: 'detective', actionMood: 'listen' },
-            { target: '#rdCandidatesList',   titleKey: 'tut_r_yt_s4_t', bodyKey: 'tut_r_yt_s4_b', ensurePane: 'detective', actionMood: 'idle' }
+            { target: '#btnSourceTab',     titleKey: 'tut_r_yt_s1_t', bodyKey: 'tut_r_yt_s1_b', appTitleKey: 'tut_r_yt_s1_app_t', appBodyKey: 'tut_r_yt_s1_app_b', safeAutoPane: 'detective', actionMood: 'listen' },
+            { target: '.rd-summary-bar',   titleKey: 'tut_r_yt_s3_t', bodyKey: 'tut_r_yt_s3_b', ensurePane: 'detective', actionMood: 'listen' },
+            { target: '#rdCandidatesList', titleKey: 'tut_r_yt_s4_t', bodyKey: 'tut_r_yt_s4_b', ensurePane: 'detective', actionMood: 'idle' }
           ]
         },
         pitch: {
           titleKey: 'tut_r_pitch_title',
           steps: [
-            { target: '.sruthi-rail',        titleKey: 'tut_r_pitch_s1_t', bodyKey: 'tut_r_pitch_s1_b', ensurePane: 'ragas', actionMood: 'tap' },
-            { target: '#droneSplitWrap',     titleKey: 'tut_r_pitch_s2_t', bodyKey: 'tut_r_pitch_s2_b', ensurePane: 'ragas', actionMood: 'listen' },
-            { target: '#btnTransportRecord', titleKey: 'tut_r_pitch_s3_t', bodyKey: 'tut_r_pitch_s3_b', ensurePane: 'ragas', actionMood: 'listen' },
-            { target: '.clock-well',         titleKey: 'tut_r_pitch_s4_t', bodyKey: 'tut_r_pitch_s4_b', ensurePane: 'ragas', actionMood: 'listen' }
+            { target: '.sruthi-rail',      titleKey: 'tut_r_pitch_s1_t', bodyKey: 'tut_r_pitch_s1_b', ensurePane: 'ragas', actionMood: 'tap' },
+            { target: '#droneSplitWrap',   titleKey: 'tut_r_pitch_s2_t', bodyKey: 'tut_r_pitch_s2_b', ensurePane: 'ragas', actionMood: 'listen' },
+            { target: '#btnSourceMic',     titleKey: 'tut_r_pitch_s3_t', bodyKey: 'tut_r_pitch_s3_b', ensurePane: 'ragas', actionMood: 'listen' },
+            { target: '.clock-well',       titleKey: 'tut_r_pitch_s4_t', bodyKey: 'tut_r_pitch_s4_b', ensurePane: 'ragas', actionMood: 'listen' }
           ]
         },
         explore: {
           titleKey: 'tut_r_explore_title',
           steps: [
-            { target: '#btnPaneRagas',       titleKey: 'tut_r_explore_s1_t', bodyKey: 'tut_r_explore_s1_b', safeAutoPane: 'ragas', actionMood: 'tap' },
-            { target: '#ragaCatList',        titleKey: 'tut_r_explore_s2_t', bodyKey: 'tut_r_explore_s2_b', ensurePane: 'ragas', actionMood: 'tap' },
-            { target: '#btnPanePractice',    titleKey: 'tut_r_explore_s3_t', bodyKey: 'tut_r_explore_s3_b', safeAutoPane: 'practice', actionMood: 'tap' },
-            { target: '#btnTransportPlay',   titleKey: 'tut_r_explore_s4_t', bodyKey: 'tut_r_explore_s4_b', ensurePane: 'practice', actionMood: 'listen' }
+            { target: '#btnPaneRagas',     titleKey: 'tut_r_explore_s1_t', bodyKey: 'tut_r_explore_s1_b', safeAutoPane: 'ragas', actionMood: 'tap' },
+            { target: '#ragaCatList',      titleKey: 'tut_r_explore_s2_t', bodyKey: 'tut_r_explore_s2_b', ensurePane: 'ragas', actionMood: 'tap' },
+            { target: '#btnPanePractice',  titleKey: 'tut_r_explore_s3_t', bodyKey: 'tut_r_explore_s3_b', safeAutoPane: 'practice', actionMood: 'tap' },
+            { target: '#btnPlaySequence',  titleKey: 'tut_r_explore_s4_t', bodyKey: 'tut_r_explore_s4_b', ensurePane: 'practice', actionMood: 'listen' }
           ]
         }
       };
@@ -8070,7 +8107,8 @@ __RD_ENGINE_JS__
         }
 
         let detected = null;
-        if (state.isListening && !isRecPaused && state.analyser && state.timeDomainBuf) {
+        const isMicAutoPaused = !!(rd && rd.isRunning && rd.autoPauseReason && !state.isDroneOn);
+        if (state.isListening && !isRecPaused && !isMicAutoPaused && state.analyser && state.timeDomainBuf) {
           state.analyser.getFloatTimeDomainData(state.timeDomainBuf);
           detected = detectMicPitch(state.timeDomainBuf, state.audioCtx.sampleRate, nowMs);
         }
@@ -8133,19 +8171,23 @@ __RD_ENGINE_JS__
       }
 
       function bindUIEvents() {
-        // Unified Transport Deck (Record | Play | Pause | Stop) & Input Source Switcher
-        const btnRec = document.getElementById('btnTransportRecord');
-        const btnPlay = document.getElementById('btnTransportPlay');
+        // Direct Mic / Tab (App) Listening Toggles + Shared Pause Button + Varisai Play/Stop Toggle
         const btnPause = document.getElementById('btnTransportPause');
-        const btnStop = document.getElementById('btnTransportStop');
+        const btnPlaySeq = document.getElementById('btnPlaySequence');
         const btnSrcMic = document.getElementById('btnSourceMic');
         const btnSrcTab = document.getElementById('btnSourceTab');
-        if (btnRec) btnRec.addEventListener('click', transportRecord);
-        if (btnPlay) btnPlay.addEventListener('click', transportPlay);
         if (btnPause) btnPause.addEventListener('click', transportPause);
-        if (btnStop) btnStop.addEventListener('click', transportStop);
-        if (btnSrcMic) btnSrcMic.addEventListener('click', () => setRecordSource('mic'));
-        if (btnSrcTab) btnSrcTab.addEventListener('click', () => setRecordSource('tab'));
+        if (btnPlaySeq) {
+          btnPlaySeq.addEventListener('click', () => {
+            if (state.transportState === 'playing' || state.transportState === 'play_paused') {
+              transportStop();
+            } else {
+              transportPlay();
+            }
+          });
+        }
+        if (btnSrcMic) btnSrcMic.addEventListener('click', () => toggleRecordSource('mic'));
+        if (btnSrcTab) btnSrcTab.addEventListener('click', () => toggleRecordSource('tab'));
 
         document.getElementById('btnToggleDrone').addEventListener('click', toggleTamburaDrone);
 

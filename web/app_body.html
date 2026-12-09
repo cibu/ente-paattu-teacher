@@ -141,59 +141,13 @@
       </div>
 
       <div class="header-audio">
-        <!-- Familiar Tactile Transport Deck: Record | Play | Pause | Stop -->
-        <div id="transportDeck" class="transport-deck" role="group" data-i18n-aria="transport_deck_aria">
-          <button
-            id="btnTransportRecord"
-            class="btn-transport btn-transport-rec"
-            type="button"
-            aria-pressed="false"
-            data-i18n-aria="transport_record_aria"
-            data-bubble-key="tip_transport_rec"
-          >
-            <svg class="ic" aria-hidden="true"><use href="#ic-record"/></svg>
-          </button>
-          <button
-            id="btnTransportPlay"
-            class="btn-transport btn-transport-play"
-            type="button"
-            aria-pressed="false"
-            data-i18n-aria="transport_play_aria"
-            data-bubble-key="tip_transport_play"
-          >
-            <svg class="ic" aria-hidden="true"><use href="#ic-play"/></svg>
-          </button>
-          <button
-            id="btnTransportPause"
-            class="btn-transport btn-transport-pause"
-            type="button"
-            aria-pressed="false"
-            disabled
-            data-i18n-aria="transport_pause_aria"
-            data-bubble-key="tip_transport_pause"
-          >
-            <svg class="ic" aria-hidden="true"><use href="#ic-pause"/></svg>
-          </button>
-          <button
-            id="btnTransportStop"
-            class="btn-transport btn-transport-stop is-active"
-            type="button"
-            aria-pressed="true"
-            data-i18n-aria="transport_stop_aria"
-            data-bubble-key="tip_transport_stop"
-          >
-            <svg class="ic" aria-hidden="true"><use href="#ic-stop"/></svg>
-          </button>
-        </div>
-
-        <!-- Input Source Switcher (Arms Record Source: Mic | Tab/App) -->
-        <div id="inputSourceSwitch" class="input-source-switch" role="radiogroup" data-i18n-aria="input_source_aria">
+        <!-- Direct Mic / Tab (App) Listening Toggles + Shared Pause Button -->
+        <div id="inputSourceSwitch" class="input-source-switch" role="group" data-i18n-aria="input_source_aria">
           <button
             id="btnSourceMic"
-            class="src-switch-btn active"
+            class="src-switch-btn"
             type="button"
-            role="radio"
-            aria-checked="true"
+            aria-pressed="false"
             data-source="mic"
             data-bubble-key="tip_src_mic"
           >
@@ -204,8 +158,7 @@
             id="btnSourceTab"
             class="src-switch-btn"
             type="button"
-            role="radio"
-            aria-checked="false"
+            aria-pressed="false"
             data-source="tab"
             data-bubble-key="tip_src_tab"
           >
@@ -213,6 +166,18 @@
             <span id="srcTabLabel" class="src-switch-lbl" data-i18n="src_tab">ടാബ്</span>
           </button>
         </div>
+
+        <button
+          id="btnTransportPause"
+          class="btn-transport btn-transport-pause btn-pause-solo"
+          type="button"
+          aria-pressed="false"
+          disabled
+          data-i18n-aria="transport_pause_aria"
+          data-bubble-key="tip_transport_pause"
+        >
+          <svg class="ic" aria-hidden="true"><use href="#ic-pause"/></svg>
+        </button>
 
         <!-- Tambura Split Button (1-Click On/Off + Direct Tuning Menu) -->
         <div id="droneSplitWrap" class="drone-split-wrap">
@@ -589,7 +554,7 @@
             </div>
           </div>
 
-          <!-- PANE 2: Varisai Practice (Controlled by top Transport Play/Pause/Stop) -->
+          <!-- PANE 2: Varisai Practice -->
           <div id="panePractice" class="pane-body" role="tabpanel">
             <div class="practice-toolbar">
               <div class="practice-controls-group">
@@ -597,6 +562,11 @@
                   <label for="varisaiSelect" data-i18n="varisai_label">വരിശ:</label>
                   <select id="varisaiSelect" class="compact-select" aria-label="Select Varisai Exercise"></select>
                 </div>
+
+                <button id="btnPlaySequence" class="btn btn-play-sequence" type="button" aria-pressed="false" data-bubble-key="tip_play_seq">
+                  <svg id="playSeqIcon" class="ic ic-sm" aria-hidden="true"><use href="#ic-play"/></svg>
+                  <span id="playSeqLabel" data-i18n="play_sequence">കേൾക്കുക</span>
+                </button>
               </div>
 
               <div class="practice-controls-group">
@@ -632,6 +602,11 @@
           <div id="ragaDetectorDrawer" class="pane-body raga-detector-drawer" role="tabpanel">
             <div class="rd-progress-track">
               <div id="rdProgressFill" class="rd-progress-fill"></div>
+            </div>
+
+            <div id="rdAutoPauseBanner" class="rd-autopause-banner" role="status" aria-live="polite" hidden>
+              <svg class="ic ic-sm rd-autopause-ic" aria-hidden="true"><use href="#ic-pause"/></svg>
+              <span id="rdAutoPauseText" class="rd-autopause-text"></span>
             </div>
 
             <div class="rd-summary-bar">

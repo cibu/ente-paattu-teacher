@@ -146,6 +146,15 @@
         } else {
           rd.samplesReceived = (rd.samplesReceived || 0) + left.length;
         }
+        let sumSq = 0;
+        const step = left.length > 512 ? 4 : 1;
+        let rmsCnt = 0;
+        for (let i = 0; i < left.length; i += step) {
+          const s = right ? 0.5 * (left[i] + right[i]) : left[i];
+          sumSq += s * s;
+          rmsCnt++;
+        }
+        rd._lastBlockLoud = rmsCnt > 0 && Math.sqrt(sumSq / rmsCnt) >= RD_LIVE_RMS_FLOOR;
         rd.frontEnd.push(left, right);
         rd.samplesProcessed = (rd.samplesProcessed || 0) + left.length;
       }

@@ -460,7 +460,20 @@
               P[u * nS + B] += weight;
             }
           };
-          addSteps(tr, pos, stayProb);
+          // Allow a modest 1-step oscillation back to the preceding swara along the same track
+          // (kampita / local turnaround). Without it, one-way and vakra swaras assign zero reverse
+          // probability (e.g. G2 -> R2 -> S or S -> R1 -> G2 in bhashanga ragas like Sindhubhairavi),
+          // causing ragas that omit the swara entirely to score higher via unigram backoff.
+          const P_BACK_STEP = 0.15;
+          const seqCur = tr === 0 ? aro : ava;
+          const offCur = tr === 0 ? 0 : nA;
+          const prevPos = (pos - 1 + seqCur.length) % seqCur.length;
+          if (seqCur[prevPos] !== cur) {
+            addSteps(tr, pos, stayProb * (1 - P_BACK_STEP));
+            P[u * nS + (offCur + prevPos)] += stayProb * P_BACK_STEP;
+          } else {
+            addSteps(tr, pos, stayProb);
+          }
           if (turnProb > 0) {
             for (let i = 0; i < otherList.length; i++) addSteps(1 - tr, otherList[i], turnProb);
           }

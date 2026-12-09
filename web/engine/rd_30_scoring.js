@@ -4,6 +4,10 @@
       const RD_MAX_BASS_EVENTS = 4000;     // Windowed bass / drone events (prevents old songs leaking tonic)
       const RD_MAX_CONTOUR_FRAMES = 30000; // Up to 5 min of 10 ms pitch contour for windowed mel120 + export
       const RD_SPEECH_WIN_SEC = 8;         // Talk-versus-song decision is made per 8-second stretch
+      const RD_MON_SLOT_SEC = 0.5;         // Bucket size for the rolling live non-music auto-pause monitor
+      const RD_MON_SLOTS = 10;             // 5.0 s rolling window before auto-pausing on speech, ad/noise, or silence
+      const RD_MON_RESUME_SLOTS = 3;       // 1.5 s of steady musical pitch resumes live detection automatically
+      const RD_LIVE_RMS_FLOOR = 0.008;     // Minimum mono RMS considered active audio rather than silence
       const RD_GLIDE_MAX_BINS = 4.5;       // A "note" drifting more than 45 cents from start to end is a glide
       const RD_MIN_NOTE_SEC = 0.07;        // Shortest stretch of steady pitch that counts as a swara
       const RD_TUNING_NOTE_SEC = 0.20;     // Notes held at least this long define the tuning of the song
@@ -19,6 +23,106 @@
       const RD_MAX_SHOWN_ROT = 20;         // Scrollable probable-ragas shortlist size in Swara-Clock rotation mode
       // Balanced {സ, പ, മ1} bass / drone prior: avoids flipping സ by a 4th or 5th when പ or മ1 is strong
       const RD_LOG_BASS = [0.36, 0.012, 0.05, 0.028, 0.04, 0.12, 0.012, 0.20, 0.02, 0.06, 0.038, 0.02].map(Math.log);
+
+      function rdNewMonitorSlot() {
+        return { frames: 0, loud: 0, voiced: 0, qSum: 0, held: 0, notes: 0, noteDur: 0, jumps: 0, jumpSum: 0 };
+      }
+
+      function rdResetMusicMonitor(rd) {
+        if (!rd) return;
+        rd.autoPauseReason = null;
+        rd._resumeBreakNext = false;
+        rd.musicMon = {
+          slots: Array.from({ length: RD_MON_SLOTS }, rdNewMonitorSlot),
+          idx: 0,
+          filled: 0,
+          lastBin: null
+        };
+      }
+
+      /**
+       * Classifies the trailing 5 s rolling monitor window during live listening and pauses
+       * accumulation with an explicit reason (`'silence'`, `'speech'`, or `'non_music'`) when the
+       * input is no longer melodic music. Resumes automatically once 1.5 s of steady melody returns.
+       */
+      function rdEvaluateMusicMonitor(rd, slotFrames, hopSec) {
+        const mon = rd.musicMon;
+        if (!mon || rd.sourceMode === 'file') return false;
+        const slots = mon.slots;
+        let totF = 0, loudF = 0, voicedF = 0, qSum = 0, heldF = 0;
+        let noteCnt = 0, noteDur = 0, jumpCnt = 0, jumpSum = 0;
+        for (let i = 0; i < RD_MON_SLOTS; i++) {
+          const s = slots[i];
+          totF += s.frames;
+          loudF += s.loud;
+          voicedF += s.voiced;
+          qSum += s.qSum;
+          heldF += s.held;
+          noteCnt += s.notes;
+          noteDur += s.noteDur;
+          jumpCnt += s.jumps;
+          jumpSum += s.jumpSum;
+        }
+        const shortNote = 0.18 / hopSec;
+        const loudRatio = totF > 0 ? loudF / totF : 0;
+        const voicedRatio = totF > 0 ? voicedF / totF : 0;
+        const heldRatio = totF > 0 ? heldF / totF : 0;
+        const avgQ = voicedF > 0 ? qSum / voicedF : 0;
+        const isSpeechNotes = noteCnt >= 4 && heldRatio < 0.50 && (noteDur / noteCnt) < shortNote
+          && jumpCnt >= 3 && (jumpSum / jumpCnt) > 55;
+        const isSpeechChoppy = loudRatio >= 0.25 && voicedRatio >= 0.20 && heldRatio < 0.14 && avgQ >= 0.42;
+
+        let nextReason = null;
+        if (loudRatio < 0.15 && voicedRatio < 0.10 && heldRatio < 0.08) {
+          nextReason = 'silence';
+        } else if (isSpeechNotes || isSpeechChoppy) {
+          nextReason = 'speech';
+        } else if (
+          loudRatio >= 0.25 &&
+          ((voicedRatio < 0.14 && heldRatio < 0.10) || (voicedF >= 60 && avgQ < 0.42 && heldRatio < 0.20))
+        ) {
+          nextReason = 'non_music';
+        }
+
+        if (!rd.autoPauseReason) {
+          if (mon.filled >= RD_MON_SLOTS && nextReason) {
+            rd.autoPauseReason = nextReason;
+            rd._resumeBreakNext = true;
+            rd.liveLead = null;
+            return true;
+          }
+          return false;
+        }
+
+        let rF = 0, rVoiced = 0, rQ = 0, rHeld = 0, rNotes = 0, rNoteDur = 0, rJumps = 0, rJumpSum = 0;
+        for (let k = 0; k < RD_MON_RESUME_SLOTS; k++) {
+          const s = slots[(mon.idx - k + RD_MON_SLOTS) % RD_MON_SLOTS];
+          rF += s.frames;
+          rVoiced += s.voiced;
+          rQ += s.qSum;
+          rHeld += s.held;
+          rNotes += s.notes;
+          rNoteDur += s.noteDur;
+          rJumps += s.jumps;
+          rJumpSum += s.jumpSum;
+        }
+        const rHeldRatio = rF > 0 ? rHeld / rF : 0;
+        const rAvgQ = rVoiced > 0 ? rQ / rVoiced : 0;
+        const rIsSpeech = rNotes >= 3 && (rNoteDur / rNotes) < shortNote
+          && rJumps >= 2 && (rJumpSum / rJumps) > 55;
+        if (
+          rF >= slotFrames * (RD_MON_RESUME_SLOTS - 1) &&
+          rHeldRatio >= 0.34 &&
+          rAvgQ >= 0.48 &&
+          (rNotes >= 1 || rHeldRatio >= 0.60) &&
+          !rIsSpeech
+        ) {
+          rd.autoPauseReason = null;
+        } else if (nextReason) {
+          rd.autoPauseReason = nextReason;
+        }
+        return false;
+      }
 
       function rdEmptyVerdict(reason = 'listening') {
         return {
@@ -52,6 +156,9 @@
         rd.liveLead = null;
         rd.thalaWindow = null;
         rd.talkSec = 0;
+        rd.autoPausedTalkSec = 0;
+        rd._lastBlockLoud = null;
+        rdResetMusicMonitor(rd);
         rd.glideFrames = 0;
         rd.unstableFrames = 0;
         rd.vocalQualitySum = 0;
@@ -199,6 +306,40 @@
         let breakGap = 25;
         let silenceResetGap = 320;
         let devMax = 5;
+        let monSlotFrames = 50;
+
+        const monSlot = () => rd.musicMon.slots[rd.musicMon.idx];
+        const monRecordNote = (centerBin, durFrames) => {
+          if (rd.sourceMode === 'file' || !rd.musicMon) return;
+          const s = monSlot();
+          s.notes++;
+          s.noteDur += durFrames;
+          if (rd.musicMon.lastBin !== null) {
+            s.jumps++;
+            s.jumpSum += Math.abs(centerBin - rd.musicMon.lastBin);
+          }
+          rd.musicMon.lastBin = centerBin;
+        };
+        const monStepFrame = (isLoud, isVoiced, quality, heldDelta) => {
+          if (rd.sourceMode === 'file' || !rd.musicMon) return;
+          const mon = rd.musicMon;
+          const s = mon.slots[mon.idx];
+          s.frames++;
+          if (isLoud) s.loud++;
+          if (isVoiced) { s.voiced++; s.qSum += quality; }
+          if (heldDelta > 0) s.held += heldDelta;
+          if (s.frames >= monSlotFrames) {
+            if (rd.autoPauseReason === 'speech') {
+              rd.autoPausedTalkSec = (rd.autoPausedTalkSec || 0) + s.frames * hopSec;
+            }
+            mon.filled = Math.min(RD_MON_SLOTS, mon.filled + 1);
+            const justPaused = rdEvaluateMusicMonitor(rd, monSlotFrames, hopSec);
+            if (justPaused) bassPending.length = 0;
+            if (!rd.autoPauseReason) seg.pendingSongCut = seg.pendingSongCut && !justPaused;
+            mon.idx = (mon.idx + 1) % RD_MON_SLOTS;
+            mon.slots[mon.idx] = rdNewMonitorSlot();
+          }
+        };
 
         const resetLiveDisplayState = () => {
           rd.liveSmooth = null;
@@ -224,19 +365,26 @@
               tail += cur.bins[cur.n - 1 - i];
             }
             if (Math.abs(tail - head) / third <= RD_GLIDE_MAX_BINS) {
-              if (seg.pendingSongCut && rd.sourceMode !== 'file') {
-                rd.songStartFrame = cur.start;
-                rd.songResetCount++;
-                resetLiveDisplayState();
-                seg.pendingSongCut = false;
+              monRecordNote(cur.center, cur.n);
+              if (rd.sourceMode === 'file' || !rd.autoPauseReason) {
+                if (seg.pendingSongCut && rd.sourceMode !== 'file') {
+                  rd.songStartFrame = cur.start;
+                  rd.songResetCount++;
+                  resetLiveDisplayState();
+                  seg.pendingSongCut = false;
+                }
+                if (rd._resumeBreakNext && rd.notes.length > 0) {
+                  rd.notes[rd.notes.length - 1].brk = 1;
+                }
+                rd._resumeBreakNext = false;
+                const qMean = cur.qN > 0 ? cur.qSum / cur.qN : 1;
+                rd.notes.push({ b: cur.center, d: cur.n, f: cur.start, brk: 0, q: qMean });
+                if (rd.notes.length > RD_MAX_NOTES) rd.notes.splice(0, rd.notes.length - RD_MAX_NOTES);
               }
-              const qMean = cur.qN > 0 ? cur.qSum / cur.qN : 1;
-              rd.notes.push({ b: cur.center, d: cur.n, f: cur.start, brk: 0, q: qMean });
-              if (rd.notes.length > RD_MAX_NOTES) rd.notes.splice(0, rd.notes.length - RD_MAX_NOTES);
-            } else {
+            } else if (rd.sourceMode === 'file' || !rd.autoPauseReason) {
               rd.glideFrames += cur.n;
             }
-          } else if (cur) {
+          } else if (cur && (rd.sourceMode === 'file' || !rd.autoPauseReason)) {
             rd.unstableFrames += cur.n;
           }
           seg.cur = null;
@@ -267,38 +415,44 @@
         const sink = {
           onMelodyFrame(f, bin, sal, quality) {
             const q = (typeof quality === 'number' && isFinite(quality)) ? quality : 1;
-            rd.totalFrames++;
-            rd.elapsedSec = rd.totalFrames * hopSec;
+            const isLive = rd.sourceMode !== 'file';
+            const autoPaused = isLive && !!rd.autoPauseReason;
+            const isLoud = (rd._lastBlockLoud === null || rd._lastBlockLoud === undefined) ? (bin >= 0) : !!rd._lastBlockLoud;
             melRing[f & 127] = bin;
 
-            // Record compact 10 ms pitch contour (1-cent resolution, -1 when unvoiced)
-            if (rd.pitchContour.length === 0) rd.contourStartFrame = f;
-            const expectedIdx = f - rd.contourStartFrame;
-            if (expectedIdx >= 0 && expectedIdx <= rd.pitchContour.length + 4) {
-              while (rd.pitchContour.length < expectedIdx) rd.pitchContour.push(-1);
-              rd.pitchContour.push(bin >= 0 ? Math.round(bin * 10) : -1);
-              if (rd.pitchContour.length > RD_MAX_CONTOUR_FRAMES) {
-                const drop = rd.pitchContour.length - RD_MAX_CONTOUR_FRAMES;
-                rd.pitchContour.splice(0, drop);
-                rd.contourStartFrame += drop;
-              }
-            }
+            if (!autoPaused) {
+              rd.totalFrames++;
+              rd.elapsedSec = rd.totalFrames * hopSec;
 
-            while (bassPending.length > 0 && bassPending[0].f + bassAfter <= f) {
-              const ev = bassPending.shift();
-              let isMelody = false;
-              for (let g = Math.max(0, ev.f - bassBefore, f - 127); g <= ev.f + bassAfter && !isMelody; g++) {
-                const m = melRing[g & 127];
-                if (m < 0) continue;
-                let d = m - ev.pc;
-                d -= 120 * Math.round(d / 120);
-                isMelody = Math.abs(d) <= 7;
+              // Record compact 10 ms pitch contour (1-cent resolution, -1 when unvoiced)
+              if (rd.pitchContour.length === 0) rd.contourStartFrame = f;
+              const expectedIdx = f - rd.contourStartFrame;
+              if (expectedIdx >= 0 && expectedIdx <= rd.pitchContour.length + 4) {
+                while (rd.pitchContour.length < expectedIdx) rd.pitchContour.push(-1);
+                rd.pitchContour.push(bin >= 0 ? Math.round(bin * 10) : -1);
+                if (rd.pitchContour.length > RD_MAX_CONTOUR_FRAMES) {
+                  const drop = rd.pitchContour.length - RD_MAX_CONTOUR_FRAMES;
+                  rd.pitchContour.splice(0, drop);
+                  rd.contourStartFrame += drop;
+                }
               }
-              if (!isMelody) {
-                rd.bass120[ev.pc] += ev.sec;
-                rd.bassEvents.push({ f: ev.f, pc: ev.pc, sec: ev.sec });
-                if (rd.bassEvents.length > RD_MAX_BASS_EVENTS) {
-                  rd.bassEvents.splice(0, rd.bassEvents.length - RD_MAX_BASS_EVENTS);
+
+              while (bassPending.length > 0 && bassPending[0].f + bassAfter <= f) {
+                const ev = bassPending.shift();
+                let isMelody = false;
+                for (let g = Math.max(0, ev.f - bassBefore, f - 127); g <= ev.f + bassAfter && !isMelody; g++) {
+                  const m = melRing[g & 127];
+                  if (m < 0) continue;
+                  let d = m - ev.pc;
+                  d -= 120 * Math.round(d / 120);
+                  isMelody = Math.abs(d) <= 7;
+                }
+                if (!isMelody) {
+                  rd.bass120[ev.pc] += ev.sec;
+                  rd.bassEvents.push({ f: ev.f, pc: ev.pc, sec: ev.sec });
+                  if (rd.bassEvents.length > RD_MAX_BASS_EVENTS) {
+                    rd.bassEvents.splice(0, rd.bassEvents.length - RD_MAX_BASS_EVENTS);
+                  }
                 }
               }
             }
@@ -308,26 +462,31 @@
               if (seg.cur && seg.gap > maxGap) closeNote();
               if (seg.gap === breakGap) {
                 seg.pend.length = 0;
-                if (rd.notes.length > 0) rd.notes[rd.notes.length - 1].brk = 1;
+                if (!autoPaused && rd.notes.length > 0) rd.notes[rd.notes.length - 1].brk = 1;
               }
               if (
+                !autoPaused &&
                 seg.gap === silenceResetGap &&
-                rd.sourceMode !== 'file' &&
+                isLive &&
                 rd.notes.length >= 12 &&
                 (f - rd.songStartFrame) * hopSec >= 12
               ) {
                 seg.pendingSongCut = true;
               }
+              monStepFrame(isLoud, false, 0, 0);
               return;
             }
 
-            rd.voicedFrames++;
-            rd.vocalQualitySum += q;
-            rd.vocalQualityCount++;
-            if (q < 0.45) rd.flatVoicedFrames++;
+            if (!autoPaused) {
+              rd.voicedFrames++;
+              rd.vocalQualitySum += q;
+              rd.vocalQualityCount++;
+              if (q < 0.45) rd.flatVoicedFrames++;
+              rd.mel120[((Math.round(bin) % 120) + 120) % 120] += 1;
+            }
             seg.gap = 0;
-            rd.mel120[((Math.round(bin) % 120) + 120) % 120] += 1;
             const cur = seg.cur;
+            let heldDelta = 0;
             if (cur) {
               let d = bin - cur.center;
               d -= 120 * Math.round(d / 120);
@@ -340,6 +499,9 @@
                 cur.qN++;
                 seg.pend.length = 0;
                 seg.dev = 0;
+                if (cur.n === minNote) heldDelta = minNote;
+                else if (cur.n > minNote) heldDelta = 1;
+                monStepFrame(isLoud, true, q, heldDelta);
                 return;
               }
               seg.dev++;
@@ -351,20 +513,25 @@
               } else if (seg.dev > devMax) {
                 closeNote();
               }
+              monStepFrame(isLoud, true, q, 0);
               return;
             }
             seg.pend.push(bin);
             if (seg.pend.length > 4) seg.pend.shift();
             if (pendStable()) startFromPend(f, q);
+            monStepFrame(isLoud, true, q, 0);
           },
           onBass(pc120, sec, f) {
+            if (rd.sourceMode !== 'file' && rd.autoPauseReason) return;
             bassPending.push({ f, pc: pc120, sec });
           },
           onSpectrum(mag, rate, fftSize, dtSec, timeSec) {
+            if (rd.sourceMode !== 'file' && rd.autoPauseReason) return;
             const w = rd.thalaWindow;
             if (!w || (timeSec >= w[0] && timeSec <= w[1])) ingestThalaFluxFrame(mag, rate, fftSize, dtSec);
           },
           onLiveLead(hz, clarity) {
+            if (rd.sourceMode !== 'file' && rd.autoPauseReason) return;
             rd.liveLead = { hz, clarity, atMs: performance.now() };
           }
         };
@@ -378,6 +545,7 @@
         breakGap = Math.max(8, Math.round(0.25 / hopSec));
         silenceResetGap = Math.max(80, Math.round(RD_SILENCE_RESET_SEC / hopSec));
         devMax = Math.max(3, Math.round(0.05 / hopSec));
+        monSlotFrames = Math.max(10, Math.round(RD_MON_SLOT_SEC / hopSec));
         rd.winFrames = Math.max(100, Math.round(RD_SPEECH_WIN_SEC / hopSec));
         rd.frontEnd = fe;
         rd.frameSec = hopSec;
@@ -415,7 +583,7 @@
           if ((w + 1) * wf > rd.totalFrames || c < 6) return;   // stretch still being heard, or too few notes
           if (h < 0.5 * wf && h / c < shortNote && (jump.get(w) || 0) / (c - 1) > 60) talk.add(w);
         });
-        rd.talkSec = talk.size * RD_SPEECH_WIN_SEC;
+        rd.talkSec = Math.round((talk.size * RD_SPEECH_WIN_SEC + (rd.autoPausedTalkSec || 0)) * 10) / 10;
         if (talk.size === 0) return notes;
         const out = [];
         let dropped = false;
