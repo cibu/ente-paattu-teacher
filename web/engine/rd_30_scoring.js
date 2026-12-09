@@ -172,6 +172,7 @@
         rd.songResetCount = 0;
         rd.liveSmooth = null;
         rd.liveLastFrame = 0;
+        rd.liveTuningBins = null;
         rd.liveWinnerKey = null;
         rd.liveSwitchKey = null;
         rd.liveSwitchSec = 0;
@@ -344,6 +345,7 @@
         const resetLiveDisplayState = () => {
           rd.liveSmooth = null;
           rd.liveLastFrame = rd.totalFrames;
+          rd.liveTuningBins = null;
           rd.liveWinnerKey = null;
           rd.liveSwitchKey = null;
           rd.liveSwitchSec = 0;
@@ -660,7 +662,7 @@
         // absent from the old song (out22/out10) AND drops anchor pitch classes of the old song
         // (drop22/drop10), while the recent stretch itself forms a coherent scale (top 7 pcs >= 88%).
         let dot = 0, nOld = 0, nRec = 0, l1 = 0;
-        let out22 = 0, out10 = 0, drop22 = 0, drop10 = 0;
+        let out22 = 0, out10 = 0, drop22 = 0, drop10 = 0, newPcCnt = 0;
         const recSorted = Array.from(rec22H).sort((a, b) => b - a);
         let top7Rec = 0;
         for (let i = 0; i < 7; i++) top7Rec += recSorted[i];
@@ -669,12 +671,18 @@
           nOld += oldH[p] * oldH[p];
           nRec += rec22H[p] * rec22H[p];
           l1 += Math.abs(oldH[p] - rec22H[p]);
-          if (oldH[p] < 0.025) { out22 += rec22H[p]; out10 += rec10H[p]; }
+          if (oldH[p] < 0.025) {
+            out22 += rec22H[p];
+            out10 += rec10H[p];
+            if (rec22H[p] >= 0.06) newPcCnt++;
+          }
           if (rec22H[p] < 0.025) drop22 += oldH[p];
           if (rec10H[p] < 0.025) drop10 += oldH[p];
         }
         const cosSim = dot / Math.sqrt(Math.max(1e-12, nOld * nRec));
-        const shifted = top7Rec >= 0.88 && (
+        // Require at least two newly active pitch classes so a section shift introducing one
+        // previously quiet scale swara (e.g. R2 in anupallavi) does not flush the opening song.
+        const shifted = top7Rec >= 0.88 && newPcCnt >= 2 && (
           (out22 >= 0.16 && out10 >= 0.16 && drop22 >= 0.16 && drop10 >= 0.16 && l1 >= 0.80)
           || (cosSim < 0.35 && out22 >= 0.32 && out10 >= 0.28)
         );
@@ -702,6 +710,7 @@
           rd.songResetCount++;
           rd.liveSmooth = null;
           rd.liveLastFrame = rd.totalFrames;
+          rd.liveTuningBins = null;
           rd.liveWinnerKey = null;
           rd.liveSwitchKey = null;
           rd.liveSwitchSec = 0;
@@ -1062,6 +1071,27 @@
           if (!rd.liveSmooth || rd.liveSmooth.length !== rawScoreMat.length || dtLiveSec >= 12) {
             rd.liveSmooth = Float64Array.from(rawScoreMat);
           } else {
+            // Circularly re-index smoothed scores and hysteresis keys whenever tuningBins wraps
+            // across the +-50c seam (e.g. -48c to +49c shifts every quantized pitch class by -1).
+            const tonicShift = Number.isFinite(rd.liveTuningBins) ? Math.round((rd.liveTuningBins - tuningBins) / 10) : 0;
+            if (tonicShift !== 0) {
+              const rotated = new Float64Array(rd.liveSmooth.length);
+              for (let m = 0; m < models.length; m++) {
+                const rowBase = m * 12;
+                for (let t = 0; t < 12; t++) {
+                  rotated[rowBase + (((t + tonicShift) % 12) + 12) % 12] = rd.liveSmooth[rowBase + t];
+                }
+              }
+              rd.liveSmooth = rotated;
+              const shiftKey = (k) => {
+                if (!k) return k;
+                const at = k.lastIndexOf('@');
+                if (at < 0) return k;
+                return k.slice(0, at + 1) + ((((Number(k.slice(at + 1)) + tonicShift) % 12) + 12) % 12);
+              };
+              rd.liveWinnerKey = shiftKey(rd.liveWinnerKey);
+              rd.liveSwitchKey = shiftKey(rd.liveSwitchKey);
+            }
             const alpha = 1 - Math.exp(-dtLiveSec / 4.0);
             for (let i = 0; i < rawScoreMat.length; i++) {
               const cur = rawScoreMat[i];
@@ -1070,6 +1100,7 @@
             }
           }
           rd.liveLastFrame = rd.totalFrames;
+          rd.liveTuningBins = tuningBins;
           for (let m = 0; m < models.length; m++) {
             let bs = -Infinity, bt = 0;
             const base = m * 12;

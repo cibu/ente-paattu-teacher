@@ -268,7 +268,7 @@
         },
         'സിന്ധുഭൈരവി': {
           anya: 'G3 D2 N3',
-          phrases: "n s G M P | G M P D N S' | S' N D P M G | M G R1 S | G R1 S n d n s | S R2 G M G R1 S | P D P M G R1 S"
+          phrases: "S R2 G M P | n s G M P | G M P D N S' | S' N D P M G | S R2 G R2 S | n s R2 G R2 S | M G R2 G R1 S | M G R1 S | G R1 S n d n s | S R2 G M G R1 S | P M P M G R1 S | P D P M G R1 S"
         },
         'ഹമീർകല്യാണി': {
           phrases: "S P M2 P D N S' | S' N D P | P M2 M1 G P | G M1 R S | M1 G P M1 R S"
