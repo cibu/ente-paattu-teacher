@@ -282,6 +282,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>എൻ്റെ പാട്ടുടീച്ചർ · കർണ്ണാടക സംഗീത പരിശീലന സഹായി</title>
   <meta name="description" content="എൻ്റെ പാട്ടുടീച്ചർ: കർണ്ണാടക സംഗീത രാഗങ്ങളിലെ സ്വരങ്ങളും (സ, രി, ഗ, മ, പ, ധ, നി) ശ്രുതിയും താളവും പരിശീലിക്കാനും പാട്ടുകളിലെ രാഗം തിരിച്ചറിയാനുമുള്ള സംഗീത സഹായി." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231B1613'/%3E%3Ccircle cx='32' cy='32' r='26' fill='%2327201C'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23EBB054' stroke-width='2.6'/%3E%3Cpolygon points='32,15 46,23 47,38 38,47 26,47 17,38 18,23' fill='%23EBB054' fill-opacity='0.14' stroke='%2370C7DE' stroke-width='1.6'/%3E%3Ccircle cx='32' cy='12' r='4.6' fill='%23EBB054'/%3E%3Ccircle cx='49.3' cy='22' r='3' fill='%23F5ECE2'/%3E%3Ccircle cx='49.3' cy='42' r='3' fill='%23F5ECE2'/%3E%3Ccircle cx='32' cy='52' r='3' fill='%2370C7DE'/%3E%3Ccircle cx='14.7' cy='42' r='3' fill='%23F5ECE2'/%3E%3Ccircle cx='14.7' cy='22' r='3' fill='%23F5ECE2'/%3E%3Ccircle cx='32' cy='32' r='7.2' fill='%231B1613' stroke='%23EBB054' stroke-width='2.2'/%3E%3Ccircle cx='32' cy='32' r='2.8' fill='%234DD49A'/%3E%3C/svg%3E" />
   <script>
     !function(){try{var t=localStorage.getItem('paattu_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);var l=localStorage.getItem('paattu_lang');if(l==='en'||l==='ml')document.documentElement.setAttribute('lang',l);}catch(_){}}();
   </script>
@@ -2573,17 +2574,6 @@ __APP_BODY_HTML__
           tabLbl.textContent = t(onAndroid ? 'src_app' : 'src_tab');
         }
 
-        const btnLiveDet = document.getElementById('btnPaneLiveDetective');
-        const inDetective = state.activePane === 'detective';
-        const isAutoPaused = !!(isRec && state.ragaDetect && state.ragaDetect.autoPauseReason);
-        if (btnLiveDet) {
-          btnLiveDet.hidden = false;
-          btnLiveDet.classList.toggle('active', inDetective);
-          btnLiveDet.classList.toggle('is-live', isRec && !isAutoPaused);
-          btnLiveDet.classList.toggle('is-paused', (isRecSession && !isRec) || isAutoPaused);
-          btnLiveDet.setAttribute('aria-selected', inDetective ? 'true' : 'false');
-        }
-
         syncAndroidKeepScreenOn();
       }
 
@@ -2677,6 +2667,10 @@ __APP_BODY_HTML__
         const next = source === 'tab' ? 'tab' : 'mic';
         const isRecSession = state.transportState === 'recording' || state.transportState === 'record_paused';
         if (isRecSession && state.recordSource === next) {
+          if (state.activePane !== 'detective') {
+            setActivePane('detective');
+            return;
+          }
           transportStop();
           return;
         }
@@ -3640,7 +3634,6 @@ __APP_BODY_HTML__
 
         const btnPractice = document.getElementById('btnPanePractice');
         const btnRagas = document.getElementById('btnPaneRagas');
-        const btnLiveDet = document.getElementById('btnPaneLiveDetective');
         const panePractice = document.getElementById('panePractice');
         const paneRagas = document.getElementById('paneRagas');
         const paneDetective = document.getElementById('ragaDetectorDrawer');
@@ -3652,10 +3645,6 @@ __APP_BODY_HTML__
         if (btnRagas) {
           btnRagas.classList.toggle('active', next === 'ragas');
           btnRagas.setAttribute('aria-selected', next === 'ragas' ? 'true' : 'false');
-        }
-        if (btnLiveDet) {
-          btnLiveDet.classList.toggle('active', next === 'detective');
-          btnLiveDet.setAttribute('aria-selected', next === 'detective' ? 'true' : 'false');
         }
         if (panePractice) panePractice.classList.toggle('active', next === 'practice');
         if (paneRagas) paneRagas.classList.toggle('active', next === 'ragas');
@@ -8195,13 +8184,11 @@ __RD_ENGINE_JS__
           });
         }
 
-        // Right-Pane Submenu (Ragas [default] | Varisai | contextual live Raga & Thala while recording)
+        // Primary Header Mode Tabs (Ragas [default] | Varisai; Mic / Tab open live detection directly)
         const btnPaneRagas = document.getElementById('btnPaneRagas');
         const btnPanePractice = document.getElementById('btnPanePractice');
-        const btnPaneLiveDetective = document.getElementById('btnPaneLiveDetective');
         if (btnPaneRagas) btnPaneRagas.addEventListener('click', () => setActivePane('ragas'));
         if (btnPanePractice) btnPanePractice.addEventListener('click', () => setActivePane('practice'));
-        if (btnPaneLiveDetective) btnPaneLiveDetective.addEventListener('click', () => setActivePane('detective'));
 
         // Granthappura-Style Raga Classifier & Explorer bindings (Unified Single Ragam Selector)
         const ragaCatSearch = document.getElementById('ragaCatSearch');

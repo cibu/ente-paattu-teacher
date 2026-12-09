@@ -1552,34 +1552,6 @@
       color: var(--accent-plum);
     }
 
-    /* Primary Listen tab (matches siblings when idle; pulses live while Mic or Tab capture runs) */
-    .pane-mode-btn-live.is-live,
-    .pane-mode-btn-live.active {
-      color: var(--accent-teal);
-    }
-
-    .pane-mode-btn-live.is-paused {
-      color: var(--warn-ochre);
-    }
-
-    .rd-live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--off-terra);
-      flex-shrink: 0;
-      animation: softPulse 1.4s ease-in-out infinite;
-    }
-
-    .pane-mode-btn-live:not(.is-live):not(.is-paused) .rd-live-dot {
-      display: none;
-    }
-
-    .pane-mode-btn-live.is-paused .rd-live-dot {
-      background: var(--warn-ochre);
-      animation: none;
-    }
-
     .pane-body {
       display: none;
       flex-direction: column;
