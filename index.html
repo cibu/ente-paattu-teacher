@@ -2623,6 +2623,12 @@
       color: var(--text-primary);
     }
 
+    .rd-phrase-chip.is-arc-hovered {
+      border-color: var(--accent-brass-border);
+      background: var(--accent-brass-soft);
+      color: var(--text-primary);
+    }
+
     .rd-phrase-chip:focus-visible {
       outline: 2px solid var(--accent-brass);
       outline-offset: 1px;
@@ -5003,7 +5009,10 @@
         nextSequenceStepFn: null,     // Callback for next sequence step
         sequenceTimers: [],           // Legacy timer list
         phraseAudition: { active: false, timers: [], chipEl: null, phraseKey: null, pcs: null, activeStepIdx: -1 },
-        hoveredSancharaKey: null,     // Highlighted phrase key on hover/focus in #rdPhrasesRail
+        hoveredSancharaKey: null,       // Highlighted phrase key on hover/focus in #rdPhrasesRail
+        hoveredSancharaArcKey: null,    // Outer sanchara transition key (e.g. "10>0") hovered on the canvas
+        hoveredSancharaPhraseKeys: [],  // Sorted phrase keys sharing hoveredSancharaArcKey
+        hoveredSancharaChipFp: '',      // Last synced #rdPhrasesRail highlight fingerprint
         clockSancharaBlend: 0,        // Smooth 0..1 radial blend when outer sanchara arcs appear/hide
         hoverLeaveTimer: null,        // Grace timer to bridge the 8px gap between note cards on mouse hover
 
@@ -5060,6 +5069,7 @@
         clockSmoothedAngleRad: null,
         livePitchPoint: null,
         clockHitNodes: [],
+        clockSancharaHitArcs: [],
         clockZoom: 1,
         clockActiveTouch: false,
         clockPetalSpinRad: 0,
@@ -8762,9 +8772,20 @@
        *   - Stroke thickness & opacity scale with transition count across active signature subsequences
        *   - Hovering or auditioning a phrase chip focuses its arcs and pulses the active step
        */
-      function drawOuterSancharaArcs(ctx, phrases, geom, pal, spinRad, focusKey, auditionState) {
-        if (!phrases || phrases.length === 0) return 0;
+      function drawOuterSancharaArcs(ctx, phrases, geom, pal, spinRad, focusState, auditionState) {
+        if (!phrases || phrases.length === 0) {
+          state.clockSancharaHitArcs = [];
+          setHoveredSancharaArc(null);
+          return 0;
+        }
         const { cx, cy, sf, rLane1, rLane2, rMaxSafe } = geom;
+        const focusPhraseKey = focusState && focusState.phraseKey ? focusState.phraseKey : null;
+        const focusArcKey = !focusPhraseKey && focusState && focusState.arcKey ? focusState.arcKey : null;
+        const hasFocus = !!(focusPhraseKey || focusArcKey);
+        const isHoverFocus = hasFocus && (focusState.mode === 'chip' || focusState.mode === 'arc');
+        const matchesFocus = (rec) => !!(focusPhraseKey
+          ? rec.phraseKeys.has(focusPhraseKey)
+          : (focusArcKey && rec.key === focusArcKey));
 
         // Aggregate consecutive transitions u -> v weighted by phrase count
         const transMap = new Map();
@@ -8793,7 +8814,11 @@
             if (rec.weight > maxWeight) maxWeight = rec.weight;
           }
         }
-        if (transMap.size === 0 || maxWeight <= 0) return 0;
+        if (transMap.size === 0 || maxWeight <= 0) {
+          state.clockSancharaHitArcs = [];
+          setHoveredSancharaArc(null);
+          return 0;
+        }
 
         // Active audition transition key (if currently playing a phrase step >= 1)
         let activeStepKey = null;
@@ -8804,20 +8829,21 @@
         }
 
         // Filter and cap to at most 8 highest-frequency overview arcs (always preserving focused phrase arcs)
-        const all = Array.from(transMap.values()).filter(r => r.span <= 5 || (focusKey && r.phraseKeys.has(focusKey)));
+        const all = Array.from(transMap.values()).filter(r => r.span <= 5 || matchesFocus(r));
         all.sort((a, b) => (b.weight - a.weight) || (a.span - b.span));
 
         const kept = [];
-        const keptKeys = new Set();
         for (let i = 0; i < all.length; i++) {
           const r = all[i];
-          const inFocus = !!(focusKey && r.phraseKeys.has(focusKey));
-          if (inFocus || (kept.length < 8 && r.weight >= maxWeight * 0.14)) {
+          if (matchesFocus(r) || (kept.length < 8 && r.weight >= maxWeight * 0.14)) {
             kept.push(r);
-            keptKeys.add(r.key);
           }
         }
-        if (kept.length === 0) return 0;
+        if (kept.length === 0) {
+          state.clockSancharaHitArcs = [];
+          setHoveredSancharaArc(null);
+          return 0;
+        }
 
         // Assign non-overlapping radii per lane (sort shortest span first so stepwise sits closest to ring)
         const placeLane = (laneItems, baseR) => {
@@ -8846,26 +8872,36 @@
 
         // Draw non-focused arcs first, then focused arcs, then active audition step on top
         const ordered = cwItems.concat(ccwItems).sort((a, b) => {
-          const rank = (x) => (x.key === activeStepKey ? 3 : ((focusKey && x.phraseKeys.has(focusKey)) ? 2 : 1));
+          const rank = (x) => (x.key === activeStepKey ? 3 : (matchesFocus(x) ? 2 : 1));
           return rank(a) - rank(b) || (a.weight - b.weight);
         });
 
+        const hitArcs = [];
         ctx.save();
         for (let i = 0; i < ordered.length; i++) {
           const item = ordered[i];
           const normW = Math.min(1, item.weight / maxWeight);
-          const isFocused = !!(focusKey && item.phraseKeys.has(focusKey));
+          const isFocused = matchesFocus(item);
           const isActiveStep = (item.key === activeStepKey);
-          const isDimmed = !!(focusKey && !isFocused);
+          const isDimmed = hasFocus && !isFocused;
 
-          let strokeW = (1.1 + 2.0 * Math.pow(normW, 0.75)) * sf;
-          if (isFocused) strokeW = Math.max(strokeW, 2.7 * sf);
+          const restStrokeW = (1.1 + 2.0 * Math.pow(normW, 0.75)) * sf;
+          let strokeW = restStrokeW;
+          if (isFocused) {
+            strokeW = isHoverFocus
+              ? Math.max(restStrokeW + 0.75 * sf, 2.25 * sf)
+              : Math.max(restStrokeW, 2.7 * sf);
+          }
           if (isActiveStep) strokeW = Math.max(strokeW, 3.2 * sf);
 
           const baseAlpha = pal.isLight
             ? (0.26 + 0.34 * normW)
             : (0.28 + 0.36 * normW);
-          const alpha = isActiveStep ? 0.95 : (isFocused ? 0.86 : (isDimmed ? baseAlpha * 0.14 : baseAlpha));
+          const alpha = isActiveStep
+            ? 0.95
+            : (isFocused
+              ? (isHoverFocus ? Math.min(0.84, baseAlpha + 0.28) : 0.86)
+              : (isDimmed ? baseAlpha * (isHoverFocus ? 0.42 : 0.14) : baseAlpha));
 
           const rTrack = item.rTrack;
           const a0Raw = -Math.PI / 2 + (item.u / 12) * Math.PI * 2 + spinRad;
@@ -8901,12 +8937,12 @@
             }
           }
 
-          // Audition halo behind live-sounding step transition
-          if (isActiveStep && hasStrokeSpan) {
+          // Soft halo behind the active audition step or gently hovered transition
+          if ((isActiveStep || (isFocused && isHoverFocus)) && hasStrokeSpan) {
             ctx.beginPath();
             ctx.arc(cx, cy, rTrack, aStart, aStrokeEnd, !item.isCW);
             ctx.strokeStyle = item.isCW ? pal.sancharaCwHalo : pal.sancharaCcwHalo;
-            ctx.lineWidth = strokeW + 2.8 * sf;
+            ctx.lineWidth = strokeW + (isActiveStep ? 2.8 : 2.0) * sf;
             ctx.lineCap = 'round';
             ctx.stroke();
           }
@@ -8927,8 +8963,25 @@
           const hx = cx + Math.cos(dartCenterAng) * rTrack;
           const hy = cy + Math.sin(dartCenterAng) * rTrack;
           drawNotchedDart(ctx, hx, hy, ux, uy, headLen, headHalfW, headLen * 0.22, headColor, null, 0);
+          hitArcs.push({
+            key: item.key,
+            cx,
+            cy,
+            rTrack,
+            aStart,
+            aTip,
+            isCW: item.isCW,
+            strokeW: restStrokeW,
+            sf,
+            phraseKeys: Array.from(item.phraseKeys).sort()
+          });
         }
         ctx.restore();
+        state.clockSancharaHitArcs = hitArcs;
+        if (state.hoveredSancharaArcKey) {
+          const matchedArc = hitArcs.find(a => a.key === state.hoveredSancharaArcKey) || null;
+          setHoveredSancharaArc(matchedArc);
+        }
         return ordered.length;
       }
 
@@ -9246,10 +9299,22 @@
 
         // Layer 4: Frequency-Weighted Outer Sanchara Arcs (2 concentric lanes strictly outside rEnv)
         const pa = state.phraseAudition;
-        const focusSancharaKey = (pa && pa.active && pa.phraseKey) ? pa.phraseKey : state.hoveredSancharaKey;
-        const outerSancharaArcCount = hasSancharas
-          ? drawOuterSancharaArcs(ctx, activeSancharas, geom, pal, state.clockPetalSpinRad || 0, focusSancharaKey, pa)
-          : 0;
+        const focusSancharaState = (pa && pa.active && pa.phraseKey)
+          ? { mode: 'audition', phraseKey: pa.phraseKey, arcKey: null }
+          : (state.hoveredSancharaKey
+            ? { mode: 'chip', phraseKey: state.hoveredSancharaKey, arcKey: null }
+            : (state.hoveredSancharaArcKey
+              ? { mode: 'arc', phraseKey: null, arcKey: state.hoveredSancharaArcKey }
+              : null));
+        let outerSancharaArcCount = 0;
+        if (hasSancharas) {
+          outerSancharaArcCount = drawOuterSancharaArcs(
+            ctx, activeSancharas, geom, pal, state.clockPetalSpinRad || 0, focusSancharaState, pa
+          );
+        } else if (state.clockSancharaHitArcs.length > 0 || state.hoveredSancharaArcKey) {
+          state.clockSancharaHitArcs = [];
+          setHoveredSancharaArc(null);
+        }
         state.lastClockPathStats = { ...pathStats, outerSancharaArcCount };
 
         let activeHitKey = null;
@@ -9618,15 +9683,21 @@
         return getSwaraTargetHz(swaraKey);
       }
 
+      function clientToClockPoint(clientX, clientY) {
+        const canvas = document.getElementById('swaraClockCanvas');
+        if (!canvas) return null;
+        const rect = canvas.getBoundingClientRect();
+        // Hit geometry is stored in the dial's design pixels (see getClockZoom)
+        const zoom = state.clockZoom || 1;
+        return { x: (clientX - rect.left) / zoom, y: (clientY - rect.top) / zoom };
+      }
+
       // Interactive hover / press on all 16 swara nodes / split capsule halves of the Swara Clock
       function findClockNodeAtClientPoint(clientX, clientY) {
-        const canvas = document.getElementById('swaraClockCanvas');
-        if (!canvas || !state.clockHitNodes || state.clockHitNodes.length === 0) return null;
-        const rect = canvas.getBoundingClientRect();
-        // Hit nodes are stored in the dial's design pixels (see getClockZoom)
-        const zoom = state.clockZoom || 1;
-        const x = (clientX - rect.left) / zoom;
-        const y = (clientY - rect.top) / zoom;
+        if (!state.clockHitNodes || state.clockHitNodes.length === 0) return null;
+        const pt = clientToClockPoint(clientX, clientY);
+        if (!pt) return null;
+        const { x, y } = pt;
         for (let i = 0; i < state.clockHitNodes.length; i++) {
           const n = state.clockHitNodes[i];
           if (n.shape === 'rect') {
@@ -9644,6 +9715,69 @@
         return null;
       }
 
+      /** Returns the closest outer sanchara arc beneath a client pointer coordinate, or null. */
+      function findSancharaArcAtClientPoint(clientX, clientY) {
+        const arcs = state.clockSancharaHitArcs;
+        if (!arcs || arcs.length === 0) return null;
+        const pt = clientToClockPoint(clientX, clientY);
+        if (!pt) return null;
+        const tau = Math.PI * 2;
+        const angPad = 0.04;
+        let best = null;
+        let bestDist = Infinity;
+        for (let i = 0; i < arcs.length; i++) {
+          const arc = arcs[i];
+          const dx = pt.x - arc.cx;
+          const dy = pt.y - arc.cy;
+          const rDist = Math.abs(Math.hypot(dx, dy) - arc.rTrack);
+          const hitPad = Math.max(4.5 * arc.sf, arc.strokeW * 0.5 + 3.0 * arc.sf);
+          if (rDist > hitPad || rDist >= bestDist) continue;
+          const ang = Math.atan2(dy, dx);
+          const arcSpan = arc.isCW
+            ? ((arc.aTip - arc.aStart) % tau + tau) % tau
+            : ((arc.aStart - arc.aTip) % tau + tau) % tau;
+          const rel = arc.isCW
+            ? ((ang - arc.aStart) % tau + tau) % tau
+            : ((arc.aStart - ang) % tau + tau) % tau;
+          if (rel <= arcSpan + angPad || rel >= tau - angPad) {
+            best = arc;
+            bestDist = rDist;
+          }
+        }
+        return best;
+      }
+
+      /** Applies subtle linked-hover styling on #rdPhrasesRail chips sharing the hovered outer arc. */
+      function syncHoveredSancharaChips(force = false) {
+        const railEl = document.getElementById('rdPhrasesRail');
+        if (!railEl) return;
+        const fp = state.hoveredSancharaArcKey
+          ? `${state.hoveredSancharaArcKey}:${state.hoveredSancharaPhraseKeys.join(',')}`
+          : '';
+        if (!force && state.hoveredSancharaChipFp === fp) return;
+        state.hoveredSancharaChipFp = fp;
+        const keySet = state.hoveredSancharaPhraseKeys.length > 0
+          ? new Set(state.hoveredSancharaPhraseKeys)
+          : null;
+        const chips = railEl.querySelectorAll('.rd-phrase-chip');
+        for (let i = 0; i < chips.length; i++) {
+          const chip = chips[i];
+          chip.classList.toggle('is-arc-hovered', !!(keySet && keySet.has(chip.dataset.phraseKey)));
+        }
+      }
+
+      function setHoveredSancharaArc(arcHit) {
+        const nextKey = arcHit ? arcHit.key : null;
+        const nextPhraseKeys = (arcHit && arcHit.phraseKeys) ? arcHit.phraseKeys : [];
+        const unchanged = state.hoveredSancharaArcKey === nextKey
+          && state.hoveredSancharaPhraseKeys.length === nextPhraseKeys.length
+          && state.hoveredSancharaPhraseKeys.every((k, i) => k === nextPhraseKeys[i]);
+        if (unchanged) return;
+        state.hoveredSancharaArcKey = nextKey;
+        state.hoveredSancharaPhraseKeys = nextPhraseKeys;
+        syncHoveredSancharaChips();
+      }
+
       const swaraClockCanvasEl = document.getElementById('swaraClockCanvas');
       if (swaraClockCanvasEl) {
         // A touch that starts on a swara node plays it (and may slide on to its neighbours), so it
@@ -9659,10 +9793,16 @@
         }, { passive: false });
 
         swaraClockCanvasEl.addEventListener('pointermove', (e) => {
+          const isHoverPointer = e.pointerType === 'mouse' || e.pointerType === 'pen';
+          const hit = (isHoverPointer || state.clockActiveTouch)
+            ? findClockNodeAtClientPoint(e.clientX, e.clientY)
+            : null;
+          if (isHoverPointer) {
+            setHoveredSancharaArc(hit ? null : findSancharaArcAtClientPoint(e.clientX, e.clientY));
+          }
           const isActivelyListeningMic = state.transportState === 'recording' && state.ragaDetect.sourceMode === 'mic';
           if (isActivelyListeningMic) return;
-          if (e.pointerType === 'mouse' || e.pointerType === 'pen' || state.clockActiveTouch) {
-            const hit = findClockNodeAtClientPoint(e.clientX, e.clientY);
+          if (isHoverPointer || state.clockActiveTouch) {
             if (hit) {
               stopPhraseAudition();
               stopSequencePreview(true);
@@ -9675,6 +9815,7 @@
 
         swaraClockCanvasEl.addEventListener('pointerleave', (e) => {
           if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+            setHoveredSancharaArc(null);
             scheduleStopSustainedSwaraToneOnHoverLeave();
           }
         });
@@ -9700,6 +9841,7 @@
 
         swaraClockCanvasEl.addEventListener('pointercancel', () => {
           state.clockActiveTouch = false;
+          setHoveredSancharaArc(null);
           if (!state.isPlayingSequence && !state.phraseAudition.active) stopSustainedSwaraTone();
         });
       }
@@ -14364,6 +14506,7 @@
         if (!hasNotes) {
           rd.signatureSubsequences = [];
           state.hoveredSancharaKey = null;
+          setHoveredSancharaArc(null);
           if (scopeEl) scopeEl.textContent = '';
           const fpEmpty = `empty:${currentLang}`;
           if (railEl.dataset.fp !== fpEmpty) {
@@ -14385,6 +14528,7 @@
 
         if (phrases.length === 0) {
           state.hoveredSancharaKey = null;
+          setHoveredSancharaArc(null);
           const fpNone = `none:${currentLang}:${viewTonicPc}:${scope.mode}:${scope.label}`;
           if (railEl.dataset.fp !== fpNone) {
             railEl.dataset.fp = fpNone;
@@ -14393,6 +14537,9 @@
           return;
         }
 
+        if (state.hoveredSancharaKey && !phrases.some(p => p.key === state.hoveredSancharaKey)) {
+          state.hoveredSancharaKey = null;
+        }
         const showOwnerTag = scope.mode === 'sublist' && scope.models.length > 1;
         const fp = `${currentLang}|${viewTonicPc}|${scope.mode}|${showOwnerTag ? 1 : 0}|`
           + phrases.map(p => `${p.key}:${p.count}:${p.primaryRagaName}`).join(',');
@@ -14438,7 +14585,9 @@
           chip.addEventListener('click', () => {
             auditionSignaturePhrase(p, viewTonicPc, chip);
           });
-          chip.addEventListener('pointerenter', () => { state.hoveredSancharaKey = p.key; });
+          chip.addEventListener('pointerenter', (e) => {
+            if (e.pointerType !== 'touch') state.hoveredSancharaKey = p.key;
+          });
           chip.addEventListener('focus', () => { state.hoveredSancharaKey = p.key; });
           chip.addEventListener('pointerleave', () => {
             if (state.hoveredSancharaKey === p.key) state.hoveredSancharaKey = null;
@@ -14448,6 +14597,7 @@
           });
           railEl.appendChild(chip);
         });
+        syncHoveredSancharaChips(true);
       }
 
       function renderRagaDetectorUI() {

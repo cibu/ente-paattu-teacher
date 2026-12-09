@@ -2609,6 +2609,12 @@
       color: var(--text-primary);
     }
 
+    .rd-phrase-chip.is-arc-hovered {
+      border-color: var(--accent-brass-border);
+      background: var(--accent-brass-soft);
+      color: var(--text-primary);
+    }
+
     .rd-phrase-chip:focus-visible {
       outline: 2px solid var(--accent-brass);
       outline-offset: 1px;
