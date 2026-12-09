@@ -1157,6 +1157,17 @@
       opacity: 0.92;
     }
 
+    .sruthi-rail.is-auto-pitch .scale-btn {
+      opacity: 0.44;
+      filter: grayscale(0.85);
+    }
+
+    .sruthi-rail.is-auto-pitch .scale-btn:hover,
+    .sruthi-rail.is-auto-pitch .scale-btn:focus-visible {
+      opacity: 0.86;
+      filter: grayscale(0.15);
+    }
+
     /* =========================================================================
        CALIBRATION DRAWER (Collapsed unless invoked via Tools menu)
        ========================================================================= */
@@ -1470,16 +1481,23 @@
 
     .clock-rot-auto-btn {
       height: 24px;
-      padding: 0 8px;
+      padding: 0 9px;
       border-radius: var(--radius-pill);
-      border: 1px solid var(--accent-brass-border);
-      background: var(--accent-brass-soft);
-      color: var(--accent-brass);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-muted);
       font-size: 0.7rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .clock-rot-auto-btn.is-auto {
+      border-color: var(--accent-brass-border);
+      background: var(--accent-brass-soft);
+      color: var(--accent-brass);
     }
 
     .clock-rot-auto-btn:hover {
@@ -3352,13 +3370,13 @@
       .header-utils {
         order: 2;
       }
-      .pane-mode-switch {
-        order: 3;
-      }
       .header-audio {
-        order: 4;
+        order: 3;
+        width: 100%;
         margin-right: 0;
-        margin-left: auto;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px;
       }
     }
 
@@ -3375,17 +3393,18 @@
       .top-header {
         padding: 8px 10px;
       }
-      .pane-mode-switch {
+      .header-audio .input-source-switch,
+      .header-audio .btn-transport-pause,
+      .header-audio .drone-split-wrap {
+        order: 1;
+      }
+      .header-audio .pane-mode-switch {
+        order: 2;
+        flex-basis: 100%;
         width: 100%;
       }
       .pane-mode-btn {
         flex: 1 1 0;
-      }
-      .header-audio {
-        width: 100%;
-        margin-left: 0;
-        justify-content: space-between;
-        gap: 6px;
       }
       .workspace-split {
         grid-template-columns: 1fr;

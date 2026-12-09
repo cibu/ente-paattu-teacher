@@ -1172,6 +1172,17 @@
       opacity: 0.92;
     }
 
+    .sruthi-rail.is-auto-pitch .scale-btn {
+      opacity: 0.44;
+      filter: grayscale(0.85);
+    }
+
+    .sruthi-rail.is-auto-pitch .scale-btn:hover,
+    .sruthi-rail.is-auto-pitch .scale-btn:focus-visible {
+      opacity: 0.86;
+      filter: grayscale(0.15);
+    }
+
     /* =========================================================================
        CALIBRATION DRAWER (Collapsed unless invoked via Tools menu)
        ========================================================================= */
@@ -1485,16 +1496,23 @@
 
     .clock-rot-auto-btn {
       height: 24px;
-      padding: 0 8px;
+      padding: 0 9px;
       border-radius: var(--radius-pill);
-      border: 1px solid var(--accent-brass-border);
-      background: var(--accent-brass-soft);
-      color: var(--accent-brass);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-muted);
       font-size: 0.7rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
+      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+
+    .clock-rot-auto-btn.is-auto {
+      border-color: var(--accent-brass-border);
+      background: var(--accent-brass-soft);
+      color: var(--accent-brass);
     }
 
     .clock-rot-auto-btn:hover {
@@ -3367,13 +3385,13 @@
       .header-utils {
         order: 2;
       }
-      .pane-mode-switch {
-        order: 3;
-      }
       .header-audio {
-        order: 4;
+        order: 3;
+        width: 100%;
         margin-right: 0;
-        margin-left: auto;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 6px;
       }
     }
 
@@ -3390,17 +3408,18 @@
       .top-header {
         padding: 8px 10px;
       }
-      .pane-mode-switch {
+      .header-audio .input-source-switch,
+      .header-audio .btn-transport-pause,
+      .header-audio .drone-split-wrap {
+        order: 1;
+      }
+      .header-audio .pane-mode-switch {
+        order: 2;
+        flex-basis: 100%;
         width: 100%;
       }
       .pane-mode-btn {
         flex: 1 1 0;
-      }
-      .header-audio {
-        width: 100%;
-        margin-left: 0;
-        justify-content: space-between;
-        gap: 6px;
       }
       .workspace-split {
         grid-template-columns: 1fr;
@@ -3894,18 +3913,6 @@
         </div>
       </div>
 
-      <!-- Primary Mode Tabs: Ragas | Varisai (Mic and Tab toggles open the live detection view directly) -->
-      <nav id="paneModeSwitch" class="pane-mode-switch" role="tablist">
-        <button id="btnPaneRagas" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" data-pane="ragas">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
-          <span data-i18n="mode_ragas">രാഗങ്ങൾ</span>
-        </button>
-        <button id="btnPanePractice" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="practice">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-practice"/></svg>
-          <span data-i18n="mode_practice">വരിശകൾ</span>
-        </button>
-      </nav>
-
       <div class="header-audio">
         <!-- Direct Mic / Tab (App) Listening Toggles + Shared Pause Button -->
         <div id="inputSourceSwitch" class="input-source-switch" role="group" data-i18n-aria="input_source_aria">
@@ -3944,6 +3951,18 @@
         >
           <svg class="ic" aria-hidden="true"><use href="#ic-pause"/></svg>
         </button>
+
+        <!-- Primary Mode Tabs: Ragas | Varisai (placed after Pause, before Tambura) -->
+        <nav id="paneModeSwitch" class="pane-mode-switch" role="tablist">
+          <button id="btnPaneRagas" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" data-pane="ragas">
+            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
+            <span data-i18n="mode_ragas">രാഗങ്ങൾ</span>
+          </button>
+          <button id="btnPanePractice" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="practice">
+            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-practice"/></svg>
+            <span data-i18n="mode_practice">വരിശകൾ</span>
+          </button>
+        </nav>
 
         <!-- Tambura Split Button (1-Click On/Off + Direct Tuning Menu) -->
         <div id="droneSplitWrap" class="drone-split-wrap">
@@ -4202,7 +4221,7 @@
             </button>
             <div class="clock-rot-center">
               <span id="clockRotateBadge" class="clock-rot-badge" data-i18n="clock_rotate_idle_hint">സ തിരിക്കാം</span>
-              <button id="btnClockRotateAuto" class="clock-rot-auto-btn" type="button" data-i18n-aria="clock_rotate_auto_aria" hidden>
+              <button id="btnClockRotateAuto" class="clock-rot-auto-btn is-auto" type="button" aria-pressed="true" data-i18n-aria="clock_rotate_auto_aria">
                 <span data-i18n="clock_rotate_auto">ഓട്ടോ</span>
               </button>
             </div>
@@ -5087,11 +5106,11 @@
         const clockEl = document.querySelector('.swara-clock-wrap');
         const cRect = clockEl ? clockEl.getBoundingClientRect() : null;
         const hasClock = !!(cRect && cRect.width > 0 && cRect.height > 0);
-        const overlapsClock = (l, t, w, h) => {
-          if (!hasClock) return false;
-          const pad = 4;
-          return !(l + w <= cRect.left - pad || l >= cRect.right + pad || t + h <= cRect.top - pad || t >= cRect.bottom + pad);
-        };
+        const overlapsRect = (l, t, w, h, r, pad = 4) => (
+          !(l + w <= r.left - pad || l >= r.right + pad || t + h <= r.top - pad || t >= r.bottom + pad)
+        );
+        const overlapsClock = (l, t, w, h) => hasClock && overlapsRect(l, t, w, h, cRect, 4);
+        const overlapsTarget = (l, t, w, h) => overlapsRect(l, t, w, h, rect, 4);
         const fitsViewport = (l, t, w, h) => (
           l >= margin && t >= margin && (l + w) <= (vw - margin) && (t + h) <= (vh - margin)
         );
@@ -5100,13 +5119,17 @@
         const clampX = (x) => Math.max(margin, Math.min(vw - bRect.width - margin, x));
         const clampY = (y) => Math.max(margin, Math.min(vh - bRect.height - margin, y));
         const centeredLeft = clampX(targetCenterX - bRect.width / 2);
+        const inTopHeader = !!targetEl.closest('.top-header');
 
-        const candidates = [
-          { placement: 'top',    left: centeredLeft, top: rect.top - bRect.height - 10 },
-          { placement: 'bottom', left: centeredLeft, top: rect.bottom + 10 }
-        ];
+        const candidates = inTopHeader
+          ? [{ placement: 'bottom', left: centeredLeft, top: rect.bottom + 10 }]
+          : [
+              { placement: 'top',    left: centeredLeft, top: rect.top - bRect.height - 10 },
+              { placement: 'bottom', left: centeredLeft, top: rect.bottom + 10 }
+            ];
         if (hasClock) {
           candidates.push(
+            { placement: 'bottom', left: clampX(cRect.right + 12), top: rect.bottom + 10 },
             { placement: 'bottom', left: clampX(cRect.right + 12), top: clampY(rect.top) },
             { placement: 'top',    left: centeredLeft, top: cRect.top - bRect.height - 10 },
             { placement: 'bottom', left: centeredLeft, top: cRect.bottom + 10 }
@@ -5116,13 +5139,17 @@
         let chosen = null;
         for (let i = 0; i < candidates.length; i++) {
           const c = candidates[i];
-          if (fitsViewport(c.left, c.top, bRect.width, bRect.height) && !overlapsClock(c.left, c.top, bRect.width, bRect.height)) {
+          if (
+            fitsViewport(c.left, c.top, bRect.width, bRect.height) &&
+            !overlapsClock(c.left, c.top, bRect.width, bRect.height) &&
+            !overlapsTarget(c.left, c.top, bRect.width, bRect.height)
+          ) {
             chosen = c;
             break;
           }
         }
 
-        // Strict Swara Chakram invariant: never obscure the Swara Chakram with any popup.
+        // Strict invariant: never obscure either the hovered control or the Swara Chakram.
         if (!chosen) {
           bubbleEl.classList.remove('visible');
           bubbleEl.setAttribute('aria-hidden', 'true');
@@ -5133,8 +5160,12 @@
         bubbleEl.style.top = `${Math.round(chosen.top)}px`;
         bubbleEl.style.left = `${Math.round(chosen.left)}px`;
 
-        const tailX = Math.max(16, Math.min(bRect.width - 24, targetCenterX - chosen.left - 6));
-        bubbleTailEl.style.left = `${Math.round(tailX)}px`;
+        const tailAligned = targetCenterX >= chosen.left + 8 && targetCenterX <= chosen.left + bRect.width - 8;
+        bubbleTailEl.style.display = tailAligned ? '' : 'none';
+        if (tailAligned) {
+          const tailX = Math.max(16, Math.min(bRect.width - 24, targetCenterX - chosen.left - 6));
+          bubbleTailEl.style.left = `${Math.round(tailX)}px`;
+        }
       }
 
       function hideSpeechBubble() {
@@ -6837,6 +6868,7 @@
           tabLbl.textContent = t(onAndroid ? 'src_app' : 'src_tab');
         }
 
+        syncSruthiAutoState();
         syncAndroidKeepScreenOn();
       }
 
@@ -14850,6 +14882,11 @@
           }
         }
 
+        // Dim the C-to-B sruthi rail whenever live pitch identification is running in Auto mode.
+        const sruthiRailEl = document.querySelector('.sruthi-rail');
+        const isAutoPitch = !!(isRecordSessionActive() && !isSrutiLocked && !rd.rotationFilterActive);
+        if (sruthiRailEl) sruthiRailEl.classList.toggle('is-auto-pitch', isAutoPitch);
+
         // Sync Swara Clock rotation bar status in Detective mode
         const rotBadgeEl = document.getElementById('clockRotateBadge');
         const rotAutoBtn = document.getElementById('btnClockRotateAuto');
@@ -14857,17 +14894,25 @@
           if (rd.rotationFilterActive) {
             const nTop = (rd.rotationTopNotes || []).length;
             const selScale = getSelectedScale();
+            rotBadgeEl.hidden = false;
             rotBadgeEl.textContent = nTop > 0
               ? `${selScale.name} · ${t('clock_rotate_top_badge', { n: nTop })}`
               : `${selScale.name} · ${t('clock_kattai_fmt', { k: selScale.shortKattai })}`;
             rotBadgeEl.classList.add('is-active');
+          } else if (isSrutiLocked) {
+            rotBadgeEl.hidden = false;
+            rotBadgeEl.textContent = getSelectedScale().name;
+            rotBadgeEl.classList.add('is-active');
           } else {
+            rotBadgeEl.hidden = true;
             rotBadgeEl.textContent = t('clock_rotate_idle_hint');
             rotBadgeEl.classList.remove('is-active');
           }
         }
         if (rotAutoBtn) {
-          rotAutoBtn.hidden = !(rd.rotationFilterActive || isSrutiLocked);
+          rotAutoBtn.hidden = false;
+          rotAutoBtn.classList.toggle('is-auto', isAutoPitch);
+          rotAutoBtn.setAttribute('aria-pressed', isAutoPitch ? 'true' : 'false');
         }
 
         renderRagaDetectorRecentList();
@@ -15030,6 +15075,33 @@
           computeRagaDetectorResults();
         }
         renderRagaDetectorUI();
+      }
+
+      function syncSruthiAutoState() {
+        const rd = state.ragaDetect;
+        const isLocked = !!(rd && rd.srutiLock !== 'auto' && Number.isInteger(Number(rd.srutiLock)) && SCALES[Number(rd.srutiLock)]);
+        const isAutoPitch = !!(rd && isRecordSessionActive() && !isLocked && !rd.rotationFilterActive);
+        const sruthiRailEl = document.querySelector('.sruthi-rail');
+        if (sruthiRailEl) sruthiRailEl.classList.toggle('is-auto-pitch', isAutoPitch);
+        const rotAutoBtn = document.getElementById('btnClockRotateAuto');
+        if (rotAutoBtn) {
+          rotAutoBtn.classList.toggle('is-auto', isAutoPitch);
+          rotAutoBtn.setAttribute('aria-pressed', isAutoPitch ? 'true' : 'false');
+        }
+      }
+
+      function toggleAutoPitchLock() {
+        const rd = state.ragaDetect;
+        if (!rd) return;
+        const isLocked = rd.srutiLock !== 'auto' && Number.isInteger(Number(rd.srutiLock)) && SCALES[Number(rd.srutiLock)];
+        if (rd.rotationFilterActive || isLocked) {
+          clearClockRotationFilter();
+          return;
+        }
+        const dialScale = getClockDialScale();
+        state.scaleId = dialScale.id;
+        renderScalePills();
+        rdLockSruthiFromScaleBar(dialScale.id);
       }
 
       function clearClockRotationFilter() {
@@ -16082,7 +16154,7 @@
         const btnClockRotateAuto = document.getElementById('btnClockRotateAuto');
         if (btnClockRotateLeft) btnClockRotateLeft.addEventListener('click', () => rotateSwaraClockDistribution(-1));
         if (btnClockRotateRight) btnClockRotateRight.addEventListener('click', () => rotateSwaraClockDistribution(1));
-        if (btnClockRotateAuto) btnClockRotateAuto.addEventListener('click', clearClockRotationFilter);
+        if (btnClockRotateAuto) btnClockRotateAuto.addEventListener('click', toggleAutoPitchLock);
 
         // Calibration & Export inside Tools Menu
         const btnSelfCal = document.getElementById('btnSelfCalibrate');

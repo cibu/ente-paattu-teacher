@@ -140,18 +140,6 @@
         </div>
       </div>
 
-      <!-- Primary Mode Tabs: Ragas | Varisai (Mic and Tab toggles open the live detection view directly) -->
-      <nav id="paneModeSwitch" class="pane-mode-switch" role="tablist">
-        <button id="btnPaneRagas" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" data-pane="ragas">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
-          <span data-i18n="mode_ragas">രാഗങ്ങൾ</span>
-        </button>
-        <button id="btnPanePractice" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="practice">
-          <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-practice"/></svg>
-          <span data-i18n="mode_practice">വരിശകൾ</span>
-        </button>
-      </nav>
-
       <div class="header-audio">
         <!-- Direct Mic / Tab (App) Listening Toggles + Shared Pause Button -->
         <div id="inputSourceSwitch" class="input-source-switch" role="group" data-i18n-aria="input_source_aria">
@@ -190,6 +178,18 @@
         >
           <svg class="ic" aria-hidden="true"><use href="#ic-pause"/></svg>
         </button>
+
+        <!-- Primary Mode Tabs: Ragas | Varisai (placed after Pause, before Tambura) -->
+        <nav id="paneModeSwitch" class="pane-mode-switch" role="tablist">
+          <button id="btnPaneRagas" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" data-pane="ragas">
+            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
+            <span data-i18n="mode_ragas">രാഗങ്ങൾ</span>
+          </button>
+          <button id="btnPanePractice" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="practice">
+            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-practice"/></svg>
+            <span data-i18n="mode_practice">വരിശകൾ</span>
+          </button>
+        </nav>
 
         <!-- Tambura Split Button (1-Click On/Off + Direct Tuning Menu) -->
         <div id="droneSplitWrap" class="drone-split-wrap">
@@ -448,7 +448,7 @@
             </button>
             <div class="clock-rot-center">
               <span id="clockRotateBadge" class="clock-rot-badge" data-i18n="clock_rotate_idle_hint">സ തിരിക്കാം</span>
-              <button id="btnClockRotateAuto" class="clock-rot-auto-btn" type="button" data-i18n-aria="clock_rotate_auto_aria" hidden>
+              <button id="btnClockRotateAuto" class="clock-rot-auto-btn is-auto" type="button" aria-pressed="true" data-i18n-aria="clock_rotate_auto_aria">
                 <span data-i18n="clock_rotate_auto">ഓട്ടോ</span>
               </button>
             </div>
