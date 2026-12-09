@@ -5,7 +5,8 @@
       const RD_MAX_CONTOUR_FRAMES = 30000; // Up to 5 min of 10 ms pitch contour for windowed mel120 + export
       const RD_SPEECH_WIN_SEC = 8;         // Talk-versus-song decision is made per 8-second stretch
       const RD_MON_SLOT_SEC = 0.5;         // Bucket size for the rolling live non-music auto-pause monitor
-      const RD_MON_SLOTS = 10;             // 5.0 s rolling window before auto-pausing on speech, ad/noise, or silence
+      const RD_MON_SLOTS = 16;             // 8.0 s rolling window before auto-pausing on speech, ad/noise, or silence
+      const RD_MON_CONFIRM_SLOTS = 4;      // 2.0 s consecutive confirmation (avoids tripping on fast melodic passages)
       const RD_MON_RESUME_SLOTS = 3;       // 1.5 s of steady musical pitch resumes live detection automatically
       const RD_LIVE_RMS_FLOOR = 0.008;     // Minimum mono RMS considered active audio rather than silence
       const RD_GLIDE_MAX_BINS = 4.5;       // A "note" drifting more than 45 cents from start to end is a glide
@@ -25,32 +26,35 @@
       const RD_LOG_BASS = [0.36, 0.012, 0.05, 0.028, 0.04, 0.12, 0.012, 0.20, 0.02, 0.06, 0.038, 0.02].map(Math.log);
 
       function rdNewMonitorSlot() {
-        return { frames: 0, loud: 0, voiced: 0, qSum: 0, held: 0, notes: 0, noteDur: 0, jumps: 0, jumpSum: 0 };
+        return { frames: 0, loud: 0, voiced: 0, qSum: 0, held: 0, notes: 0, noteDur: 0, maxNote: 0, jumps: 0, jumpSum: 0 };
       }
 
       function rdResetMusicMonitor(rd) {
         if (!rd) return;
         rd.autoPauseReason = null;
+        rd.captureError = null;
         rd._resumeBreakNext = false;
         rd.musicMon = {
           slots: Array.from({ length: RD_MON_SLOTS }, rdNewMonitorSlot),
           idx: 0,
           filled: 0,
+          badStreak: 0,
           lastBin: null
         };
       }
 
       /**
-       * Classifies the trailing 5 s rolling monitor window during live listening and pauses
-       * accumulation with an explicit reason (`'silence'`, `'speech'`, or `'non_music'`) when the
-       * input is no longer melodic music. Resumes automatically once 1.5 s of steady melody returns.
+       * Classifies the trailing 8 s rolling monitor window during live listening and pauses
+       * accumulation after 2 s of consecutive agreement (`'silence'`, `'speech'`, or `'non_music'`)
+       * so expressive singing and brief instrumental interludes stay uninterrupted. Resumes
+       * automatically once 1.5 s of steady melody returns.
        */
       function rdEvaluateMusicMonitor(rd, slotFrames, hopSec) {
         const mon = rd.musicMon;
         if (!mon || rd.sourceMode === 'file') return false;
         const slots = mon.slots;
         let totF = 0, loudF = 0, voicedF = 0, qSum = 0, heldF = 0;
-        let noteCnt = 0, noteDur = 0, jumpCnt = 0, jumpSum = 0;
+        let noteCnt = 0, noteDur = 0, maxNote = 0, jumpCnt = 0, jumpSum = 0;
         for (let i = 0; i < RD_MON_SLOTS; i++) {
           const s = slots[i];
           totF += s.frames;
@@ -60,37 +64,43 @@
           heldF += s.held;
           noteCnt += s.notes;
           noteDur += s.noteDur;
+          if (s.maxNote > maxNote) maxNote = s.maxNote;
           jumpCnt += s.jumps;
           jumpSum += s.jumpSum;
         }
-        const shortNote = 0.18 / hopSec;
+        const shortNote = 0.14 / hopSec;
+        const longNote = 0.24 / hopSec;
         const loudRatio = totF > 0 ? loudF / totF : 0;
         const voicedRatio = totF > 0 ? voicedF / totF : 0;
         const heldRatio = totF > 0 ? heldF / totF : 0;
         const avgQ = voicedF > 0 ? qSum / voicedF : 0;
-        const isSpeechNotes = noteCnt >= 4 && heldRatio < 0.50 && (noteDur / noteCnt) < shortNote
-          && jumpCnt >= 3 && (jumpSum / jumpCnt) > 55;
-        const isSpeechChoppy = loudRatio >= 0.25 && voicedRatio >= 0.20 && heldRatio < 0.14 && avgQ >= 0.42;
+        const isSpeechNotes = noteCnt >= 10 && heldRatio < 0.34 && maxNote < longNote && (noteDur / noteCnt) < shortNote
+          && jumpCnt >= 8 && (jumpSum / jumpCnt) > 70;
+        const isSpeechChoppy = loudRatio >= 0.25 && voicedRatio >= 0.20 && heldRatio < 0.06 && maxNote < longNote && avgQ >= 0.42;
 
         let nextReason = null;
-        if (loudRatio < 0.15 && voicedRatio < 0.10 && heldRatio < 0.08) {
+        if (loudRatio < 0.10 && voicedRatio < 0.06 && heldRatio < 0.04) {
           nextReason = 'silence';
         } else if (isSpeechNotes || isSpeechChoppy) {
           nextReason = 'speech';
         } else if (
           loudRatio >= 0.25 &&
-          ((voicedRatio < 0.14 && heldRatio < 0.10) || (voicedF >= 60 && avgQ < 0.42 && heldRatio < 0.20))
+          ((voicedRatio < 0.05 && heldRatio < 0.04) || (voicedF >= 80 && avgQ < 0.30 && heldRatio < 0.08))
         ) {
           nextReason = 'non_music';
         }
 
         if (!rd.autoPauseReason) {
           if (mon.filled >= RD_MON_SLOTS && nextReason) {
+            mon.badStreak = (mon.badStreak || 0) + 1;
+            if (mon.badStreak < RD_MON_CONFIRM_SLOTS) return false;
             rd.autoPauseReason = nextReason;
+            mon.badStreak = 0;
             rd._resumeBreakNext = true;
             rd.liveLead = null;
             return true;
           }
+          mon.badStreak = 0;
           return false;
         }
 
@@ -315,6 +325,7 @@
           const s = monSlot();
           s.notes++;
           s.noteDur += durFrames;
+          if (durFrames > s.maxNote) s.maxNote = durFrames;
           if (rd.musicMon.lastBin !== null) {
             s.jumps++;
             s.jumpSum += Math.abs(centerBin - rd.musicMon.lastBin);

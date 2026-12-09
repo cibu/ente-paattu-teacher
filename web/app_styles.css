@@ -207,7 +207,7 @@
       align-items: center;
       gap: 10px;
       min-width: 0;
-      margin-right: auto;
+      flex-shrink: 0;
     }
 
     .brand-mark {
@@ -251,6 +251,7 @@
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
+      margin-right: auto;
     }
 
     .header-utils {
@@ -1087,18 +1088,18 @@
     }
 
     /* =========================================================================
-       FULL-WIDTH 12-KEY CHROMATIC SRUTHI RAIL
+       12-KEY CHROMATIC SRUTHI RAIL (6x2 grid below Swara Clock)
        ========================================================================= */
     .sruthi-rail {
       display: block;
-      padding: 5px;
-      background: var(--bg-recessed);
-      border-radius: var(--radius-md);
+      width: 100%;
+      margin-top: 8px;
+      padding: 0;
     }
 
     .scale-pills-grid {
       display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 4px;
     }
 
@@ -1108,10 +1109,10 @@
       align-items: center;
       justify-content: center;
       gap: 1px;
-      min-height: 40px;
-      padding: 4px 2px;
+      min-height: 36px;
+      padding: 3px 2px;
       border-radius: var(--radius-sm);
-      border: 1px solid transparent;
+      border: 1px solid var(--border-hairline);
       background: var(--bg-card);
       color: var(--text-primary);
       cursor: pointer;
@@ -1144,7 +1145,7 @@
     }
 
     .scale-kattai-name {
-      font-size: 0.66rem;
+      font-size: 0.61rem;
       font-weight: 600;
       color: var(--text-muted);
       line-height: 1.1;
@@ -1502,38 +1503,31 @@
       min-width: 0;
     }
 
-    .pane-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border-hairline);
-    }
-
     .pane-mode-switch {
       display: inline-flex;
       align-items: center;
+      height: 36px;
       padding: 3px;
-      background: var(--bg-surface);
+      background: var(--bg-recessed);
       border: 1px solid var(--border-hairline);
       border-radius: var(--radius-md);
-      gap: 3px;
+      gap: 2px;
+      flex-shrink: 0;
       max-width: 100%;
     }
 
     .pane-mode-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      height: 30px;
-      padding: 0 12px;
+      justify-content: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
       border: none;
       border-radius: var(--radius-sm);
       background: transparent;
       color: var(--text-muted);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
@@ -1558,11 +1552,8 @@
       color: var(--accent-plum);
     }
 
-    /* Contextual Live Raga & Thala Tab (appears inside submenu only during Record / Record Paused) */
-    .pane-mode-btn-live {
-      color: var(--accent-teal);
-    }
-
+    /* Primary Listen tab (matches siblings when idle; pulses live while Mic or Tab capture runs) */
+    .pane-mode-btn-live.is-live,
     .pane-mode-btn-live.active {
       color: var(--accent-teal);
     }
@@ -1578,6 +1569,10 @@
       background: var(--off-terra);
       flex-shrink: 0;
       animation: softPulse 1.4s ease-in-out infinite;
+    }
+
+    .pane-mode-btn-live:not(.is-live):not(.is-paused) .rd-live-dot {
+      display: none;
     }
 
     .pane-mode-btn-live.is-paused .rd-live-dot {
@@ -2259,62 +2254,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-    }
-
-    .rd-state-pill {
-      display: inline-flex;
-      align-items: center;
-      height: 24px;
-      padding: 0 10px;
-      border-radius: var(--radius-pill);
-      font-size: 0.74rem;
-      font-weight: 700;
-      border: 1px solid transparent;
-    }
-
-    .rd-state-pill.state-cannot-tell {
-      background: var(--bg-card);
-      color: var(--text-secondary);
-      border-color: var(--border-strong);
-    }
-
-    .rd-state-pill.state-possibilities {
-      background: var(--warn-ochre-soft);
-      color: var(--warn-ochre);
-      border-color: var(--warn-ochre);
-    }
-
-    .rd-state-pill.state-sure {
-      background: var(--tune-jade-soft);
-      color: var(--tune-jade);
-      border-color: var(--tune-jade);
-    }
-
-    .rd-status-pill {
-      display: inline-flex;
-      align-items: center;
-      height: 24px;
-      padding: 0 9px;
-      border-radius: var(--radius-pill);
-      background: var(--bg-card);
-      border: 1px solid var(--border-hairline);
-      font-size: 0.72rem;
-      font-weight: 600;
-      color: var(--text-secondary);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-
-    .rd-status-pill.listening {
-      border-color: var(--accent-teal-border);
-      color: var(--accent-teal);
-      background: var(--accent-teal-soft);
-    }
-
-    .rd-status-pill.paused {
-      border-color: var(--warn-ochre);
-      color: var(--warn-ochre);
-      background: var(--warn-ochre-soft);
+      margin-left: auto;
     }
 
     .rd-autopause-banner {
@@ -2470,66 +2410,6 @@
       width: 7px;
       height: 7px;
       background: var(--accent-brass);
-    }
-
-    .rd-chroma-strip {
-      display: grid;
-      grid-template-columns: repeat(12, minmax(18px, 1fr));
-      gap: 3px;
-      flex: 1 1 230px;
-      max-width: 340px;
-    }
-
-    .rd-chroma-cell {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-    }
-
-    .rd-chroma-bar-bg {
-      width: 100%;
-      height: 22px;
-      border-radius: 3px;
-      background: var(--bg-recessed);
-      display: flex;
-      align-items: flex-end;
-      overflow: hidden;
-    }
-
-    .rd-chroma-bar-fill {
-      width: 100%;
-      height: 0%;
-      background: var(--text-muted);
-      opacity: 0.45;
-      transition: height 0.2s ease;
-    }
-
-    .rd-chroma-cell.is-tonic .rd-chroma-bar-fill {
-      background: var(--tune-jade);
-      opacity: 1;
-    }
-
-    .rd-chroma-cell.in-raga .rd-chroma-bar-fill {
-      background: var(--accent-brass);
-      opacity: 0.92;
-    }
-
-    .rd-chroma-lbl {
-      font-size: 0.62rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      line-height: 1;
-    }
-
-    .rd-chroma-cell.is-tonic .rd-chroma-lbl {
-      color: var(--tune-jade);
-      font-weight: 700;
-    }
-
-    .rd-chroma-cell.in-raga .rd-chroma-lbl {
-      color: var(--text-primary);
-      font-weight: 700;
     }
 
     /* Scale Evidence Strip: Swara-Set Family + Signature Subsequences (Zero Layout Shift) */
@@ -2874,13 +2754,7 @@
       background: var(--tune-jade-soft);
     }
 
-    .rd-cand-row.is-rotation {
-      border-style: dashed;
-      border-color: var(--border-strong);
-    }
-
     .rd-cand-row.is-applied {
-      border-style: solid;
       border-color: var(--accent-brass);
       background: var(--accent-brass-soft);
     }
@@ -2965,29 +2839,25 @@
 
     .rd-cand-line2 {
       display: flex;
-      align-items: center;
+      flex-wrap: wrap;
+      align-items: baseline;
       justify-content: space-between;
-      gap: 8px;
+      gap: 2px 10px;
       padding-left: 25px;
       font-size: 0.71rem;
+      line-height: 1.35;
       color: var(--text-muted);
       min-width: 0;
     }
 
     .rd-cand-sub {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
       min-width: 0;
     }
 
     .rd-cand-swaras {
       color: var(--text-secondary);
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex-shrink: 1;
-      text-align: right;
+      margin-left: auto;
     }
 
     /* Collapsible Pilot Log */
@@ -3498,6 +3368,28 @@
     /* =========================================================================
        RESPONSIVE BREAKPOINTS (TABLET & MOBILE PORTRAIT 390x844)
        ========================================================================= */
+    @media (max-width: 1120px) {
+      .top-header {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .header-brand {
+        order: 1;
+        margin-right: auto;
+      }
+      .header-utils {
+        order: 2;
+      }
+      .pane-mode-switch {
+        order: 3;
+      }
+      .header-audio {
+        order: 4;
+        margin-right: 0;
+        margin-left: auto;
+      }
+    }
+
     @media (max-width: 1040px) {
       .workspace-split {
         grid-template-columns: minmax(265px, 310px) minmax(0, 1fr);
@@ -3509,20 +3401,17 @@
 
     @media (max-width: 860px) {
       .top-header {
-        flex-wrap: wrap;
         padding: 8px 10px;
-        gap: 8px;
       }
-      .header-brand {
-        order: 1;
-        margin-right: auto;
+      .pane-mode-switch {
+        width: 100%;
       }
-      .header-utils {
-        order: 2;
+      .pane-mode-btn {
+        flex: 1 1 0;
       }
       .header-audio {
-        order: 3;
         width: 100%;
+        margin-left: 0;
         justify-content: space-between;
         gap: 6px;
       }
@@ -3649,10 +3538,6 @@
       .swara-main-syllable {
         font-size: 1.16rem;
       }
-      .rd-chroma-strip {
-        max-width: none;
-        width: 100%;
-      }
       .rd-phrases-bar {
         flex-direction: column;
         align-items: stretch;
@@ -3661,11 +3546,9 @@
       .rd-top-right {
         gap: 4px;
       }
-      .rd-state-pill,
-      .rd-status-pill {
-        height: 22px;
-        padding: 0 7px;
-        font-size: 0.69rem;
+      .pane-mode-switch {
+        height: 30px;
+        padding: 2px;
       }
       .rd-pool-select,
       .rd-mini-btn {
@@ -3681,6 +3564,7 @@
         display: none;
       }
       .pane-mode-btn {
+        height: 24px;
         padding: 0 8px;
         font-size: 0.74rem;
         gap: 4px;

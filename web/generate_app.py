@@ -2574,17 +2574,15 @@ __APP_BODY_HTML__
         }
 
         const btnLiveDet = document.getElementById('btnPaneLiveDetective');
-        const rdHeaderTools = document.getElementById('rdHeaderTools');
         const inDetective = state.activePane === 'detective';
-        const showLiveDetTab = isRecSession || inDetective;
         const isAutoPaused = !!(isRec && state.ragaDetect && state.ragaDetect.autoPauseReason);
         if (btnLiveDet) {
-          btnLiveDet.hidden = !showLiveDetTab;
+          btnLiveDet.hidden = false;
           btnLiveDet.classList.toggle('active', inDetective);
-          btnLiveDet.classList.toggle('is-paused', !isRec || isAutoPaused);
+          btnLiveDet.classList.toggle('is-live', isRec && !isAutoPaused);
+          btnLiveDet.classList.toggle('is-paused', (isRecSession && !isRec) || isAutoPaused);
           btnLiveDet.setAttribute('aria-selected', inDetective ? 'true' : 'false');
         }
-        if (rdHeaderTools) rdHeaderTools.hidden = !inDetective;
 
         syncAndroidKeepScreenOn();
       }
@@ -5254,25 +5252,6 @@ __APP_BODY_HTML__
           ctx.strokeStyle = cardSurface;
           ctx.stroke();
           ctx.restore();
-
-          // 6c. Compact frosted center cent readout (appears ONLY while singing/sounding; pure open air when idle)
-          const roundedCents = Math.round(lp.deviationCents || 0);
-          const centLabel = roundedCents === 0 ? '0¢' : `${roundedCents > 0 ? '+' : '−'}${Math.abs(roundedCents)}¢`;
-          const cpW = Math.round(48 * sf);
-          const cpH = Math.round(19 * sf);
-          ctx.save();
-          traceRoundedStadiumPath(ctx, cx - cpW * 0.5, cy - cpH * 0.5, cpW, cpH, cpH * 0.5);
-          ctx.fillStyle = isLight ? 'rgba(255, 253, 249, 0.92)' : 'rgba(39, 32, 28, 0.92)';
-          ctx.fill();
-          ctx.strokeStyle = liveColor;
-          ctx.lineWidth = 1.15;
-          ctx.stroke();
-          ctx.font = `700 ${Math.round(10.0 * sf * 10) / 10}px ${monoFont}`;
-          ctx.fillStyle = liveColor;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(centLabel, cx, cy + 0.5);
-          ctx.restore();
         }
 
         // Layer 7: Crisp 3-Role Bottom Micro-Legend ONLY when Arohanam and Avarohanam differ
@@ -6434,71 +6413,6 @@ __RD_ENGINE_JS__
         return null;
       }
 
-      function renderRagaDetectorChromaStrip() {
-        const strip = document.getElementById('rdChromaStrip');
-        if (!strip) return;
-        const rd = state.ragaDetect;
-        const top = (rd.candidates && rd.candidates.length > 0)
-          ? rd.candidates[0]
-          : (rd.allCandidates && rd.allCandidates.length > 0 ? rd.allCandidates[0] : null);
-        const hasChroma = !!(rd.chroma12Absolute || rd.chroma12Relative);
-        const useSelection = !!(rd.viewSyncedToSelection && hasChroma);
-        const viewTonicPc = useSelection
-          ? rdGetSelectedScalePc()
-          : (Number.isInteger(rd.detectedTonicPc) ? rd.detectedTonicPc : rdGetSelectedScalePc());
-        const rel12 = (hasChroma ? rdGetChromaForTonic(viewTonicPc) : null) || new Array(12).fill(0);
-        const maxVal = Math.max(0.001, ...rel12);
-        const showMatchHighlight = useSelection || (rd.candidates && rd.candidates.length > 0);
-        const activeSlots = useSelection ? getActiveClockSlots() : null;
-        const defLabels = currentLang === 'en' ? RD_DEFAULT_SWARA_LABELS_EN : RD_DEFAULT_SWARA_LABELS;
-
-        if (strip.children.length !== 12) {
-          strip.innerHTML = '';
-          for (let s = 0; s < 12; s++) {
-            const cell = document.createElement('div');
-            cell.className = 'rd-chroma-cell';
-            cell.innerHTML = `
-              <div class="rd-chroma-bar-bg"><div class="rd-chroma-bar-fill"></div></div>
-              <span class="rd-chroma-lbl">${defLabels[s]}</span>
-            `;
-            strip.appendChild(cell);
-          }
-        }
-
-        const viewScale = SCALES[viewTonicPc];
-        const viewRagaName = useSelection ? getRagaName(getActiveRaga()) : (top ? getRagaName(top.raga) : '');
-        strip.title = hasChroma && viewScale
-          ? t('rd_chroma_title', {
-              scale: viewScale.name,
-              kattai: getScaleKattai(viewScale),
-              raga: viewRagaName ? ` · ${viewRagaName}` : ''
-            })
-          : '';
-
-        for (let s = 0; s < 12; s++) {
-          const cell = strip.children[s];
-          const fill = cell.querySelector('.rd-chroma-bar-fill');
-          const lbl = cell.querySelector('.rd-chroma-lbl');
-          const pct = hasChroma ? Math.min(100, Math.round((rel12[s] / maxVal) * 100)) : 0;
-          fill.style.height = `${pct}%`;
-
-          let inRaga = false;
-          let labelTxt = defLabels[s];
-          if (useSelection && activeSlots && activeSlots[s]) {
-            const slot = activeSlots[s];
-            inRaga = !!slot.inRaga;
-            const activeVar = slot.variants.find(v => v.inRaga);
-            if (activeVar) labelTxt = getSwaraVariant(activeVar.key);
-          } else if (showMatchHighlight && top) {
-            inRaga = !!top.entry.semitoneMask[s];
-            if (top.entry.swaraBySemitone[s]) labelTxt = localizeSwaraToken(top.entry.swaraBySemitone[s]);
-          }
-          cell.classList.toggle('is-tonic', s === 0 && showMatchHighlight && (useSelection || !!top));
-          cell.classList.toggle('in-raga', s !== 0 && inRaga);
-          lbl.textContent = labelTxt;
-        }
-      }
-
       const RD_RECENT_KEY = 'paattu_recent_raga_sruthi_v1';
       const RD_RECENT_MAX = 20;
 
@@ -6585,7 +6499,7 @@ __RD_ENGINE_JS__
         row._selection = null;
         row._candidate = null;
         row.title = '';
-        row.classList.remove('is-applied', 'is-sure', 'is-rotation');
+        row.classList.remove('is-applied', 'is-sure');
         ['.rd-cand-name', '.rd-cand-sub', '.rd-cand-sruti', '.rd-cand-swaras'].forEach(sel => {
           const el = row.querySelector(sel);
           if (el) { el.textContent = ''; el.title = ''; }
@@ -6979,8 +6893,6 @@ __RD_ENGINE_JS__
         rdBindCandidateRowSlots();
         const rd = state.ragaDetect;
         const v = rd.verdict || { state: 'cannot_tell', reason: 'listening', candidates: [], rotationPeers: [] };
-        const statePill = document.getElementById('rdStatePill');
-        const statusPill = document.getElementById('rdStatusPill');
         const progressFill = document.getElementById('rdProgressFill');
         const tonicValEl = document.getElementById('rdTonicValue');
         const thalaValEl = document.getElementById('rdThalaValue');
@@ -6997,54 +6909,19 @@ __RD_ENGINE_JS__
           poolSelect.value = rd.ragaPool || 'film50';
         }
 
-        if (statePill) {
-          statePill.classList.remove('state-cannot-tell', 'state-possibilities', 'state-sure');
-          if (v.state === 'sure') {
-            statePill.classList.add('state-sure');
-            statePill.textContent = t('rd_state_sure');
-          } else if (v.state === 'possibilities' && rd.candidates && rd.candidates.length > 0) {
-            statePill.classList.add('state-possibilities');
-            statePill.textContent = t('rd_state_possibilities');
-          } else {
-            statePill.classList.add('state-cannot-tell');
-            statePill.textContent = t('rd_state_cannot_tell');
-          }
-        }
-
         const isRecPaused = state.transportState === 'record_paused' || !!rd.isPaused;
         const autoPauseReason = (rd.isRunning && !isRecPaused && rd.autoPauseReason) ? rd.autoPauseReason : null;
-        if (statusPill) {
-          const isActivelyListening = rd.isRunning && !isRecPaused && !autoPauseReason;
-          statusPill.classList.toggle('listening', isActivelyListening);
-          statusPill.classList.toggle('paused', isRecPaused || !!autoPauseReason);
-          const heardSec = Math.floor(rd.elapsedSec);
-          const nNotes = rd.notes.length;
-          const unit = tSwaraUnit(nNotes);
-          if (rd.streamEnded) {
-            statusPill.textContent = t('rd_status_ended', { sec: heardSec, n: nNotes, unit });
-          } else if (isRecPaused) {
-            statusPill.textContent = t('rd_status_paused', { sec: heardSec, n: nNotes, unit });
-          } else if (autoPauseReason) {
-            statusPill.textContent = t(`rd_status_autopause_${autoPauseReason}`);
-          } else if (rd.isRunning) {
-            const key = rd.sourceMode === 'tab' ? (isAndroidApp() ? 'rd_status_app' : 'rd_status_tab') : 'rd_status_mic';
-            statusPill.textContent = t(key, { sec: heardSec, n: nNotes, unit });
-          } else if (rd.sourceMode === 'file' && rd.voicedFrames > 0) {
-            statusPill.textContent = t('rd_status_file', { sec: heardSec, n: nNotes, unit });
-          } else if (rd.voicedFrames > 0) {
-            statusPill.textContent = t('rd_status_stopped', { sec: heardSec, n: nNotes, unit });
-          } else {
-            statusPill.textContent = t('rd_status_ready');
-          }
-        }
+        const captureErrMsg = (!rd.isRunning && rd.captureError) ? rd.captureError : null;
         const autoPauseBanner = document.getElementById('rdAutoPauseBanner');
         const autoPauseText = document.getElementById('rdAutoPauseText');
         if (autoPauseBanner) {
-          autoPauseBanner.hidden = !autoPauseReason;
+          const showBanner = !!(autoPauseReason || captureErrMsg);
+          autoPauseBanner.hidden = !showBanner;
           if (autoPauseReason) autoPauseBanner.dataset.reason = autoPauseReason;
+          else if (captureErrMsg) autoPauseBanner.dataset.reason = 'error';
           else delete autoPauseBanner.dataset.reason;
-          if (autoPauseReason && autoPauseText) {
-            autoPauseText.textContent = t(`rd_autopause_${autoPauseReason}`);
+          if (showBanner && autoPauseText) {
+            autoPauseText.textContent = autoPauseReason ? t(`rd_autopause_${autoPauseReason}`) : captureErrMsg;
           }
         }
 
@@ -7128,7 +7005,6 @@ __RD_ENGINE_JS__
           }
         }
 
-        renderRagaDetectorChromaStrip();
         renderRagaDetectorSignaturePhrases(viewTonicPc);
 
         if (familyBar && familySwarasEl && rotationHintEl) {
@@ -7261,7 +7137,6 @@ __RD_ENGINE_JS__
           row.title = rowTitle;
           const isApplied = c.raga.id === state.ragaId && c.scaleObj.id === state.scaleId;
           row.classList.toggle('is-sure', idx === 0 && v.state === 'sure');
-          row.classList.toggle('is-rotation', !!c.isRotationPeer);
           row.classList.toggle('is-applied', isApplied);
 
           const localizedAliases = (c.aliases && c.aliases.length > 0)
@@ -7456,14 +7331,13 @@ __RD_ENGINE_JS__
         if (state.isDroneOn) stopTamburaDrone();
         stopSequencePreview(false);
 
-        const statusPill = document.getElementById('rdStatusPill');
+        state.ragaDetect.captureError = null;
 
         // Native Android APK path: bridge Android 10+ AudioPlaybackCapture (MediaProjection)
         if (isAndroidApp() && window.AndroidBridge.startAppAudioCapture) {
           resetRagaDetectorAccumulators();
           state.transportState = 'recording';
           updateTransportUI();
-          if (statusPill) statusPill.textContent = t('rd_status_starting');
           try {
             window.AndroidBridge.startAppAudioCapture();
           } catch (err) {
@@ -7476,9 +7350,9 @@ __RD_ENGINE_JS__
         }
 
         if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-          if (statusPill) statusPill.textContent = t('rd_err_no_tab_audio');
+          state.ragaDetect.captureError = t('rd_err_no_tab_audio');
           state.transportState = 'stopped';
-          setActivePane('ragas');
+          renderRagaDetectorUI();
           updateTransportUI();
           return;
         }
@@ -7495,8 +7369,9 @@ __RD_ENGINE_JS__
           });
           const ok = await setupRagaDetectStream(stream, 'tab');
           if (!ok) {
-            if (statusPill) statusPill.textContent = t('rd_err_no_audio_track');
+            state.ragaDetect.captureError = t('rd_err_no_audio_track');
             state.transportState = 'stopped';
+            renderRagaDetectorUI();
             updateTransportUI();
           }
         } catch (err) {
@@ -7637,16 +7512,15 @@ __RD_ENGINE_JS__
           state.transportState = 'stopped';
           if (errCode) setActivePane('ragas');
         }
+        if (errCode) {
+          rd.captureError = errCode === 'min_sdk'
+            ? t('rd_err_android_min')
+            : (errCode === 'denied' ? t('rd_err_android_denied') : String(errCode));
+        } else {
+          rd.captureError = null;
+        }
         updateTransportUI();
         renderRagaDetectorUI();
-        if (errCode) {
-          const statusPill = document.getElementById('rdStatusPill');
-          if (statusPill) {
-            statusPill.textContent = errCode === 'min_sdk'
-              ? t('rd_err_android_min')
-              : (errCode === 'denied' ? t('rd_err_android_denied') : String(errCode));
-          }
-        }
       };
 
       // =========================================================================
@@ -7978,7 +7852,7 @@ __RD_ENGINE_JS__
         }
         // If the tutorial previewed Detective while stopped, return cleanly to Ragas
         if (state.transportState === 'stopped' && state.activePane === 'detective') {
-          setActivePane(tutState.paneBefore === 'practice' ? 'practice' : 'ragas');
+          setActivePane(tutState.paneBefore || 'ragas');
         }
       }
 

@@ -140,6 +140,23 @@
         </div>
       </div>
 
+      <!-- Primary Mode Tabs: Ragas | Varisai | Listen -->
+      <nav id="paneModeSwitch" class="pane-mode-switch" role="tablist">
+        <button id="btnPaneRagas" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" data-pane="ragas">
+          <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
+          <span data-i18n="mode_ragas">രാഗങ്ങൾ</span>
+        </button>
+        <button id="btnPanePractice" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="practice">
+          <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-practice"/></svg>
+          <span data-i18n="mode_practice">വരിശകൾ</span>
+        </button>
+        <button id="btnPaneLiveDetective" class="pane-mode-btn pane-mode-btn-live" type="button" role="tab" aria-selected="false" data-pane="detective">
+          <span id="rdLiveStateDot" class="rd-live-dot" aria-hidden="true"></span>
+          <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-detective"/></svg>
+          <span data-i18n="rd_live_heading">കേൾക്കാം</span>
+        </button>
+      </nav>
+
       <div class="header-audio">
         <!-- Direct Mic / Tab (App) Listening Toggles + Shared Pause Button -->
         <div id="inputSourceSwitch" class="input-source-switch" role="group" data-i18n-aria="input_source_aria">
@@ -350,13 +367,6 @@
         </div>
       </div>
 
-      <!-- Full-Width 12-Key Chromatic Sruthi Rail (12-col desktop, 6x2 mobile) -->
-      <div class="sruthi-rail" aria-label="Sruthi Selection">
-        <div id="scalePillsGrid" class="scale-pills-grid" role="radiogroup" data-i18n-aria="sruthi_grid_aria">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-
       <!-- Self-Calibration Drawer (Opens when triggered from Tools menu) -->
       <div id="calibrationDrawer" class="calibration-drawer" role="region" aria-label="Self-Calibration">
         <div class="calib-header-row">
@@ -453,42 +463,17 @@
               <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-rotate-cw"/></svg>
             </button>
           </div>
-        </section>
 
-        <!-- RIGHT WELL: 2 Default Tabs (Ragas | Varisai) + Contextual Live Raga & Thala Tab while Recording -->
-        <section class="right-pane-well" aria-label="Ragas and Varisai">
-          <div class="pane-header">
-            <div id="paneModeSwitch" class="pane-mode-switch" role="tablist">
-              <button id="btnPaneRagas" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" data-pane="ragas">
-                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
-                <span data-i18n="mode_ragas">രാഗങ്ങൾ</span>
-              </button>
-              <button id="btnPanePractice" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="practice">
-                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-practice"/></svg>
-                <span data-i18n="mode_practice">വരിശകൾ</span>
-              </button>
-              <!-- Contextual live tab: hidden when stopped/playing; auto-revealed & opened on Record -->
-              <button id="btnPaneLiveDetective" class="pane-mode-btn pane-mode-btn-live" type="button" role="tab" aria-selected="false" data-pane="detective" hidden>
-                <span id="rdLiveStateDot" class="rd-live-dot" aria-hidden="true"></span>
-                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-detective"/></svg>
-                <span data-i18n="rd_live_heading">രാഗം &amp; താളം</span>
-              </button>
-            </div>
-
-            <!-- Context controls shown cleanly in header when Detective is open -->
-            <div id="rdHeaderTools" class="rd-top-right" hidden>
-              <span id="rdStatePill" class="rd-state-pill state-cannot-tell" aria-live="polite" data-bubble-key="tip_rd_state" data-i18n="rd_state_cannot_tell">പറയാനാവില്ല</span>
-              <span id="rdStatusPill" class="rd-status-pill" aria-live="polite" data-i18n="rd_status_ready">തയ്യാറാണ്</span>
-              <select id="rdRagaPool" class="rd-pool-select" aria-label="Raga Pool" data-bubble-key="tip_rd_pool">
-                <option value="film50" selected data-i18n="rd_pool_film50">പ്രധാന 60</option>
-                <option value="all" data-i18n="rd_pool_all">എല്ലാം (223)</option>
-              </select>
-              <button id="btnRdReset" class="rd-mini-btn" type="button" data-bubble-key="tip_rd_reset">
-                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-reset"/></svg>
-                <span data-i18n="rd_reset_btn">മായ്ക്കുക</span>
-              </button>
+          <!-- 12-Key Chromatic Sruthi Rail (6x2 grid seated cleanly beneath Swara Clock) -->
+          <div class="sruthi-rail" aria-label="Sruthi Selection">
+            <div id="scalePillsGrid" class="scale-pills-grid" role="radiogroup" data-i18n-aria="sruthi_grid_aria">
+              <!-- Populated by JS -->
             </div>
           </div>
+        </section>
+
+        <!-- RIGHT WELL: Active Primary Pane (Ragas | Varisai | Listen) -->
+        <section class="right-pane-well" aria-label="Ragas and Varisai">
 
           <!-- PANE 1 (DEFAULT ON STOP): Granthappura-Style Raga Classifier & Explorer -->
           <div id="paneRagas" class="pane-body raga-explorer-pane active" role="tabpanel">
@@ -623,8 +608,15 @@
                 </div>
               </div>
 
-              <div id="rdChromaStrip" class="rd-chroma-strip" aria-label="12-Semitone Swara Energy Bars">
-                <!-- Populated by JS -->
+              <div id="rdHeaderTools" class="rd-top-right">
+                <select id="rdRagaPool" class="rd-pool-select" aria-label="Raga Pool" data-bubble-key="tip_rd_pool">
+                  <option value="film50" selected data-i18n="rd_pool_film50">പ്രധാന 60</option>
+                  <option value="all" data-i18n="rd_pool_all">എല്ലാം (223)</option>
+                </select>
+                <button id="btnRdReset" class="rd-mini-btn" type="button" data-bubble-key="tip_rd_reset">
+                  <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-reset"/></svg>
+                  <span data-i18n="rd_reset_btn">മായ്ക്കുക</span>
+                </button>
               </div>
             </div>
 
@@ -658,7 +650,7 @@
                 <div id="rdCandidatesList" class="rd-candidates-list" aria-live="polite">
                   <div id="rdAbstainCard" class="rd-abstain-card">
                     <div>
-                      <span id="rdAbstainTitle" class="rd-abstain-title" data-i18n="rd_abstain_ready_title">പറയാനാവില്ല · കേൾക്കാൻ തയ്യാറാണ്</span>
+                      <span id="rdAbstainTitle" class="rd-abstain-title" data-i18n="rd_abstain_ready_title">കേൾക്കാൻ തയ്യാറാണ്</span>
                       <span id="rdAbstainDesc" data-i18n="rd_abstain_ready_desc">പാട്ടിന്റെ പല്ലവി മുതൽ 30 മുതൽ 60 സെക്കൻഡ് വരെ കേൾപ്പിക്കുക. സ്വരങ്ങൾ വ്യക്തമാകുമ്പോൾ യോജിക്കുന്ന രാഗ സാധ്യതകളും സഞ്ചാരങ്ങളും ഇവിടെ തെളിയും.</span>
                     </div>
                   </div>
