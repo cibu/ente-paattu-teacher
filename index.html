@@ -1442,6 +1442,31 @@
       grid-template-columns: max-content minmax(0, 1fr) max-content;
     }
 
+    .clock-thala-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 5px 7px;
+      width: 100%;
+      min-height: 34px;
+      flex: 0 0 auto;
+      margin-top: 8px;
+      padding: 6px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      font-size: 0.78rem;
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    body[data-pane="detective"] .clock-thala-bar,
+    body[data-transport="recording"] .clock-thala-bar,
+    body[data-transport="record_paused"] .clock-thala-bar {
+      display: flex;
+    }
+
     .clock-rot-btn {
       display: inline-flex;
       align-items: center;
@@ -2353,7 +2378,7 @@
       transition: width 0.25s ease;
     }
 
-    /* Summary Card: Tonic + Thala + 12-Bar Chroma */
+    /* Summary Card: Tonic + Detector Tools */
     .rd-summary-bar {
       display: flex;
       flex-wrap: wrap;
@@ -4247,6 +4272,13 @@
               <!-- Populated by JS -->
             </div>
           </div>
+
+          <!-- Detected Thala Strip (shown during live listening beneath the sruthi keypad) -->
+          <div id="clockThalaBar" class="clock-thala-bar" data-bubble-key="tip_rd_thala" aria-live="polite">
+            <span class="rd-tonic-label" data-i18n="rd_thala_label">താളം:</span>
+            <span id="rdThalaValue" class="rd-thala-value">–</span>
+            <span id="rdThalaBeats" class="rd-thala-beats" aria-hidden="true"></span>
+          </div>
         </section>
 
         <!-- RIGHT WELL: Active Primary Pane (Ragas | Varisai | Listen) -->
@@ -4376,12 +4408,6 @@
                 <div class="rd-metric-item">
                   <span class="rd-tonic-label" data-i18n="rd_tonic_label">ശ്രുതി:</span>
                   <span id="rdTonicValue" class="rd-tonic-value">–</span>
-                </div>
-
-                <div class="rd-metric-item" data-bubble-key="tip_rd_thala">
-                  <span class="rd-tonic-label" data-i18n="rd_thala_label">താളം:</span>
-                  <span id="rdThalaValue" class="rd-thala-value">–</span>
-                  <span id="rdThalaBeats" class="rd-thala-beats" aria-hidden="true"></span>
                 </div>
               </div>
 

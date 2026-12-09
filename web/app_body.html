@@ -467,6 +467,13 @@
               <!-- Populated by JS -->
             </div>
           </div>
+
+          <!-- Detected Thala Strip (shown during live listening beneath the sruthi keypad) -->
+          <div id="clockThalaBar" class="clock-thala-bar" data-bubble-key="tip_rd_thala" aria-live="polite">
+            <span class="rd-tonic-label" data-i18n="rd_thala_label">താളം:</span>
+            <span id="rdThalaValue" class="rd-thala-value">–</span>
+            <span id="rdThalaBeats" class="rd-thala-beats" aria-hidden="true"></span>
+          </div>
         </section>
 
         <!-- RIGHT WELL: Active Primary Pane (Ragas | Varisai | Listen) -->
@@ -596,12 +603,6 @@
                 <div class="rd-metric-item">
                   <span class="rd-tonic-label" data-i18n="rd_tonic_label">ശ്രുതി:</span>
                   <span id="rdTonicValue" class="rd-tonic-value">–</span>
-                </div>
-
-                <div class="rd-metric-item" data-bubble-key="tip_rd_thala">
-                  <span class="rd-tonic-label" data-i18n="rd_thala_label">താളം:</span>
-                  <span id="rdThalaValue" class="rd-thala-value">–</span>
-                  <span id="rdThalaBeats" class="rd-thala-beats" aria-hidden="true"></span>
                 </div>
               </div>
 
