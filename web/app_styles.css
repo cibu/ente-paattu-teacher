@@ -1048,35 +1048,67 @@
       gap: 11px;
     }
 
-    /* Status & Raga Formula Meta Bar */
+    /* Pitch Accuracy Meta Bar (collapsed whenever no live accuracy is shown) */
     .stage-meta-bar {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 10px;
       min-height: 22px;
       flex-wrap: wrap;
     }
 
-    .stage-raga-summary {
-      display: flex;
+    .stage-meta-bar:not(.has-accuracy) {
+      display: none;
+    }
+
+    .clock-scale-seq {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      align-items: baseline;
+      gap: 2px 8px;
+      width: 100%;
+      padding: 2px 4px 0;
+      font-size: 0.72rem;
+      line-height: 1.32;
+    }
+
+    .clock-scale-lbl {
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
-      min-width: 0;
-      font-size: 0.78rem;
-      color: var(--text-secondary);
-      overflow: hidden;
-    }
-
-    .stage-raga-formula {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .stage-raga-formula strong {
-      color: var(--text-primary);
+      gap: 4px;
+      font-size: 0.68rem;
       font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .clock-scale-arr {
+      width: 13px;
+      height: 8px;
+      flex-shrink: 0;
+    }
+
+    .clock-scale-seq.is-diff .clock-scale-lbl.is-aro {
+      color: #B34700;
+    }
+
+    .clock-scale-seq.is-diff .clock-scale-lbl.is-ava {
+      color: #0E5E73;
+    }
+
+    html[data-theme="dark"] .clock-scale-seq.is-diff .clock-scale-lbl.is-aro {
+      color: #F59E3D;
+    }
+
+    html[data-theme="dark"] .clock-scale-seq.is-diff .clock-scale-lbl.is-ava {
+      color: #56C6DF;
+    }
+
+    .clock-scale-notes {
+      color: var(--text-secondary);
+      font-weight: 500;
+      min-width: 0;
     }
 
     .stage-meta-right {
@@ -2348,16 +2380,6 @@
       color: var(--accent-brass-fill-text);
     }
 
-    /* Detector Toolbar: Raga Pool + Reset */
-    .rd-summary-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-      padding: 0;
-    }
-
     .rd-tonic-label {
       color: var(--text-muted);
       font-weight: 600;
@@ -2606,10 +2628,11 @@
 
     .rd-cand-col-hdr {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      min-height: 22px;
+      gap: 4px 8px;
+      min-height: 28px;
       padding: 0 2px;
       font-size: 0.74rem;
       font-weight: 700;
@@ -3496,9 +3519,6 @@
         padding: 0 5px;
         font-size: 0.72rem;
       }
-      .stage-meta-bar:not(.has-accuracy) {
-        display: none;
-      }
       .stage-meta-right {
         width: 100%;
         justify-content: flex-end;
@@ -3547,9 +3567,6 @@
         height: 24px;
         padding: 0 7px;
         font-size: 0.7rem;
-      }
-      .stage-raga-summary {
-        display: none;
       }
       .android-dl-sep,
       .android-dl-sub {

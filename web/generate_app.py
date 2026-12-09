@@ -3627,14 +3627,12 @@ __APP_BODY_HTML__
 
       function updateRagaMetadataUI() {
         const raga = getActiveRaga();
-        const ragaName = getRagaName(raga);
-        const aroText = formatSwaraSequenceText(raga.arohanam);
-        const avaText = formatSwaraSequenceText(raga.avarohanam);
-
-        const stageFormula = document.getElementById('stageRagaFormula');
-        if (stageFormula) {
-          stageFormula.innerHTML = `<strong>${ragaName}</strong> · ${t('raga_arohanam')}: ${aroText} · ${t('raga_avarohanam')}: ${avaText}`;
-        }
+        const scaleSeqEl = document.getElementById('clockScaleSeq');
+        const aroEl = document.getElementById('clockAroNotes');
+        const avaEl = document.getElementById('clockAvaNotes');
+        if (aroEl) aroEl.textContent = formatSwaraSequenceText(raga.arohanam);
+        if (avaEl) avaEl.textContent = formatSwaraSequenceText(raga.avarohanam);
+        if (scaleSeqEl) scaleSeqEl.classList.toggle('is-diff', hasDifferingAroAva(raga));
 
         updateClockCaption(raga, getClockDialScale());
         renderRagaCatLineage();
@@ -4801,7 +4799,7 @@ __APP_BODY_HTML__
         // so the dial never resizes or flickers when hovering or clicking listed signature phrases.
         const reserveHalo = inDetectiveCtx ? 1 : 0;
         const topPad = (H <= 275) ? 8 : 16;
-        const botPad = (diffSeq || inDetectiveCtx) ? ((H <= 275) ? 17 : 20) : 10;
+        const botPad = 10;
         const cx = W * 0.5;
         const availH = Math.max(120, H - topPad - botPad);
         const cy = topPad + availH * 0.5;
@@ -5263,61 +5261,6 @@ __APP_BODY_HTML__
           ctx.lineWidth = 1.8;
           ctx.strokeStyle = cardSurface;
           ctx.stroke();
-          ctx.restore();
-        }
-
-        // Layer 7: Crisp 3-Role Bottom Micro-Legend ONLY when Arohanam and Avarohanam differ
-        if (diffSeq) {
-          const ly = H - 7.5;
-          ctx.save();
-          ctx.font = `700 8.8px ${uiFont}`;
-          ctx.textBaseline = 'middle';
-          ctx.lineCap = 'round';
-
-          // Left: Saffron mini-arrow + Arohanam
-          const aroLbl = t('clock_aro');
-          ctx.beginPath();
-          ctx.moveTo(6, ly);
-          ctx.lineTo(15, ly);
-          ctx.strokeStyle = aroEdge;
-          ctx.lineWidth = 2.0;
-          ctx.stroke();
-          drawNotchedDart(ctx, 16, ly, 1, 0, 5.2, 2.7, 1.3, aroStroke, null, 0);
-          ctx.textAlign = 'left';
-          ctx.fillStyle = aroStroke;
-          ctx.fillText(aroLbl, 21.5, ly + 0.5);
-
-          // Center: Neutral slate line + Both
-          const bothLbl = t('clock_both');
-          const bothTxtW = ctx.measureText(bothLbl).width;
-          const bothTotW = 10 + 4 + bothTxtW;
-          const bothX0 = cx - bothTotW * 0.5;
-          ctx.beginPath();
-          ctx.moveTo(bothX0, ly);
-          ctx.lineTo(bothX0 + 10, ly);
-          ctx.strokeStyle = commonStroke;
-          ctx.lineWidth = 1.7;
-          ctx.stroke();
-          ctx.textAlign = 'left';
-          ctx.fillStyle = commonLegend;
-          ctx.fillText(bothLbl, bothX0 + 14, ly + 0.5);
-
-          // Right: Teal mini-arrow + Avarohanam
-          const avaLbl = t('clock_ava');
-          const avaTxtW = ctx.measureText(avaLbl).width;
-          const avaLineX1 = W - 6 - avaTxtW - 5;
-          const avaLineX0 = avaLineX1 - 11;
-          ctx.beginPath();
-          ctx.moveTo(avaLineX0 + 2, ly);
-          ctx.lineTo(avaLineX1, ly);
-          ctx.strokeStyle = avaEdge;
-          ctx.lineWidth = 2.0;
-          ctx.stroke();
-          drawNotchedDart(ctx, avaLineX0 + 1, ly, -1, 0, 5.2, 2.7, 1.3, avaStroke, null, 0);
-          ctx.textAlign = 'right';
-          ctx.fillStyle = avaStroke;
-          ctx.fillText(avaLbl, W - 6, ly + 0.5);
-
           ctx.restore();
         }
 

@@ -354,11 +354,8 @@
 
     <!-- L1 Main Instrument Shell -->
     <main class="instrument-shell" data-i18n-aria="workspace_aria">
-      <!-- Clean Meta Row: Raga Formula + Pitch Accuracy (no duplicate indicators) -->
+      <!-- Pitch Accuracy Meta Row (hidden whenever idle) -->
       <div id="stageMetaBar" class="stage-meta-bar">
-        <div class="stage-raga-summary">
-          <span id="stageRagaFormula" class="stage-raga-formula"></span>
-        </div>
         <div class="stage-meta-right">
           <span id="sessionAccuracyStat" class="accuracy-stat" data-i18n="accuracy_empty" hidden>ശ്രുതി കൃത്യത: –</span>
         </div>
@@ -439,6 +436,26 @@
                 </span>
               </div>
             </div>
+          </div>
+
+          <!-- Arohanam / Avarohanam sequences positioned below the Swara Chakram (arrow colors double as edge legend) -->
+          <div id="clockScaleSeq" class="clock-scale-seq" aria-live="polite">
+            <span class="clock-scale-lbl is-aro">
+              <svg class="clock-scale-arr" viewBox="0 0 14 8" aria-hidden="true">
+                <line x1="1" y1="4" x2="10.5" y2="4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M8.5 1.3L13 4L8.5 6.7L9.8 4Z" fill="currentColor"/>
+              </svg>
+              <span data-i18n="clock_aro">ആരോഹണം</span>
+            </span>
+            <span id="clockAroNotes" class="clock-scale-notes"></span>
+            <span class="clock-scale-lbl is-ava">
+              <svg class="clock-scale-arr" viewBox="0 0 14 8" aria-hidden="true">
+                <line x1="3.5" y1="4" x2="13" y2="4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M5.5 1.3L1 4L5.5 6.7L4.2 4Z" fill="currentColor"/>
+              </svg>
+              <span data-i18n="clock_ava">അവരോഹണം</span>
+            </span>
+            <span id="clockAvaNotes" class="clock-scale-notes"></span>
           </div>
 
           <!-- Ragam Identifying Mode Rotation Bar (sits cleanly beneath dial during Record / Record Paused) -->
@@ -594,23 +611,10 @@
               <span id="rdAutoPauseText" class="rd-autopause-text"></span>
             </div>
 
-            <div class="rd-summary-bar">
-              <div id="rdHeaderTools" class="rd-top-right">
-                <select id="rdRagaPool" class="rd-pool-select" aria-label="Raga Pool" data-bubble-key="tip_rd_pool">
-                  <option value="film50" selected data-i18n="rd_pool_film50">പ്രധാന 60</option>
-                  <option value="all" data-i18n="rd_pool_all">എല്ലാം (223)</option>
-                </select>
-                <button id="btnRdReset" class="rd-mini-btn" type="button" data-bubble-key="tip_rd_reset">
-                  <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-reset"/></svg>
-                  <span data-i18n="rd_reset_btn">മായ്ക്കുക</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Scale Evidence Strip: Row 1 Swara Set + Row 2 Signature Subsequences -->
+            <!-- Scale Evidence Strip: Row 1 Swara Set + Row 2 Popular & Identified Signature Phrases -->
             <div id="rdEvidenceStrip" class="rd-evidence-strip">
               <div id="rdFamilyBar" class="rd-family-bar" aria-live="polite">
-                <span><span data-i18n="rd_family_label">സ്വരക്കൂട്ടം:</span> <span id="rdFamilySwaras" class="rd-family-swaras">–</span></span>
+                <span><span data-i18n="rd_family_label">കണ്ടെത്തിയ സ്വരക്കൂട്ടം:</span> <span id="rdFamilySwaras" class="rd-family-swaras">–</span></span>
                 <span id="rdRotationHint" class="rd-rotation-hint"></span>
               </div>
 
@@ -641,6 +645,16 @@
                     <span data-i18n="rd_col_deduced">കണ്ടെത്തിയ സാധ്യതകൾ</span>
                     <span id="rdDeducedCount" class="rd-col-count" aria-live="polite"></span>
                   </span>
+                  <div id="rdHeaderTools" class="rd-top-right">
+                    <select id="rdRagaPool" class="rd-pool-select" aria-label="Raga Pool" data-bubble-key="tip_rd_pool">
+                      <option value="film50" selected data-i18n="rd_pool_film50">പ്രധാന 60</option>
+                      <option value="all" data-i18n="rd_pool_all">എല്ലാം (223)</option>
+                    </select>
+                    <button id="btnRdReset" class="rd-mini-btn" type="button" data-bubble-key="tip_rd_reset">
+                      <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-reset"/></svg>
+                      <span data-i18n="rd_reset_btn">മായ്ക്കുക</span>
+                    </button>
+                  </div>
                 </div>
                 <div id="rdCandidatesList" class="rd-candidates-list" aria-live="polite">
                   <div id="rdAbstainCard" class="rd-abstain-card">
