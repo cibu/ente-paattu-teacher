@@ -2538,18 +2538,20 @@ __APP_BODY_HTML__
         const isRecPaused = ts === 'record_paused';
         const isPlaying = ts === 'playing';
         const isPlayPaused = ts === 'play_paused';
-        const isPaused = isRecPaused || isPlayPaused;
-        const isStopped = ts === 'stopped';
+        const isRecSession = isRec || isRecPaused;
         const onAndroid = isAndroidApp();
 
         document.body.setAttribute('data-transport', ts);
 
         const pauseBtn = document.getElementById('btnTransportPause');
         if (pauseBtn) {
-          pauseBtn.disabled = isStopped;
-          pauseBtn.classList.toggle('is-active', isPaused);
-          pauseBtn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
-          pauseBtn.setAttribute('aria-label', isPaused ? t('transport_resume_aria') : t('transport_pause_aria'));
+          pauseBtn.disabled = !isRecSession;
+          pauseBtn.classList.toggle('is-hidden', !isRecSession);
+          pauseBtn.setAttribute('aria-hidden', isRecSession ? 'false' : 'true');
+          pauseBtn.tabIndex = isRecSession ? 0 : -1;
+          pauseBtn.classList.toggle('is-active', isRecPaused);
+          pauseBtn.setAttribute('aria-pressed', isRecPaused ? 'true' : 'false');
+          pauseBtn.setAttribute('aria-label', isRecPaused ? t('transport_resume_aria') : t('transport_pause_aria'));
         }
 
         const playSeqBtn = document.getElementById('btnPlaySequence');
@@ -2563,7 +2565,6 @@ __APP_BODY_HTML__
           if (lblEl) lblEl.textContent = t(playSeqActive ? 'stop_sequence' : 'play_sequence');
         }
 
-        const isRecSession = isRec || isRecPaused;
         const srcSwitch = document.getElementById('inputSourceSwitch');
         const btnMic = document.getElementById('btnSourceMic');
         const btnTab = document.getElementById('btnSourceTab');

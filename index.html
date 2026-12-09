@@ -689,6 +689,13 @@
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
       flex-shrink: 0;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+    }
+
+    .btn-pause-solo.is-hidden {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
     }
 
     .btn-transport-pause.is-active {
@@ -3942,9 +3949,11 @@
 
         <button
           id="btnTransportPause"
-          class="btn-transport btn-transport-pause btn-pause-solo"
+          class="btn-transport btn-transport-pause btn-pause-solo is-hidden"
           type="button"
           aria-pressed="false"
+          aria-hidden="true"
+          tabindex="-1"
           disabled
           data-i18n-aria="transport_pause_aria"
           data-bubble-key="tip_transport_pause"
@@ -6820,18 +6829,20 @@
         const isRecPaused = ts === 'record_paused';
         const isPlaying = ts === 'playing';
         const isPlayPaused = ts === 'play_paused';
-        const isPaused = isRecPaused || isPlayPaused;
-        const isStopped = ts === 'stopped';
+        const isRecSession = isRec || isRecPaused;
         const onAndroid = isAndroidApp();
 
         document.body.setAttribute('data-transport', ts);
 
         const pauseBtn = document.getElementById('btnTransportPause');
         if (pauseBtn) {
-          pauseBtn.disabled = isStopped;
-          pauseBtn.classList.toggle('is-active', isPaused);
-          pauseBtn.setAttribute('aria-pressed', isPaused ? 'true' : 'false');
-          pauseBtn.setAttribute('aria-label', isPaused ? t('transport_resume_aria') : t('transport_pause_aria'));
+          pauseBtn.disabled = !isRecSession;
+          pauseBtn.classList.toggle('is-hidden', !isRecSession);
+          pauseBtn.setAttribute('aria-hidden', isRecSession ? 'false' : 'true');
+          pauseBtn.tabIndex = isRecSession ? 0 : -1;
+          pauseBtn.classList.toggle('is-active', isRecPaused);
+          pauseBtn.setAttribute('aria-pressed', isRecPaused ? 'true' : 'false');
+          pauseBtn.setAttribute('aria-label', isRecPaused ? t('transport_resume_aria') : t('transport_pause_aria'));
         }
 
         const playSeqBtn = document.getElementById('btnPlaySequence');
@@ -6845,7 +6856,6 @@
           if (lblEl) lblEl.textContent = t(playSeqActive ? 'stop_sequence' : 'play_sequence');
         }
 
-        const isRecSession = isRec || isRecPaused;
         const srcSwitch = document.getElementById('inputSourceSwitch');
         const btnMic = document.getElementById('btnSourceMic');
         const btnTab = document.getElementById('btnSourceTab');
