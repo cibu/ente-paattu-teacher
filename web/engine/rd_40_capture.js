@@ -135,8 +135,9 @@
       function rdOnLivePcm(left, right, meta) {
         const rd = state.ragaDetect;
         if (!rd.isRunning || rd.isPaused || !rd.frontEnd) return;
-        // The app's own Tambura must not be analysed as a song
+        // The app's own Tambura or brief reference Sa preview must not be analysed as a song
         if (rd.sourceMode === 'mic' && state.isDroneOn) return;
+        if (rd.sourceMode === 'mic' && rd.selfToneMuteUntilMs && performance.now() < rd.selfToneMuteUntilMs) return;
         if (meta && typeof meta.totalSamples === 'number') {
           if (rd._tapBaseSamples === undefined || rd._tapBaseSamples === null) {
             rd._tapBaseSamples = Math.max(0, meta.totalSamples - left.length);

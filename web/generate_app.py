@@ -698,6 +698,9 @@ __APP_BODY_HTML__
           chosenRagaLocked: false,
           streamEnded: false,
           lastPrep: null,
+          sigPrep: null,
+          sancharaLedger: null,
+          selfToneMuteUntilMs: 0,
           signatureSubsequences: [],
           sourceMode: null,           // 'mic' | 'tab' | 'file' | null
           stream: null,
@@ -4457,7 +4460,7 @@ __APP_BODY_HTML__
             }
             const nextLvl = maxLvl + 1;
             covered.forEach(b => { if (bins[b] < nextLvl) bins[b] = nextLvl; });
-            item.rTrack = Math.min(rMaxSafe, baseR + maxLvl * 2.8 * sf);
+            item.rTrack = Math.min(rMaxSafe, baseR + maxLvl * 2.2 * sf);
           });
         };
 
@@ -4480,22 +4483,22 @@ __APP_BODY_HTML__
           const isActiveStep = (item.key === activeStepKey);
           const isDimmed = !!(focusKey && !isFocused);
 
-          let strokeW = (1.8 + 3.2 * Math.pow(normW, 0.72)) * sf;
-          if (isFocused) strokeW = Math.max(strokeW, 3.6 * sf);
-          if (isActiveStep) strokeW = Math.max(strokeW, 4.2 * sf);
+          let strokeW = (1.1 + 2.0 * Math.pow(normW, 0.75)) * sf;
+          if (isFocused) strokeW = Math.max(strokeW, 2.7 * sf);
+          if (isActiveStep) strokeW = Math.max(strokeW, 3.2 * sf);
 
           const baseAlpha = pal.isLight
-            ? (0.42 + 0.48 * normW)
-            : (0.44 + 0.48 * normW);
-          const alpha = isActiveStep ? 0.98 : (isFocused ? 0.96 : (isDimmed ? baseAlpha * 0.20 : baseAlpha));
+            ? (0.26 + 0.34 * normW)
+            : (0.28 + 0.36 * normW);
+          const alpha = isActiveStep ? 0.95 : (isFocused ? 0.86 : (isDimmed ? baseAlpha * 0.14 : baseAlpha));
 
           const rTrack = item.rTrack;
           const a0Raw = -Math.PI / 2 + (item.u / 12) * Math.PI * 2 + spinRad;
           const deltaAng = (item.isCW ? 1 : -1) * (item.span / 12) * Math.PI * 2;
           const startPad = 0.065;
           const endTipPad = 0.055;
-          const headLen = Math.max(5.5 * sf, strokeW * 1.40 + 2.4 * sf);
-          const headHalfW = Math.max(2.6 * sf, strokeW * 0.68 + 1.0 * sf);
+          const headLen = Math.max(4.4 * sf, strokeW * 1.25 + 1.8 * sf);
+          const headHalfW = Math.max(2.1 * sf, strokeW * 0.60 + 0.8 * sf);
           const headBackAng = (headLen * 0.72) / Math.max(24, rTrack);
 
           const sgn = item.isCW ? 1 : -1;
@@ -4504,15 +4507,31 @@ __APP_BODY_HTML__
           const aStrokeEnd = aTip - sgn * headBackAng;
           const hasStrokeSpan = (aStrokeEnd - aStart) * sgn > 0.02;
 
-          const rgb = isActiveStep ? pal.sancharaCoreRgb : pal.sancharaRgb;
-          const strokeColor = `rgba(${rgb}, ${alpha.toFixed(2)})`;
+          // Match Swara Chakram directional color language: saffron CW (ascending), teal CCW (descending)
+          const rgb = item.isCW ? pal.sancharaCwRgb : pal.sancharaCcwRgb;
+          const headColor = `rgba(${rgb}, ${alpha.toFixed(2)})`;
+          let arcPaint = headColor;
+          if (hasStrokeSpan) {
+            const sx = cx + Math.cos(aStart) * rTrack;
+            const sy = cy + Math.sin(aStart) * rTrack;
+            const ex = cx + Math.cos(aStrokeEnd) * rTrack;
+            const ey = cy + Math.sin(aStrokeEnd) * rTrack;
+            if (Math.hypot(ex - sx, ey - sy) >= 4) {
+              const tailAlpha = alpha * (isActiveStep ? 0.45 : (isFocused ? 0.36 : 0.22));
+              const grad = ctx.createLinearGradient(sx, sy, ex, ey);
+              grad.addColorStop(0, `rgba(${pal.sancharaTailRgb}, ${tailAlpha.toFixed(2)})`);
+              grad.addColorStop(0.55, `rgba(${rgb}, ${(alpha * 0.72).toFixed(2)})`);
+              grad.addColorStop(1, headColor);
+              arcPaint = grad;
+            }
+          }
 
           // Audition halo behind live-sounding step transition
           if (isActiveStep && hasStrokeSpan) {
             ctx.beginPath();
             ctx.arc(cx, cy, rTrack, aStart, aStrokeEnd, !item.isCW);
-            ctx.strokeStyle = pal.sancharaHalo;
-            ctx.lineWidth = strokeW + 3.4 * sf;
+            ctx.strokeStyle = item.isCW ? pal.sancharaCwHalo : pal.sancharaCcwHalo;
+            ctx.lineWidth = strokeW + 2.8 * sf;
             ctx.lineCap = 'round';
             ctx.stroke();
           }
@@ -4520,20 +4539,19 @@ __APP_BODY_HTML__
           if (hasStrokeSpan) {
             ctx.beginPath();
             ctx.arc(cx, cy, rTrack, aStart, aStrokeEnd, !item.isCW);
-            ctx.strokeStyle = strokeColor;
+            ctx.strokeStyle = arcPaint;
             ctx.lineWidth = strokeW;
             ctx.lineCap = 'round';
             ctx.stroke();
           }
 
-          // Integrated calligraphic arrival arrowhead aligned along arc tangent at aTip
+          // Integrated arrival arrowhead aligned along arc tangent at aTip
           const ux = -Math.sin(aTip) * sgn;
           const uy = Math.cos(aTip) * sgn;
-          // Anchor dart so its tip lands right on aTip
           const dartCenterAng = aTip - sgn * ((headLen * 0.48) / Math.max(24, rTrack));
           const hx = cx + Math.cos(dartCenterAng) * rTrack;
           const hy = cy + Math.sin(dartCenterAng) * rTrack;
-          drawNotchedDart(ctx, hx, hy, ux, uy, headLen, headHalfW, headLen * 0.22, strokeColor, null, 0);
+          drawNotchedDart(ctx, hx, hy, ux, uy, headLen, headHalfW, headLen * 0.22, headColor, null, 0);
         }
         ctx.restore();
         return ordered.length;
@@ -4636,7 +4654,6 @@ __APP_BODY_HTML__
         const jadeFillText = isLight ? '#FFFFFF' : '#0F1814';
         const ochreColor = isLight ? '#8A4F04' : '#F2B957';
         const terraColor = isLight ? '#B43025' : '#F27C6E';
-        const plumAccent = isLight ? '#763085' : '#D8A2F0';
         const cardSurface = isLight ? '#FFFFFF' : '#27201C';
         const inactiveFill = isLight ? '#F5EFE4' : '#1E1815';
         const interiorFill = isLight ? '#FAF6EE' : '#1D1714';
@@ -4679,7 +4696,7 @@ __APP_BODY_HTML__
         const minDim = Math.min(W, availH);
         const sf = Math.max(0.76, Math.min(1.16, minDim / 238));
 
-        const nodeShrink = 1 - 0.055 * sBlend;
+        const nodeShrink = 1 - 0.035 * sBlend;
         const nodeR = Math.round(13.8 * sf * nodeShrink * 10) / 10;
         const saNodeR = Math.round((nodeR + 1.8 * sf) * 10) / 10;
         const inactiveR = Math.round(10.0 * sf * nodeShrink * 10) / 10;
@@ -4687,16 +4704,16 @@ __APP_BODY_HTML__
         const pillH = Math.round(21.0 * sf * nodeShrink);
 
         const envDelta = Math.max(saNodeR, pillW * 0.5);
-        const sancharaExtra = sBlend * (14.5 * sf);
+        const sancharaExtra = sBlend * (11.2 * sf);
         const maxRHoriz = W * 0.5 - pillW * 0.5 - sancharaExtra - 4;
         const maxRVert = availH * 0.5 - (sBlend > 0.01 ? (envDelta + sancharaExtra) : saNodeR) - 4;
-        const targetR = minDim * (0.405 - 0.055 * sBlend);
+        const targetR = minDim * (0.405 - 0.042 * sBlend);
         const R = Math.max(58, Math.min(targetR, maxRHoriz, maxRVert));
 
         const rEnv = R + envDelta;
-        const rLane1 = rEnv + 4.8 * sf;
-        const rLane2 = rEnv + 11.0 * sf;
-        const rMaxSafe = Math.min(cx, cy - 3, H - botPad - cy) - 3.5;
+        const rLane1 = rEnv + 4.0 * sf;
+        const rLane2 = rEnv + 8.8 * sf;
+        const rMaxSafe = Math.min(cx, cy - 3, H - botPad - cy) - 3.0;
         const rPitch = Math.max(32, R - Math.round(19.5 * sf * nodeShrink));
         const hubClearR = Math.max(24 * sf * nodeShrink, R * 0.30);
 
@@ -4710,9 +4727,11 @@ __APP_BODY_HTML__
           aroStroke,
           avaEdge,
           avaStroke,
-          sancharaRgb: isLight ? '118, 48, 133' : '216, 162, 240',
-          sancharaCoreRgb: isLight ? '158, 62, 179' : '242, 212, 255',
-          sancharaHalo: isLight ? 'rgba(118, 48, 133, 0.24)' : 'rgba(216, 162, 240, 0.28)'
+          sancharaCwRgb: isLight ? '179, 71, 0' : '245, 158, 61',
+          sancharaCcwRgb: isLight ? '14, 94, 115' : '86, 198, 223',
+          sancharaTailRgb: isLight ? '120, 108, 98' : '186, 175, 164',
+          sancharaCwHalo: isLight ? 'rgba(179, 71, 0, 0.20)' : 'rgba(245, 158, 61, 0.24)',
+          sancharaCcwHalo: isLight ? 'rgba(14, 94, 115, 0.20)' : 'rgba(86, 198, 223, 0.24)'
         };
 
         const clockSlots = getActiveClockSlots();
@@ -4730,7 +4749,7 @@ __APP_BODY_HTML__
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        // Layer 1: Sleek Rounded Radial Chroma Bars (extending inward from R in Detective / active Record session)
+        // Layer 1: Conical Radial Chroma Wedges (annular sectors tapering inward from R toward center)
         if (inDetectiveCtx && (rd.chroma12Absolute || rd.chroma12Relative)) {
           const liveTabAuto = rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && Number.isInteger(rd.detectedTonicPc);
           const clockTonicPc = liveTabAuto ? rd.detectedTonicPc : rdGetSelectedScalePc();
@@ -4741,43 +4760,39 @@ __APP_BODY_HTML__
             const maxVal = Math.max(0.001, ...rel12);
             const rotActive = !!(rd.rotationFilterActive && rd.rotationTopMask);
             const spinRad = state.clockPetalSpinRad || 0;
-            const barWidth = Math.max(4.4, 6.2 * sf * nodeShrink);
-            const rFloor = Math.max(16, R * 0.24);
-            const rOuter = R - 1;
-            const maxSpan = Math.max(12, rOuter - rFloor);
+            const rFloor = Math.max(10, R * 0.18);
 
             ctx.save();
-            ctx.lineCap = 'round';
+            ctx.lineCap = 'butt';
             for (let sem = 0; sem < 12; sem++) {
               const norm = rel12[sem] / maxVal;
               if (norm < 0.06) continue;
               const isTopNote = rotActive && ((rd.rotationTopMask & (1 << sem)) !== 0);
-              const alphaScale = rotActive ? (isTopNote ? 1.15 : 0.38) : 1.0;
+              const alphaScale = rotActive ? (isTopNote ? 1.15 : 0.42) : 1.0;
               const ang = -Math.PI / 2 + (sem / 12) * Math.PI * 2 + spinRad;
-              const len = Math.max(6, norm * maxSpan);
-              const rIn = Math.max(rFloor, rOuter - len);
+              const petalLen = Math.max(4, norm * (R - rFloor - 4));
+              const rInner = Math.max(rFloor, R - petalLen);
               const inSelRaga = ragaMask[sem] === 1;
 
               ctx.beginPath();
-              ctx.moveTo(cx + Math.cos(ang) * rOuter, cy + Math.sin(ang) * rOuter);
-              ctx.lineTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
+              ctx.arc(cx, cy, (rInner + R) * 0.5, ang - 0.16, ang + 0.16);
               if (sem === 0) {
-                const a = Math.min(0.85, (0.28 + norm * 0.44) * alphaScale);
+                const a = Math.min(0.85, (0.20 + norm * 0.38) * alphaScale);
                 ctx.strokeStyle = isLight ? `rgba(21, 111, 75, ${a.toFixed(2)})` : `rgba(77, 212, 154, ${a.toFixed(2)})`;
               } else if (inSelRaga) {
-                const a = Math.min(0.82, (0.24 + norm * 0.42) * alphaScale);
+                const a = Math.min(0.80, (0.16 + norm * 0.34) * alphaScale);
                 ctx.strokeStyle = isLight ? `rgba(21, 83, 102, ${a.toFixed(2)})` : `rgba(112, 199, 222, ${a.toFixed(2)})`;
               } else {
-                const a = Math.min(0.76, (0.22 + norm * 0.36) * alphaScale);
+                const a = Math.min(0.75, (0.16 + norm * 0.30) * alphaScale);
                 ctx.strokeStyle = isLight ? `rgba(180, 48, 37, ${a.toFixed(2)})` : `rgba(242, 124, 110, ${a.toFixed(2)})`;
               }
-              ctx.lineWidth = barWidth;
+              ctx.lineWidth = Math.max(3, petalLen);
               ctx.stroke();
 
               // Crisp endpoint dot for the <= 7 top frequent notes in rotated mode
               if (isTopNote) {
-                const bx = cx + Math.cos(ang) * Math.max(rFloor, rIn);
-                const by = cy + Math.sin(ang) * Math.max(rFloor, rIn);
+                const bx = cx + Math.cos(ang) * rInner;
+                const by = cy + Math.sin(ang) * rInner;
                 ctx.beginPath();
                 ctx.arc(bx, by, 2.5, 0, Math.PI * 2);
                 ctx.fillStyle = sem === 0 ? jadeColor : (inSelRaga ? avaStroke : terraColor);
@@ -4878,6 +4893,13 @@ __APP_BODY_HTML__
         const auditionActivePc = (pa && pa.active && pa.pcs && pa.activeStepIdx >= 0 && pa.activeStepIdx < pa.pcs.length)
           ? (((pa.pcs[pa.activeStepIdx] % 12) + 12) % 12)
           : -1;
+        let auditionRingColor = commonRim;
+        if (auditionActivePc >= 0 && pa.activeStepIdx >= 1) {
+          const prevPc = ((pa.pcs[pa.activeStepIdx - 1] % 12) + 12) % 12;
+          const cwSteps = (auditionActivePc - prevPc + 12) % 12;
+          const ccwSteps = (prevPc - auditionActivePc + 12) % 12;
+          auditionRingColor = (cwSteps < ccwSteps || (cwSteps === ccwSteps && prevPc < auditionActivePc)) ? aroStroke : avaStroke;
+        }
 
         // Clean single-color node rim helper (neutral slate for Common, bold chromatic for Aro-only / Ava-only)
         const strokeVariantRim = (drawPathFn, v) => {
@@ -4921,7 +4943,7 @@ __APP_BODY_HTML__
             if (isAuditionSlot) {
               ctx.beginPath();
               ctx.arc(nx, ny, r + 3.2 * sf, 0, Math.PI * 2);
-              ctx.strokeStyle = plumAccent;
+              ctx.strokeStyle = auditionRingColor;
               ctx.lineWidth = 2.2 * sf;
               ctx.stroke();
             }
@@ -5006,7 +5028,7 @@ __APP_BODY_HTML__
 
             if (isAuditionSlot) {
               traceRoundedStadiumPath(ctx, x0 - 2.6 * sf, y0 - 2.6 * sf, pillW + 5.2 * sf, pillH + 5.2 * sf, pillR + 2.6 * sf);
-              ctx.strokeStyle = plumAccent;
+              ctx.strokeStyle = auditionRingColor;
               ctx.lineWidth = 2.0 * sf;
               ctx.stroke();
             }
@@ -6937,12 +6959,20 @@ __RD_ENGINE_JS__
 
         const top = rd.candidates && rd.candidates.length > 0 ? rd.candidates[0] : null;
         const isSrutiLocked = rd.srutiLock !== 'auto' && Number.isInteger(Number(rd.srutiLock)) && SCALES[Number(rd.srutiLock)];
+        const hasChroma = !!(rd.chroma12Absolute || rd.chroma12Relative);
+        const useSelection = !!(rd.viewSyncedToSelection && hasChroma);
+        const viewTonicPc = useSelection
+          ? rdGetSelectedScalePc()
+          : (Number.isInteger(rd.detectedTonicPc) ? rd.detectedTonicPc : rdGetSelectedScalePc());
 
         if (tonicValEl) {
-          if (top) {
-            const tuneStr = Math.abs(rd.tuningOffsetCents) >= 5
-              ? ` (${rd.tuningOffsetCents > 0 ? '+' : ''}${rd.tuningOffsetCents}¢)`
-              : '';
+          const tuneStr = Math.abs(rd.tuningOffsetCents) >= 5
+            ? ` (${rd.tuningOffsetCents > 0 ? '+' : ''}${rd.tuningOffsetCents}¢)`
+            : '';
+          if (useSelection && SCALES[viewTonicPc]) {
+            const selScale = SCALES[viewTonicPc];
+            tonicValEl.textContent = `${selScale.name} (${getScaleKattai(selScale)})${tuneStr}`;
+          } else if (top) {
             tonicValEl.textContent = `${top.scaleObj.name} (${getScaleKattai(top.scaleObj)})${tuneStr}`;
           } else if (isSrutiLocked) {
             const lockedScale = SCALES[Number(rd.srutiLock)];
@@ -6969,13 +6999,6 @@ __RD_ENGINE_JS__
         }
 
         renderRagaDetectorChromaStrip();
-
-        // Compute the unified view tonic for signature subsequences (matches Swara Clock & chroma strip)
-        const hasChroma = !!(rd.chroma12Absolute || rd.chroma12Relative);
-        const useSelection = !!(rd.viewSyncedToSelection && hasChroma);
-        const viewTonicPc = useSelection
-          ? rdGetSelectedScalePc()
-          : (Number.isInteger(rd.detectedTonicPc) ? rd.detectedTonicPc : rdGetSelectedScalePc());
         renderRagaDetectorSignaturePhrases(viewTonicPc);
 
         if (familyBar && familySwarasEl && rotationHintEl) {
@@ -6995,6 +7018,20 @@ __RD_ENGINE_JS__
               n: topCount,
               count: v.rotationMatchCount || 0
             });
+          } else if (rd.chosenRagaLocked && useSelection && rd.chroma12Absolute) {
+            const selTop = rdExtractTopFrequentNotes(rd.chroma12Absolute, viewTonicPc);
+            const selModel = rdFindModelForRagaId(state.ragaId);
+            familyBar.classList.add('visible');
+            if (familyLabelEl) {
+              familyLabelEl.className = 'rd-family-lbl';
+              familyLabelEl.setAttribute('data-i18n', 'rd_family_label');
+              familyLabelEl.textContent = t('rd_family_label');
+            }
+            familySwarasEl.textContent = selTop.mask
+              ? formatSwaraMaskLocalized(selTop.mask, selModel && selModel.swaraBySemitone)
+              : formatSwaraSequenceText(getActiveRaga().arohanam);
+            const hasRot = (rd.candidates || []).some(c => c.isRotationPeer);
+            rotationHintEl.textContent = hasRot ? t('rd_hint_grahabhedam') : t('rd_hint_possibilities');
           } else if (top && v.state !== 'cannot_tell') {
             familyBar.classList.add('visible');
             if (familyLabelEl) {
@@ -7126,9 +7163,14 @@ __RD_ENGINE_JS__
         if (!ragaId || !scaleId) return;
         stopPhraseAudition();
         state.scaleId = scaleId;
-        if (state.ragaDetect) {
-          state.ragaDetect.viewSyncedToSelection = true;
-          state.ragaDetect.chosenRagaLocked = true;
+        const rd = state.ragaDetect;
+        if (rd) {
+          rd.viewSyncedToSelection = true;
+          rd.chosenRagaLocked = true;
+          // Re-analyze existing captured notes immediately for the newly chosen raga + pitch without stopping capture
+          if (rd.notes && rd.notes.length >= 6) {
+            computeRagaDetectorResults();
+          }
         }
         rdRecordRecentSelection(ragaId, scaleId, opts.source || 'deduced');
         renderScalePills();
@@ -7136,11 +7178,12 @@ __RD_ENGINE_JS__
         if (state.isDroneOn) {
           startTamburaDrone();
         } else {
-          if (state.transportState === 'recording' && state.ragaDetect.sourceMode === 'mic') {
-            transportPause();
+          if (state.transportState === 'recording' && rd && rd.sourceMode === 'mic') {
+            // Briefly gate mic detector ingestion during the 0.75s reference Sa cue so analysis keeps running cleanly
+            rd.selfToneMuteUntilMs = performance.now() + 900;
           }
-          const tuneCents = (state.ragaDetect && (state.ragaDetect.chroma12Absolute || state.ragaDetect.isRunning))
-            ? (state.ragaDetect.tuningOffsetCents || 0)
+          const tuneCents = (rd && (rd.chroma12Absolute || rd.isRunning))
+            ? (rd.tuningOffsetCents || 0)
             : 0;
           const tunedSaHz = getBaseSaHz() * Math.pow(2, tuneCents / 1200);
           playReferenceSwaraTone(tunedSaHz, 0.75, 'S');

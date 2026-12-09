@@ -1330,11 +1330,12 @@
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      font-size: 0.64rem;
-      font-weight: 700;
-      color: var(--accent-plum);
+      font-size: 0.62rem;
+      font-weight: 600;
+      color: var(--text-muted);
       white-space: nowrap;
       line-height: 1.2;
+      opacity: 0.88;
     }
 
     .clock-caption-sanchara[hidden] {
@@ -1342,8 +1343,8 @@
     }
 
     .clock-sanchara-ic {
-      width: 13px;
-      height: 8px;
+      width: 15px;
+      height: 9px;
       flex-shrink: 0;
     }
 
@@ -2586,15 +2587,15 @@
     .rd-phrase-chip {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      height: 28px;
-      padding: 0 9px;
+      gap: 4px;
+      height: 25px;
+      padding: 0 8px;
       border-radius: var(--radius-pill);
-      border: 1px solid var(--border-strong);
-      background: var(--bg-card);
-      color: var(--text-primary);
-      font-size: 0.74rem;
-      font-weight: 700;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 0.71rem;
+      font-weight: 600;
       white-space: nowrap;
       flex-shrink: 0;
       cursor: pointer;
@@ -2604,7 +2605,8 @@
 
     .rd-phrase-chip:hover {
       border-color: var(--accent-brass);
-      background: var(--bg-card-hover);
+      background: var(--bg-card);
+      color: var(--text-primary);
     }
 
     .rd-phrase-chip:focus-visible {

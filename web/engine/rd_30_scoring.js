@@ -91,6 +91,9 @@
         rd.candidates = [];
         rd.allCandidates = [];
         rd.lastPrep = null;
+        rd.sigPrep = null;
+        rd.sancharaLedger = null;
+        rd.selfToneMuteUntilMs = 0;
         rd.isPaused = false;
         rd.chosenRagaLocked = false;
         rd.streamEnded = false;
@@ -204,6 +207,8 @@
           rd.liveSwitchKey = null;
           rd.liveSwitchSec = 0;
           rd.viewSyncedToSelection = false;
+          rd.sigPrep = null;
+          rd.sancharaLedger = null;
           rd.checkpoints = {};
         };
 
@@ -533,6 +538,8 @@
           rd.liveSwitchKey = null;
           rd.liveSwitchSec = 0;
           rd.viewSyncedToSelection = false;
+          rd.sigPrep = null;
+          rd.sancharaLedger = null;
           rd.checkpoints = {};
           return notes.slice(splitIdx);
         }
@@ -1282,55 +1289,76 @@
       }
 
       /**
-       * Extracts top characteristic signature subsequences heard in the current song relative to
-       * `tonicPc`, restricted to `scopeModels` (either the chosen raga or the filtered candidate
-       * sublist). Applies subsumption pruning and mild specificity + rank weighting.
+       * Extracts top characteristic signature subsequences heard across the full current song
+       * (since `rd.songStartFrame`) relative to `tonicPc`, restricted to `scopeModels`.
+       * Keeps a per-song monotonic count ledger and display hysteresis so counts never drop as
+       * the sliding window advances or tuning shifts slightly, and chips do not blink in and out.
        */
       function rdExtractSignatureSubsequences(rd, tonicPc, scopeModels, opts = {}) {
         const maxItems = opts.maxItems || 6;
         if (!rd || !scopeModels || scopeModels.length === 0) return [];
         const t = ((Number(tonicPc) || 0) % 12 + 12) % 12;
 
-        // Reuse the prepared note buffer from computeRagaDetectorResults when available,
-        // or build a fresh one from rd.notes + rd.tuningOffsetCents for direct/offline calls.
-        let prep = rd.lastPrep;
-        if (!prep || prep.n < 3) {
-          const frameSec = rd.frameSec || 0.01;
-          let notes = rd.notes || [];
-          if (rd.sourceMode !== 'file' && notes.length > 0) {
-            const liveMin = notes[notes.length - 1].f - Math.round(RD_LIVE_WINDOW_SEC / frameSec);
-            const winStart = Math.max(rd.songStartFrame || 0, liveMin);
-            let first = notes.length - 1;
-            while (first > 0 && notes[first - 1].f >= winStart) first--;
-            if (first > 0) notes = notes.slice(first);
-          }
-          notes = rdSongNotes(rd, notes);
-          if (!notes || notes.length < 3) return [];
+        const allNotes = rd.notes || [];
+        const songStart = rd.songStartFrame || 0;
+        if (!rd.sancharaLedger || rd.sancharaLedger.songStartFrame !== songStart || allNotes.length < rd.sancharaLedger.lastNotesLen) {
+          rd.sancharaLedger = {
+            songStartFrame: songStart,
+            lastNotesLen: allNotes.length,
+            countsByTonic: new Map(),
+            shownByScope: new Map()
+          };
+          rd.sigPrep = null;
+        } else {
+          rd.sancharaLedger.lastNotesLen = allNotes.length;
+        }
+        const ledger = rd.sancharaLedger;
+        let tonicCounts = ledger.countsByTonic.get(t);
+        if (!tonicCounts) {
+          tonicCounts = new Map();
+          ledger.countsByTonic.set(t, tonicCounts);
+        }
+
+        // Cache prepared full-song notes (not truncated by RD_LIVE_WINDOW_SEC) keyed by song slice & rounded tuning.
+        const tuningCentsRounded = Math.round(rd.tuningOffsetCents || 0);
+        let prep = rd.sigPrep;
+        if (!prep || prep.songStart !== songStart || prep.rawLen !== allNotes.length || prep.tuningCents !== tuningCentsRounded) {
+          let first = 0;
+          while (first < allNotes.length && allNotes[first].f < songStart) first++;
+          const songNotes = rdSongNotes(rd, first > 0 ? allNotes.slice(first) : allNotes);
+          const nLen = songNotes ? songNotes.length : 0;
           const tuningBins = (rd.tuningOffsetCents || 0) / 10;
           prep = {
-            n: notes.length,
-            near: new Int8Array(notes.length),
-            frames: new Float32Array(notes.length),
-            newPhrase: new Uint8Array(notes.length)
+            songStart,
+            rawLen: allNotes.length,
+            tuningCents: tuningCentsRounded,
+            n: nLen,
+            near: new Int8Array(nLen),
+            frames: new Float32Array(nLen),
+            newPhrase: new Uint8Array(nLen)
           };
           let prevBrk = false;
-          for (let i = 0; i < notes.length; i++) {
-            const sAbs = Math.round((notes[i].b - tuningBins) / 10);
+          for (let i = 0; i < nLen; i++) {
+            const sAbs = Math.round((songNotes[i].b - tuningBins) / 10);
             prep.near[i] = ((sAbs % 12) + 12) % 12;
-            prep.frames[i] = notes[i].d;
-            prep.newPhrase[i] = (prevBrk || (notes[i].lead === 1 && i > 0)) ? 1 : 0;
-            prevBrk = notes[i].brk === 1;
+            prep.frames[i] = songNotes[i].d;
+            prep.newPhrase[i] = (prevBrk || (songNotes[i].lead === 1 && i > 0)) ? 1 : 0;
+            prevBrk = songNotes[i].brk === 1;
           }
+          rd.sigPrep = prep;
         }
-
-        const reading = rdNewReading(prep.n);
-        rdReadNotes(prep, t, reading, false);
-        if (reading.len < 3) return [];
 
         let text = '';
-        for (let i = 0; i < reading.len; i++) {
-          text += reading.syms[i] === RD_BOUNDARY ? '|' : String.fromCharCode(65 + reading.syms[i]);
+        if (prep.n >= 3) {
+          const reading = rdNewReading(prep.n);
+          rdReadNotes(prep, t, reading, false);
+          if (reading.len >= 3) {
+            for (let i = 0; i < reading.len; i++) {
+              text += reading.syms[i] === RD_BOUNDARY ? '|' : String.fromCharCode(65 + reading.syms[i]);
+            }
+          }
         }
+        if (!text && tonicCounts.size === 0) return [];
 
         const matchedMap = new Map();
         const uniqueModels = [];
@@ -1345,6 +1373,7 @@
 
         const countCache = new Map();
         const countOccurrences = (needle) => {
+          if (!text) return 0;
           if (countCache.has(needle)) return countCache.get(needle);
           let count = 0;
           let from = text.indexOf(needle);
@@ -1361,8 +1390,11 @@
           const motifs = rdGetModelMotifs(model);
           for (let mi = 0; mi < motifs.length; mi++) {
             const motif = motifs[mi];
-            const count = countOccurrences(motif.key);
+            const rawCount = countOccurrences(motif.key);
+            const prevCount = tonicCounts.get(motif.key) || 0;
+            const count = rawCount > prevCount ? rawCount : prevCount;
             if (count <= 0) continue;
+            if (count !== prevCount) tonicCounts.set(motif.key, count);
             const prev = matchedMap.get(motif.key);
             if (!prev) {
               matchedMap.set(motif.key, {
@@ -1384,8 +1416,12 @@
         const hits = Array.from(matchedMap.values());
         if (hits.length === 0) return [];
 
-        // Subsumption pruning: drop shorter fragment if a longer matched phrase covers almost all its occurrences
+        const scopeKey = `${t}|${uniqueModels.map(m => m.index).sort((a, b) => a - b).join(',')}`;
+        const prevShown = ledger.shownByScope.get(scopeKey) || new Set();
+
+        // Subsumption pruning for newly appearing fragments; already-shown motifs stay eligible so they never blink out.
         const kept = hits.filter(a => {
+          if (prevShown.has(a.key)) return true;
           for (let i = 0; i < hits.length; i++) {
             const b = hits[i];
             if (b.key.length <= a.key.length) continue;
@@ -1403,9 +1439,35 @@
           const rankBoost = 1 + 0.5 / (1 + h.bestRank);
           h.score = h.count * (h.pcs.length - 1.3) * tierBoost * specificityBoost * rankBoost;
         });
-        kept.sort((a, b) => (b.score - a.score) || (b.pcs.length - a.pcs.length) || (b.count - a.count));
+        const byRank = (a, b) => (b.score - a.score) || (b.pcs.length - a.pcs.length) || (b.count - a.count) || (a.key < b.key ? -1 : 1);
+        kept.sort(byRank);
 
-        return kept.slice(0, maxItems).map(h => ({
+        let selected;
+        if (prevShown.size > 0 && kept.length > maxItems) {
+          const retained = kept.filter(h => prevShown.has(h.key)).slice(0, maxItems);
+          const challengers = kept.filter(h => !prevShown.has(h.key));
+          while (retained.length < maxItems && challengers.length > 0) {
+            retained.push(challengers.shift());
+          }
+          // Replace the weakest visible motif only when a challenger leads by a clear 25% margin.
+          for (let ci = 0; ci < challengers.length && retained.length > 0; ci++) {
+            const ch = challengers[ci];
+            const weakest = retained[retained.length - 1];
+            if (ch.score >= weakest.score * 1.25) {
+              retained[retained.length - 1] = ch;
+              retained.sort(byRank);
+            } else {
+              break;
+            }
+          }
+          selected = retained;
+        } else {
+          selected = kept.slice(0, maxItems);
+        }
+        selected.sort(byRank);
+        ledger.shownByScope.set(scopeKey, new Set(selected.map(h => h.key)));
+
+        return selected.map(h => ({
           key: h.key,
           pcs: h.pcs,
           count: h.count,
