@@ -137,7 +137,9 @@ I18N = {
 
         # Swara Clock Canvas
         'clock_aro': 'ആരോഹണം',
+        'clock_both': 'രണ്ടും',
         'clock_ava': 'അവരോഹണം',
+        'clock_sanchara_badge': 'സഞ്ചാരങ്ങൾ',
         'clock_kattai_fmt': '{k} കട്ട',
         'clock_rotate_left': 'ഇടത്തോട്ട്',
         'clock_rotate_right': 'വലത്തോട്ട്',
@@ -362,7 +364,7 @@ I18N = {
         'tip_rd_track_html': 'പാട്ടിൽ എത്ര സമയം വോക്കൽ കിട്ടി, എത്ര താളവാദ്യ ശബ്ദം നീക്കി, എത്ര സംസാരവും ഗ്ലൈഡുകളും ഒഴിവാക്കി എന്നതിന്റെ വിവരം.',
         'tip_clock_eyebrow': 'സ്വര ചക്രം',
         'tip_clock_title': '16 കർണ്ണാടക സ്വരസ്ഥാനങ്ങൾ',
-        'tip_clock_html': 'ഒരൊറ്റ വൃത്തത്തിൽ 16 കർണ്ണാടക സ്വരങ്ങളും കാണിക്കുന്നു. ഏത് സ്വരത്തിലും (അല്ലെങ്കിൽ <strong>സ</strong>-യിൽ) അമർത്തി കേൾക്കാം. ആരോഹണവും അവരോഹണവും വ്യത്യസ്തമാണെങ്കിൽ സ്വർണ്ണവും നീലയും ആരോകളായി കാണിക്കുന്നു.',
+        'tip_clock_html': 'ഒരൊറ്റ വൃത്തത്തിൽ 16 കർണ്ണാടക സ്വരങ്ങളും കാണിക്കുന്നു. ഏത് സ്വരത്തിലും (അല്ലെങ്കിൽ <strong>സ</strong>-യിൽ) അമർത്തി കേൾക്കാം. പൊതുവായ പാത ചാരനിറത്തിലും, ആരോഹണം മാത്രം കാവിയിലും, അവരോഹണം മാത്രം നീലയിലും കാണിക്കുന്നു; കേൾക്കുന്ന സഞ്ചാരങ്ങൾ വൃത്തത്തിനു പുറത്ത് എണ്ണത്തിനനുസരിച്ച് കനമുള്ള പർപ്പിൾ ആർക്കുകളായി തെളിയും.',
         'tip_varisai_eyebrow': 'വരിശകൾ',
         'tip_varisai_title': 'വരിശകൾ തിരഞ്ഞെടുക്കുക',
         'tip_varisai_html': 'തിരഞ്ഞെടുത്ത രാഗത്തിന്റെ <strong>ആരോഹണം &amp; അവരോഹണം</strong>, <strong>സരള വരിശ (1 മുതൽ 14)</strong>, <strong>ജണ്ഡ വരിശ (1 മുതൽ 6)</strong>, <strong>വക്ര വരിശ (1 മുതൽ 6)</strong> എന്നിവയിൽ ഏതും തിരഞ്ഞെടുക്കാം.',
@@ -563,7 +565,9 @@ I18N = {
 
         # Swara Clock Canvas
         'clock_aro': 'Arohanam',
+        'clock_both': 'Both',
         'clock_ava': 'Avarohanam',
+        'clock_sanchara_badge': 'Sancharas',
         'clock_kattai_fmt': '{k} Kattai',
         'clock_rotate_left': 'Left',
         'clock_rotate_right': 'Right',
@@ -788,7 +792,7 @@ I18N = {
         'tip_rd_track_html': 'Shows what fraction of the song carried lead vocals versus filtered percussion, speech, and pitch glides.',
         'tip_clock_eyebrow': 'Swara Clock',
         'tip_clock_title': 'Single-Ring 16-Swarasthana Dial',
-        'tip_clock_html': 'Displays all 16 Carnatic swara variants on a single clean circle. Tap any node (including <strong>Sa</strong>) to hear it. Distinct Arohanam and Avarohanam paths are drawn in brass and teal.',
+        'tip_clock_html': 'Displays all 16 Carnatic swara variants on a single circle. Tap any node (including <strong>Sa</strong>) to hear it. Shared scale paths appear in neutral slate, Arohanam-only in saffron, Avarohanam-only in teal, and detected sancharas as frequency-weighted plum arcs outside the ring.',
         'tip_varisai_eyebrow': 'Varisai Exercise',
         'tip_varisai_title': 'Select Varisai Sequence',
         'tip_varisai_html': 'Choose <strong>Arohanam &amp; Avarohanam</strong>, <strong>Sarali Varisai (1 to 14)</strong>, <strong>Janta Varisai (1 to 6)</strong>, or <strong>Vakra Varisai (1 to 6)</strong> in the active raga.',

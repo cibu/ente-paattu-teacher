@@ -1309,12 +1309,42 @@
       white-space: nowrap;
     }
 
+    .clock-caption-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 1px;
+      max-width: 44%;
+      min-width: 0;
+    }
+
     .clock-caption-sruthi {
-      max-width: 42%;
+      max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       color: var(--text-secondary);
+    }
+
+    .clock-caption-sanchara {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: var(--accent-plum);
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .clock-caption-sanchara[hidden] {
+      display: none !important;
+    }
+
+    .clock-sanchara-ic {
+      width: 13px;
+      height: 8px;
+      flex-shrink: 0;
     }
 
     /* Ragam Identifying Mode Rotation Bar (sits cleanly beneath the dial in Detective mode) */

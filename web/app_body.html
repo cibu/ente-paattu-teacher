@@ -448,13 +448,22 @@
         <section class="clock-well" aria-label="Swara Clock">
           <div class="swara-clock-wrap">
             <canvas id="swaraClockCanvas"></canvas>
-            <!-- Clean static corner caption: Raga + Mela (left) and Sruthi (right); symmetry axis lives ONLY inside canvas -->
+            <!-- Clean static corner caption: Raga + Mela (left) and Sruthi + Sanchara cue (right); symmetry axis lives ONLY inside canvas -->
             <div class="clock-caption">
               <div class="clock-caption-left">
                 <span id="clockCaptionRaga" class="clock-caption-raga"></span>
                 <span id="clockCaptionMela" class="clock-caption-mela"></span>
               </div>
-              <span id="clockCaptionSruthi" class="clock-caption-sruthi"></span>
+              <div class="clock-caption-right">
+                <span id="clockCaptionSruthi" class="clock-caption-sruthi"></span>
+                <span id="clockCaptionSanchara" class="clock-caption-sanchara" hidden>
+                  <svg class="clock-sanchara-ic" viewBox="0 0 16 10" fill="none" aria-hidden="true">
+                    <path d="M1.5 8.2C4.2 2.4 10.6 1.8 13.6 5.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+                    <path d="M11.6 1.8L14.5 5.6L9.9 6.3" fill="currentColor"/>
+                  </svg>
+                  <span data-i18n="clock_sanchara_badge">സഞ്ചാരങ്ങൾ</span>
+                </span>
+              </div>
             </div>
           </div>
 

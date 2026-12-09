@@ -627,7 +627,9 @@ __APP_BODY_HTML__
         lastSequenceStepTime: 0,      // Timestamp of last sequence step (for live speed rescheduling)
         nextSequenceStepFn: null,     // Callback for next sequence step
         sequenceTimers: [],           // Legacy timer list
-        phraseAudition: { active: false, timers: [], chipEl: null },
+        phraseAudition: { active: false, timers: [], chipEl: null, phraseKey: null, pcs: null, activeStepIdx: -1 },
+        hoveredSancharaKey: null,     // Highlighted phrase key on hover/focus in #rdPhrasesRail
+        clockSancharaBlend: 0,        // Smooth 0..1 radial blend when outer sanchara arcs appear/hide
         hoverLeaveTimer: null,        // Grace timer to bridge the 8px gap between note cards on mouse hover
 
         // Audio & Pitch Detection State
@@ -2487,6 +2489,9 @@ __APP_BODY_HTML__
         if (!pa) return;
         const wasActive = pa.active;
         pa.active = false;
+        pa.phraseKey = null;
+        pa.pcs = null;
+        pa.activeStepIdx = -1;
         while (pa.timers.length > 0) clearTimeout(pa.timers.pop());
         if (pa.chipEl) {
           pa.chipEl.classList.remove('is-playing');
@@ -4056,146 +4061,482 @@ __APP_BODY_HTML__
         ctx.closePath();
       }
 
-      function drawDirectedEdgeList(ctx, edges, keyToTrackPt, cx, cy, hubR, strokeStyle, arrowFill) {
-        if (!edges || edges.length === 0) return;
-        ctx.save();
-        ctx.strokeStyle = strokeStyle;
-        ctx.fillStyle = arrowFill;
-        ctx.lineWidth = 1.65;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
+      /** Draws a crisp 4-point notched dart arrowhead with an optional background cutout halo. */
+      function drawNotchedDart(ctx, x, y, ux, uy, aLen, aWid, aNotch, fillStyle, haloStroke, haloWidth) {
+        const px = -uy;
+        const py = ux;
+        const tipX = x + ux * (aLen * 0.52);
+        const tipY = y + uy * (aLen * 0.52);
+        const rearX = x - ux * (aLen * 0.48);
+        const rearY = y - uy * (aLen * 0.48);
+        const notchX = rearX + ux * aNotch;
+        const notchY = rearY + uy * aNotch;
 
-        for (let i = 0; i < edges.length; i++) {
-          const p0 = keyToTrackPt.get(edges[i].k0);
-          const p1 = keyToTrackPt.get(edges[i].k1);
-          if (!p0 || !p1) continue;
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(rearX + px * aWid, rearY + py * aWid);
+        ctx.lineTo(notchX, notchY);
+        ctx.lineTo(rearX - px * aWid, rearY - py * aWid);
+        ctx.closePath();
 
-          const dx = p1.x - p0.x;
-          const dy = p1.y - p0.y;
-          const len = Math.hypot(dx, dy);
-          if (len < 2) continue;
-
-          const nx = dy / len;
-          const ny = -dx / len;
-          const bow = Math.min(8.5, Math.max(4.2, len * 0.135));
-          let ctrlX = (p0.x + p1.x) * 0.5 + nx * bow;
-          let ctrlY = (p0.y + p1.y) * 0.5 + ny * bow;
-
-          const distHub = Math.hypot(ctrlX - cx, ctrlY - cy);
-          const minClearR = hubR + 5;
-          if (distHub < minClearR) {
-            const ux = distHub > 0.5 ? (ctrlX - cx) / distHub : nx;
-            const uy = distHub > 0.5 ? (ctrlY - cy) / distHub : ny;
-            ctrlX = cx + ux * minClearR;
-            ctrlY = cy + uy * minClearR;
-          }
-
-          ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.quadraticCurveTo(ctrlX, ctrlY, p1.x, p1.y);
+        if (haloStroke && haloWidth > 0) {
+          ctx.save();
+          ctx.strokeStyle = haloStroke;
+          ctx.lineWidth = haloWidth;
+          ctx.lineJoin = 'round';
           ctx.stroke();
-
-          const tParam = 0.56;
-          const mt = 1 - tParam;
-          const ax = mt * mt * p0.x + 2 * mt * tParam * ctrlX + tParam * tParam * p1.x;
-          const ay = mt * mt * p0.y + 2 * mt * tParam * ctrlY + tParam * tParam * p1.y;
-          if (Math.hypot(ax - cx, ay - cy) > hubR + 3) {
-            const tx = 2 * mt * (ctrlX - p0.x) + 2 * tParam * (p1.x - ctrlX);
-            const ty = 2 * mt * (ctrlY - p0.y) + 2 * tParam * (p1.y - ctrlY);
-            const tLen = Math.hypot(tx, ty) || 1;
-            const ux = tx / tLen;
-            const uy = ty / tLen;
-            const px = -uy;
-            const py = ux;
-            const aLen = 4.6;
-            const aWid = 2.6;
-            ctx.beginPath();
-            ctx.moveTo(ax + ux * (aLen * 0.55), ay + uy * (aLen * 0.55));
-            ctx.lineTo(ax - ux * (aLen * 0.55) + px * aWid, ay - uy * (aLen * 0.55) + py * aWid);
-            ctx.lineTo(ax - ux * (aLen * 0.55) - px * aWid, ay - uy * (aLen * 0.55) - py * aWid);
-            ctx.closePath();
-            ctx.fill();
-          }
+          ctx.restore();
         }
-        ctx.restore();
+        ctx.fillStyle = fillStyle;
+        ctx.fill();
+      }
+
+      /** Exact radial extent of a Swara Clock slot (exact support function for circle or horizontal stadium pill). */
+      function clockSlotRadialExtent(slot, geom) {
+        if (!slot) return geom.inactiveR;
+        if (slot.variants && slot.variants.length > 1) {
+          const pillR = geom.pillH * 0.5;
+          const halfSeg = Math.max(0, geom.pillW * 0.5 - pillR);
+          return halfSeg * Math.abs(Math.cos(slot.angleRad)) + pillR;
+        }
+        return slot.inRaga ? (slot.slot === 0 ? geom.saNodeR : geom.nodeR) : geom.inactiveR;
+      }
+
+      /** Exact signed-distance hit test for whether point (x, y) lies inside a slot's padded rim. */
+      function pointInsideClockSlot(x, y, slot, geom) {
+        if (!slot) return false;
+        const nx = geom.cx + Math.cos(slot.angleRad) * geom.R;
+        const ny = geom.cy + Math.sin(slot.angleRad) * geom.R;
+        const pad = 1.8 * geom.sf;
+        if (slot.variants && slot.variants.length > 1) {
+          const pillR = geom.pillH * 0.5;
+          const halfSeg = Math.max(0, geom.pillW * 0.5 - pillR);
+          const dx = Math.max(0, Math.abs(x - nx) - halfSeg);
+          const dy = Math.abs(y - ny);
+          return Math.hypot(dx, dy) <= pillR + pad;
+        }
+        const rad = (slot.inRaga ? (slot.slot === 0 ? geom.saNodeR : geom.nodeR) : geom.inactiveR) + pad;
+        return Math.hypot(x - nx, y - ny) <= rad;
+      }
+
+      /** Bisects curve evaluator evalPt(t) to locate exact visible span [tStart, tEnd] between two slot rims. */
+      function findVisibleCurveSpan(evalPt, slot0, slot1, geom) {
+        let lo = 0, hi = 0.5;
+        for (let i = 0; i < 10; i++) {
+          const mid = (lo + hi) * 0.5;
+          const p = evalPt(mid);
+          if (pointInsideClockSlot(p.x, p.y, slot0, geom)) lo = mid;
+          else hi = mid;
+        }
+        const tStart = hi;
+
+        lo = 0.5; hi = 1;
+        for (let i = 0; i < 10; i++) {
+          const mid = (lo + hi) * 0.5;
+          const p = evalPt(mid);
+          if (pointInsideClockSlot(p.x, p.y, slot1, geom)) hi = mid;
+          else lo = mid;
+        }
+        const tEnd = lo;
+        const pStart = evalPt(tStart);
+        const pEnd = evalPt(tEnd);
+        const tMid = (tStart + tEnd) * 0.5;
+        const pMid = evalPt(tMid);
+        const visLen = Math.hypot(pMid.x - pStart.x, pMid.y - pStart.y) + Math.hypot(pEnd.x - pMid.x, pEnd.y - pMid.y);
+        return { tStart, tEnd, tMid, visLen };
       }
 
       /**
-       * Draws asymmetric/vakra raga paths cleanly: any segment traversed forward (u -> v) in
-       * Arohanam AND backward (v -> u) in Avarohanam (e.g. S-R2, R2-M1, M1-P, P-N2, N2-S in Sree)
-       * is rendered once as a crisp straight line matching simple symmetric ragas; only exclusive
-       * or unidirectional vakra edges are rendered as curved brass/teal arrows.
+       * Draws canonical pair-wise raga scale edges with zero duplicate parallel chords:
+       *   - Groups every transition by unordered slot pair {u, v} (at most 1 edge per pair)
+       *   - 3 unmistakable roles: neutral slate Common, burnt saffron Arohanam-only, peacock teal Avarohanam-only
+       *   - Distance-aware inward routing: step=1 follows circle R, step=2 bows cleanly inside intermediate nodes,
+       *     step=5..6 deflects cleanly around the center cent-pill sanctuary (hubClearR)
+       *   - Large, cutout-haloed notched-dart arrowheads centered strictly on the visible open span between nodes
        */
-      function drawAsymmetricRagaPaths(ctx, aroKeys, avaKeys, keyToTrackPt, keyToSlotIdx, cx, cy, hubR, sharedStroke, aroCurve, aroStroke, avaCurve, avaStroke) {
-        const extractEdges = (seq) => {
+      function drawCanonicalRagaPaths(ctx, aroKeys, avaKeys, clockSlots, keyToSlotIdx, geom, pal) {
+        const pairMap = new Map();
+        const ingestSeq = (seq, isAro) => {
           const norm = (seq || []).map(normalizeClockSwaraKey);
-          const out = [];
-          const seen = new Set();
           for (let i = 0; i < norm.length - 1; i++) {
-            const k0 = norm[i];
-            const k1 = norm[i + 1];
-            if (!k0 || !k1 || k0 === k1) continue;
-            const s0 = keyToSlotIdx.get(k0);
-            const s1 = keyToSlotIdx.get(k1);
+            const s0 = keyToSlotIdx.get(norm[i]);
+            const s1 = keyToSlotIdx.get(norm[i + 1]);
             if (s0 === undefined || s1 === undefined || s0 === s1) continue;
-            const dirKey = `${s0}>${s1}`;
-            if (seen.has(dirKey)) continue;
-            seen.add(dirKey);
-            out.push({
-              k0, k1, s0, s1, dirKey,
-              revKey: `${s1}>${s0}`,
-              undirKey: s0 < s1 ? `${s0}-${s1}` : `${s1}-${s0}`
-            });
+            const u = s0 < s1 ? s0 : s1;
+            const v = s0 < s1 ? s1 : s0;
+            const key = `${u}-${v}`;
+            let rec = pairMap.get(key);
+            if (!rec) {
+              rec = { u, v, aroFwd: false, aroRev: false, avaFwd: false, avaRev: false };
+              pairMap.set(key, rec);
+            }
+            const isFwd = (s0 === u);
+            if (isAro) {
+              if (isFwd) rec.aroFwd = true; else rec.aroRev = true;
+            } else {
+              if (isFwd) rec.avaFwd = true; else rec.avaRev = true;
+            }
           }
-          return out;
         };
 
-        const aroEdges = extractEdges(aroKeys);
-        const avaEdges = extractEdges(avaKeys);
-        const avaDirSet = new Set(avaEdges.map(e => e.dirKey));
-        const aroDirSet = new Set(aroEdges.map(e => e.dirKey));
+        ingestSeq(aroKeys, true);
+        ingestSeq(avaKeys, false);
 
-        const sharedDrawn = new Set();
-        const exclusiveAro = [];
-        const exclusiveAva = [];
+        const commonEdges = [];
+        const aroEdges = [];
+        const avaEdges = [];
+        let sharedCount = 0;
+        let commonDirectedCount = 0;
 
-        ctx.save();
-        ctx.strokeStyle = sharedStroke;
-        ctx.lineWidth = 1.4;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        aroEdges.forEach(e => {
-          if (avaDirSet.has(e.revKey)) {
-            if (!sharedDrawn.has(e.undirKey)) {
-              sharedDrawn.add(e.undirKey);
-              const p0 = keyToTrackPt.get(e.k0);
-              const p1 = keyToTrackPt.get(e.k1);
-              if (p0 && p1) {
+        pairMap.forEach(rec => {
+          const hasAro = rec.aroFwd || rec.aroRev;
+          const hasAva = rec.avaFwd || rec.avaRev;
+          if (hasAro && hasAva) {
+            if (rec.aroFwd && rec.avaFwd && !rec.aroRev && !rec.avaRev) {
+              commonEdges.push({ s0: rec.u, s1: rec.v, role: 'common', dir: 'single' });
+              commonDirectedCount++;
+            } else if (rec.aroRev && rec.avaRev && !rec.aroFwd && !rec.avaFwd) {
+              commonEdges.push({ s0: rec.v, s1: rec.u, role: 'common', dir: 'single' });
+              commonDirectedCount++;
+            } else {
+              commonEdges.push({ s0: rec.u, s1: rec.v, role: 'common', dir: 'none' });
+              sharedCount++;
+            }
+          } else if (hasAro) {
+            if (rec.aroFwd && rec.aroRev) {
+              aroEdges.push({ s0: rec.u, s1: rec.v, role: 'aro', dir: 'both' });
+            } else {
+              aroEdges.push({ s0: rec.aroFwd ? rec.u : rec.v, s1: rec.aroFwd ? rec.v : rec.u, role: 'aro', dir: 'single' });
+            }
+          } else if (hasAva) {
+            if (rec.avaFwd && rec.avaRev) {
+              avaEdges.push({ s0: rec.u, s1: rec.v, role: 'ava', dir: 'both' });
+            } else {
+              avaEdges.push({ s0: rec.avaFwd ? rec.u : rec.v, s1: rec.avaFwd ? rec.v : rec.u, role: 'ava', dir: 'single' });
+            }
+          }
+        });
+
+        const { cx, cy, R, sf, hubClearR } = geom;
+
+        // Build exact curve descriptor (circle arc for step=1; distance-aware quadratic Bezier for step>=2)
+        const buildCurve = (e) => {
+          const slot0 = clockSlots[e.s0];
+          const slot1 = clockSlots[e.s1];
+          const p0 = { x: cx + Math.cos(slot0.angleRad) * R, y: cy + Math.sin(slot0.angleRad) * R };
+          const p1 = { x: cx + Math.cos(slot1.angleRad) * R, y: cy + Math.sin(slot1.angleRad) * R };
+          const cwSteps = (e.s1 - e.s0 + 12) % 12;
+          const step = Math.min(cwSteps, 12 - cwSteps);
+
+          if (step === 1) {
+            const isCW = (cwSteps === 1);
+            const a0 = slot0.angleRad;
+            const dAng = isCW ? (Math.PI / 6) : -(Math.PI / 6);
+            return {
+              kind: 'arc',
+              slot0, slot1, a0, dAng, isCW,
+              evalPt: (t) => {
+                const a = a0 + dAng * t;
+                return { x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R };
+              },
+              evalTan: (t) => {
+                const a = a0 + dAng * t;
+                const sgn = isCW ? 1 : -1;
+                return { ux: -Math.sin(a) * sgn, uy: Math.cos(a) * sgn };
+              },
+              stroke: () => {
                 ctx.beginPath();
-                ctx.moveTo(p0.x, p0.y);
-                ctx.lineTo(p1.x, p1.y);
+                ctx.arc(cx, cy, R, a0, a0 + dAng, !isCW);
                 ctx.stroke();
               }
+            };
+          }
+
+          // Shorter-arc midpoint direction unit vector uMid
+          let midSlotFloat;
+          if (step === 6) {
+            // Diametric chord: pick the side with fewer active nodes, tie-break by role
+            let cwAct = 0, ccwAct = 0;
+            for (let k = 1; k < 6; k++) {
+              if (clockSlots[(e.s0 + k) % 12].inRaga) cwAct++;
+              if (clockSlots[(e.s0 - k + 12) % 12].inRaga) ccwAct++;
             }
+            const pickCW = cwAct !== ccwAct ? (cwAct < ccwAct) : (e.role === 'aro');
+            midSlotFloat = (e.s0 + (pickCW ? 3 : 9)) % 12;
           } else {
-            exclusiveAro.push(e);
+            const goCW = (cwSteps <= 6);
+            midSlotFloat = (e.s0 + (goCW ? step * 0.5 : -step * 0.5) + 12) % 12;
           }
-        });
-        ctx.restore();
+          const midAng = -Math.PI / 2 + (midSlotFloat / 12) * Math.PI * 2;
+          const umx = Math.cos(midAng);
+          const umy = Math.sin(midAng);
+          const rChord = R * Math.cos(step * Math.PI / 12);
 
-        avaEdges.forEach(e => {
-          if (!aroDirSet.has(e.revKey)) {
-            exclusiveAva.push(e);
+          let rMid = rChord;
+          if (step === 2) {
+            const sMidIdx = Math.round(midSlotFloat) % 12;
+            const sMid = clockSlots[sMidIdx];
+            const isSplitMid = sMid && sMid.variants && sMid.variants.length > 1;
+            const midIsObstructive = !!(sMid && (sMid.inRaga || isSplitMid));
+            if (midIsObstructive || e.role !== 'common') {
+              const inExt = clockSlotRadialExtent(sMid, geom);
+              const clearTarget = Math.min(0.84 * R, R - inExt - 7.5 * sf);
+              rMid = Math.max(hubClearR + 4 * sf, Math.min(rChord, clearTarget));
+            }
+          } else if (step === 3 || step === 4) {
+            const pull = e.role === 'common' ? 0 : 4.5 * sf;
+            rMid = Math.max(hubClearR + 5 * sf, rChord - pull);
+          } else {
+            // step === 5 or 6: push cleanly around center cent-pill sanctuary
+            const roleSep = e.role === 'aro' ? 3.5 * sf : (e.role === 'ava' ? -2.0 * sf : 0);
+            rMid = Math.max(rChord, hubClearR + 6.5 * sf + roleSep);
           }
-        });
 
-        drawDirectedEdgeList(ctx, exclusiveAro, keyToTrackPt, cx, cy, hubR, aroCurve, aroStroke);
-        drawDirectedEdgeList(ctx, exclusiveAva, keyToTrackPt, cx, cy, hubR, avaCurve, avaStroke);
-        return {
-          sharedCount: sharedDrawn.size,
-          exclusiveAroCount: exclusiveAro.length,
-          exclusiveAvaCount: exclusiveAva.length
+          const rCtrl = 2 * rMid - rChord;
+          const ctrlX = cx + umx * rCtrl;
+          const ctrlY = cy + umy * rCtrl;
+
+          return {
+            kind: 'quad',
+            slot0, slot1, p0, p1, ctrlX, ctrlY,
+            evalPt: (t) => {
+              const mt = 1 - t;
+              return {
+                x: mt * mt * p0.x + 2 * mt * t * ctrlX + t * t * p1.x,
+                y: mt * mt * p0.y + 2 * mt * t * ctrlY + t * t * p1.y
+              };
+            },
+            evalTan: (t) => {
+              const mt = 1 - t;
+              const tx = 2 * mt * (ctrlX - p0.x) + 2 * t * (p1.x - ctrlX);
+              const ty = 2 * mt * (ctrlY - p0.y) + 2 * t * (p1.y - ctrlY);
+              const len = Math.hypot(tx, ty) || 1;
+              return { ux: tx / len, uy: ty / len };
+            },
+            stroke: () => {
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y);
+              ctx.quadraticCurveTo(ctrlX, ctrlY, p1.x, p1.y);
+              ctx.stroke();
+            }
+          };
         };
+
+        const renderGroup = (edges, strokeColor, arrowColor, lineWidth) => {
+          if (!edges || edges.length === 0) return;
+          ctx.save();
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = lineWidth;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          for (let i = 0; i < edges.length; i++) {
+            const e = edges[i];
+            const c = buildCurve(e);
+            c.stroke();
+
+            if (e.dir === 'none') continue;
+
+            const span = findVisibleCurveSpan(c.evalPt, c.slot0, c.slot1, geom);
+            if (span.visLen < 7 * sf) continue;
+
+            if (e.dir === 'single') {
+              const pt = c.evalPt(span.tMid);
+              const tan = c.evalTan(span.tMid);
+              const aLen = Math.max(6.8 * sf, Math.min(9.2 * sf, span.visLen * 0.54));
+              const aWid = aLen * 0.50;
+              const aNotch = aLen * 0.26;
+              drawNotchedDart(ctx, pt.x, pt.y, tan.ux, tan.uy, aLen, aWid, aNotch, arrowColor, pal.interiorFill, 2.2 * sf);
+            } else if (e.dir === 'both') {
+              // Bidirectional exclusive vakra pair: two opposed notched darts centered symmetrically (◄ ►)
+              const aLen = Math.max(5.2 * sf, Math.min(6.4 * sf, span.visLen * 0.34));
+              const aWid = aLen * 0.52;
+              const aNotch = aLen * 0.24;
+              const dt = Math.min((span.tEnd - span.tStart) * 0.24, ((aLen * 0.55 + 1.4 * sf) / Math.max(10, span.visLen)) * (span.tEnd - span.tStart));
+              const tA = Math.max(span.tStart + 0.05, span.tMid - dt);
+              const tB = Math.min(span.tEnd - 0.05, span.tMid + dt);
+              const pA = c.evalPt(tA), tanA = c.evalTan(tA);
+              const pB = c.evalPt(tB), tanB = c.evalTan(tB);
+              drawNotchedDart(ctx, pA.x, pA.y, -tanA.ux, -tanA.uy, aLen, aWid, aNotch, arrowColor, pal.interiorFill, 2.0 * sf);
+              drawNotchedDart(ctx, pB.x, pB.y, tanB.ux, tanB.uy, aLen, aWid, aNotch, arrowColor, pal.interiorFill, 2.0 * sf);
+            }
+          }
+          ctx.restore();
+        };
+
+        // Z-order inside Layer 2: neutral slate Common first, then vibrant Saffron Aro, then Teal Ava
+        renderGroup(commonEdges, pal.commonStroke, pal.commonArrow, 1.55 * sf);
+        renderGroup(aroEdges, pal.aroEdge, pal.aroStroke, 2.25 * sf);
+        renderGroup(avaEdges, pal.avaEdge, pal.avaStroke, 2.25 * sf);
+
+        return {
+          sharedCount,
+          commonDirectedCount,
+          exclusiveAroCount: aroEdges.length,
+          exclusiveAvaCount: avaEdges.length
+        };
+      }
+
+      /**
+       * Draws frequency-weighted outer Sanchara (സഞ്ചാരങ്ങൾ) arcs strictly outside all 12 swara nodes (rEnv):
+       *   - Lane 1 (inner outer halo): Clockwise / ascending transitions
+       *   - Lane 2 (outermost halo): Counter-clockwise / descending transitions
+       *   - Stroke thickness & opacity scale with transition count across active signature subsequences
+       *   - Hovering or auditioning a phrase chip focuses its arcs and pulses the active step
+       */
+      function drawOuterSancharaArcs(ctx, phrases, geom, pal, spinRad, focusKey, auditionState) {
+        if (!phrases || phrases.length === 0) return 0;
+        const { cx, cy, sf, rLane1, rLane2, rMaxSafe } = geom;
+
+        // Aggregate consecutive transitions u -> v weighted by phrase count
+        const transMap = new Map();
+        let maxWeight = 0;
+        for (let pi = 0; pi < phrases.length; pi++) {
+          const p = phrases[pi];
+          const pcs = p && p.pcs;
+          if (!pcs || pcs.length < 2) continue;
+          const cnt = Math.max(1, Number(p.count) || 1);
+          for (let i = 0; i < pcs.length - 1; i++) {
+            const u = ((pcs[i] % 12) + 12) % 12;
+            const v = ((pcs[i + 1] % 12) + 12) % 12;
+            if (u === v) continue;
+            const key = `${u}>${v}`;
+            let rec = transMap.get(key);
+            if (!rec) {
+              const cwSteps = (v - u + 12) % 12;
+              const ccwSteps = (u - v + 12) % 12;
+              const isCW = cwSteps < ccwSteps || (cwSteps === ccwSteps && u < v);
+              const span = isCW ? cwSteps : ccwSteps;
+              rec = { u, v, key, isCW, span, weight: 0, phraseKeys: new Set() };
+              transMap.set(key, rec);
+            }
+            rec.weight += cnt;
+            rec.phraseKeys.add(p.key);
+            if (rec.weight > maxWeight) maxWeight = rec.weight;
+          }
+        }
+        if (transMap.size === 0 || maxWeight <= 0) return 0;
+
+        // Active audition transition key (if currently playing a phrase step >= 1)
+        let activeStepKey = null;
+        if (auditionState && auditionState.active && auditionState.pcs && auditionState.activeStepIdx >= 1) {
+          const prevPc = ((auditionState.pcs[auditionState.activeStepIdx - 1] % 12) + 12) % 12;
+          const curPc = ((auditionState.pcs[auditionState.activeStepIdx] % 12) + 12) % 12;
+          if (prevPc !== curPc) activeStepKey = `${prevPc}>${curPc}`;
+        }
+
+        // Filter and cap to at most 8 highest-frequency overview arcs (always preserving focused phrase arcs)
+        const all = Array.from(transMap.values()).filter(r => r.span <= 5 || (focusKey && r.phraseKeys.has(focusKey)));
+        all.sort((a, b) => (b.weight - a.weight) || (a.span - b.span));
+
+        const kept = [];
+        const keptKeys = new Set();
+        for (let i = 0; i < all.length; i++) {
+          const r = all[i];
+          const inFocus = !!(focusKey && r.phraseKeys.has(focusKey));
+          if (inFocus || (kept.length < 8 && r.weight >= maxWeight * 0.14)) {
+            kept.push(r);
+            keptKeys.add(r.key);
+          }
+        }
+        if (kept.length === 0) return 0;
+
+        // Assign non-overlapping radii per lane (sort shortest span first so stepwise sits closest to ring)
+        const placeLane = (laneItems, baseR) => {
+          laneItems.sort((a, b) => (a.span - b.span) || (b.weight - a.weight));
+          const bins = new Uint8Array(24);
+          laneItems.forEach(item => {
+            const covered = [];
+            const steps24 = item.span * 2;
+            const start24 = item.u * 2;
+            let maxLvl = 0;
+            for (let s = 1; s < steps24; s++) {
+              const b = (start24 + (item.isCW ? s : -s) + 24) % 24;
+              covered.push(b);
+              if (bins[b] > maxLvl) maxLvl = bins[b];
+            }
+            const nextLvl = maxLvl + 1;
+            covered.forEach(b => { if (bins[b] < nextLvl) bins[b] = nextLvl; });
+            item.rTrack = Math.min(rMaxSafe, baseR + maxLvl * 2.8 * sf);
+          });
+        };
+
+        const cwItems = kept.filter(r => r.isCW);
+        const ccwItems = kept.filter(r => !r.isCW);
+        placeLane(cwItems, rLane1);
+        placeLane(ccwItems, rLane2);
+
+        // Draw non-focused arcs first, then focused arcs, then active audition step on top
+        const ordered = cwItems.concat(ccwItems).sort((a, b) => {
+          const rank = (x) => (x.key === activeStepKey ? 3 : ((focusKey && x.phraseKeys.has(focusKey)) ? 2 : 1));
+          return rank(a) - rank(b) || (a.weight - b.weight);
+        });
+
+        ctx.save();
+        for (let i = 0; i < ordered.length; i++) {
+          const item = ordered[i];
+          const normW = Math.min(1, item.weight / maxWeight);
+          const isFocused = !!(focusKey && item.phraseKeys.has(focusKey));
+          const isActiveStep = (item.key === activeStepKey);
+          const isDimmed = !!(focusKey && !isFocused);
+
+          let strokeW = (1.8 + 3.2 * Math.pow(normW, 0.72)) * sf;
+          if (isFocused) strokeW = Math.max(strokeW, 3.6 * sf);
+          if (isActiveStep) strokeW = Math.max(strokeW, 4.2 * sf);
+
+          const baseAlpha = pal.isLight
+            ? (0.42 + 0.48 * normW)
+            : (0.44 + 0.48 * normW);
+          const alpha = isActiveStep ? 0.98 : (isFocused ? 0.96 : (isDimmed ? baseAlpha * 0.20 : baseAlpha));
+
+          const rTrack = item.rTrack;
+          const a0Raw = -Math.PI / 2 + (item.u / 12) * Math.PI * 2 + spinRad;
+          const deltaAng = (item.isCW ? 1 : -1) * (item.span / 12) * Math.PI * 2;
+          const startPad = 0.065;
+          const endTipPad = 0.055;
+          const headLen = Math.max(5.5 * sf, strokeW * 1.40 + 2.4 * sf);
+          const headHalfW = Math.max(2.6 * sf, strokeW * 0.68 + 1.0 * sf);
+          const headBackAng = (headLen * 0.72) / Math.max(24, rTrack);
+
+          const sgn = item.isCW ? 1 : -1;
+          const aStart = a0Raw + sgn * startPad;
+          const aTip = a0Raw + deltaAng - sgn * endTipPad;
+          const aStrokeEnd = aTip - sgn * headBackAng;
+          const hasStrokeSpan = (aStrokeEnd - aStart) * sgn > 0.02;
+
+          const rgb = isActiveStep ? pal.sancharaCoreRgb : pal.sancharaRgb;
+          const strokeColor = `rgba(${rgb}, ${alpha.toFixed(2)})`;
+
+          // Audition halo behind live-sounding step transition
+          if (isActiveStep && hasStrokeSpan) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, rTrack, aStart, aStrokeEnd, !item.isCW);
+            ctx.strokeStyle = pal.sancharaHalo;
+            ctx.lineWidth = strokeW + 3.4 * sf;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+
+          if (hasStrokeSpan) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, rTrack, aStart, aStrokeEnd, !item.isCW);
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = strokeW;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+
+          // Integrated calligraphic arrival arrowhead aligned along arc tangent at aTip
+          const ux = -Math.sin(aTip) * sgn;
+          const uy = Math.cos(aTip) * sgn;
+          // Anchor dart so its tip lands right on aTip
+          const dartCenterAng = aTip - sgn * ((headLen * 0.48) / Math.max(24, rTrack));
+          const hx = cx + Math.cos(dartCenterAng) * rTrack;
+          const hy = cy + Math.sin(dartCenterAng) * rTrack;
+          drawNotchedDart(ctx, hx, hy, ux, uy, headLen, headHalfW, headLen * 0.22, strokeColor, null, 0);
+        }
+        ctx.restore();
+        return ordered.length;
       }
 
       // Phone (single-column) layout, where the dial fills the width of its well. Keep in step with
@@ -4277,44 +4618,102 @@ __APP_BODY_HTML__
         const diffSeq = hasDifferingAroAva(raga);
         updateClockCaption(raga, getClockDialScale());
 
-        // AA+ Ivory Manuscript / Tanjore Rosewood Palette
-        const aroStroke = isLight ? '#8F4D05' : '#EBB054';
+        // AA+ Ivory Manuscript / Tanjore Rosewood 3-Role Scale + Amethyst Sanchara Palette
+        const commonStroke = isLight ? 'rgba(82, 74, 68, 0.62)' : 'rgba(198, 187, 176, 0.56)';
+        const commonArrow = isLight ? '#524A44' : '#C6BBB0';
+        const commonRim = isLight ? '#5C534C' : '#A69B90';
+        const commonLegend = isLight ? '#5C534C' : '#B5A99D';
+        const commonPolyWash = isLight ? 'rgba(92, 83, 76, 0.045)' : 'rgba(181, 168, 157, 0.06)';
+        const aroStroke = isLight ? '#B34700' : '#F59E3D';
+        const aroEdge = isLight ? 'rgba(179, 71, 0, 0.86)' : 'rgba(245, 158, 61, 0.88)';
+        const aroFill = isLight ? 'rgba(179, 71, 0, 0.11)' : 'rgba(245, 158, 61, 0.17)';
+        const avaStroke = isLight ? '#0E5E73' : '#56C6DF';
+        const avaEdge = isLight ? 'rgba(14, 94, 115, 0.86)' : 'rgba(86, 198, 223, 0.88)';
+        const avaFill = isLight ? 'rgba(14, 94, 115, 0.11)' : 'rgba(86, 198, 223, 0.17)';
         const brassFill = isLight ? '#965206' : '#D99534';
         const brassFillText = isLight ? '#FFFDF9' : '#16100A';
-        const avaStroke = isLight ? '#155366' : '#70C7DE';
-        const aroFill = isLight ? 'rgba(143, 77, 5, 0.09)' : 'rgba(235, 176, 84, 0.14)';
-        const avaFill = isLight ? 'rgba(21, 83, 102, 0.09)' : 'rgba(112, 199, 222, 0.14)';
-        const bothFill = isLight ? 'rgba(143, 77, 5, 0.06)' : 'rgba(235, 176, 84, 0.09)';
-        const aroCurve = isLight ? 'rgba(143, 77, 5, 0.62)' : 'rgba(235, 176, 84, 0.66)';
-        const avaCurve = isLight ? 'rgba(21, 83, 102, 0.62)' : 'rgba(112, 199, 222, 0.66)';
         const jadeColor = isLight ? '#156F4B' : '#4DD49A';
         const jadeFillText = isLight ? '#FFFFFF' : '#0F1814';
         const ochreColor = isLight ? '#8A4F04' : '#F2B957';
         const terraColor = isLight ? '#B43025' : '#F27C6E';
+        const plumAccent = isLight ? '#763085' : '#D8A2F0';
         const cardSurface = isLight ? '#FFFFFF' : '#27201C';
         const inactiveFill = isLight ? '#F5EFE4' : '#1E1815';
         const interiorFill = isLight ? '#FAF6EE' : '#1D1714';
 
-        // Single-Circle Geometry
-        const topPad = 14;
-        const botPad = diffSeq ? 20 : 10;
+        // Ease visual chroma-bar rotation & smooth outer Sanchara ring blend
+        const animDt = state.clockSpinLastMs ? Math.min(0.1, Math.max(0.001, (nowMs - state.clockSpinLastMs) / 1000)) : 0.016;
+        state.clockSpinLastMs = nowMs;
+        if (Math.abs(state.clockPetalSpinRad) > 0.004) {
+          state.clockPetalSpinRad *= Math.exp(-animDt / 0.06);
+        } else {
+          state.clockPetalSpinRad = 0;
+        }
+
+        const rd = state.ragaDetect;
+        const inDetectiveCtx = !!(rd && (rd.isOpen || rd.isRunning || isRecordSessionActive()));
+        const activeSancharas = (inDetectiveCtx && rd.signatureSubsequences && rd.signatureSubsequences.length > 0)
+          ? rd.signatureSubsequences
+          : [];
+        const hasSancharas = activeSancharas.length > 0;
+        const sancharaBadgeEl = document.getElementById('clockCaptionSanchara');
+        if (sancharaBadgeEl && sancharaBadgeEl.hidden === hasSancharas) {
+          sancharaBadgeEl.hidden = !hasSancharas;
+        }
+
+        const targetSBlend = hasSancharas ? 1 : 0;
+        const curSBlend = state.clockSancharaBlend || 0;
+        if (Math.abs(targetSBlend - curSBlend) > 0.008) {
+          state.clockSancharaBlend = curSBlend + (targetSBlend - curSBlend) * (1 - Math.exp(-animDt / 0.08));
+        } else {
+          state.clockSancharaBlend = targetSBlend;
+        }
+        const sBlend = state.clockSancharaBlend;
+
+        // Single-Circle Geometry (exact horizontal/vertical bounds reserving outer halo when Sancharas active)
+        const topPad = (H <= 275) ? 8 : 16;
+        const botPad = diffSeq ? ((H <= 275) ? 17 : 20) : 10;
         const cx = W * 0.5;
-        const cy = topPad + (H - topPad - botPad) * 0.5;
         const availH = Math.max(120, H - topPad - botPad);
+        const cy = topPad + availH * 0.5;
         const minDim = Math.min(W, availH);
-        const sf = Math.max(0.80, Math.min(1.16, minDim / 238));
+        const sf = Math.max(0.76, Math.min(1.16, minDim / 238));
 
-        const nodeR = Math.round(14.0 * sf * 10) / 10;
-        const saNodeR = Math.round((nodeR + 1.8) * 10) / 10;
-        const inactiveR = Math.round(10.2 * sf * 10) / 10;
-        const pillW = Math.round(41 * sf);
-        const pillH = Math.round(21.5 * sf);
+        const nodeShrink = 1 - 0.055 * sBlend;
+        const nodeR = Math.round(13.8 * sf * nodeShrink * 10) / 10;
+        const saNodeR = Math.round((nodeR + 1.8 * sf) * 10) / 10;
+        const inactiveR = Math.round(10.0 * sf * nodeShrink * 10) / 10;
+        const pillW = Math.round(40 * sf * nodeShrink);
+        const pillH = Math.round(21.0 * sf * nodeShrink);
 
-        const maxRHoriz = (W * 0.5 - pillW * 0.5 - 7) / 0.866025;
-        const maxRVert = availH * 0.5 - saNodeR - 7;
-        const R = Math.max(64, Math.min(minDim * 0.405, maxRHoriz, maxRVert));
-        const rPitch = Math.max(34, R - Math.round(21 * sf));
-        const centerClearR = Math.max(10, R * 0.13);
+        const envDelta = Math.max(saNodeR, pillW * 0.5);
+        const sancharaExtra = sBlend * (14.5 * sf);
+        const maxRHoriz = W * 0.5 - pillW * 0.5 - sancharaExtra - 4;
+        const maxRVert = availH * 0.5 - (sBlend > 0.01 ? (envDelta + sancharaExtra) : saNodeR) - 4;
+        const targetR = minDim * (0.405 - 0.055 * sBlend);
+        const R = Math.max(58, Math.min(targetR, maxRHoriz, maxRVert));
+
+        const rEnv = R + envDelta;
+        const rLane1 = rEnv + 4.8 * sf;
+        const rLane2 = rEnv + 11.0 * sf;
+        const rMaxSafe = Math.min(cx, cy - 3, H - botPad - cy) - 3.5;
+        const rPitch = Math.max(32, R - Math.round(19.5 * sf * nodeShrink));
+        const hubClearR = Math.max(24 * sf * nodeShrink, R * 0.30);
+
+        const geom = { cx, cy, R, sf, nodeR, saNodeR, inactiveR, pillW, pillH, rEnv, rLane1, rLane2, rMaxSafe, hubClearR };
+        const pal = {
+          isLight,
+          interiorFill,
+          commonStroke,
+          commonArrow,
+          aroEdge,
+          aroStroke,
+          avaEdge,
+          avaStroke,
+          sancharaRgb: isLight ? '118, 48, 133' : '216, 162, 240',
+          sancharaCoreRgb: isLight ? '158, 62, 179' : '242, 212, 255',
+          sancharaHalo: isLight ? 'rgba(118, 48, 133, 0.24)' : 'rgba(216, 162, 240, 0.28)'
+        };
 
         const clockSlots = getActiveClockSlots();
         const tol = state.toleranceCents;
@@ -4322,28 +4721,18 @@ __APP_BODY_HTML__
         const lp = state.livePitchPoint;
         const isLiveActive = !!(lp && lp.active && (nowMs - lp.time) < 180);
 
-        // Layer 0: Matte Interior Disc + ONE Unified Circle Stroke at R
+        // Layer 0: Matte Interior Disc + ONE Unified Neutral Circle Stroke at R
         ctx.beginPath();
         ctx.arc(cx, cy, R, 0, Math.PI * 2);
         ctx.fillStyle = interiorFill;
         ctx.fill();
-        ctx.strokeStyle = isLight ? 'rgba(143, 77, 5, 0.24)' : 'rgba(235, 176, 84, 0.24)';
-        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = isLight ? 'rgba(92, 83, 76, 0.22)' : 'rgba(198, 187, 176, 0.20)';
+        ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        // Ease visual chroma-bar rotation smoothly toward 0 after a left/right rotation click
-        const spinDt = state.clockSpinLastMs ? Math.min(0.1, Math.max(0.001, (nowMs - state.clockSpinLastMs) / 1000)) : 0.016;
-        state.clockSpinLastMs = nowMs;
-        if (Math.abs(state.clockPetalSpinRad) > 0.004) {
-          state.clockPetalSpinRad *= Math.exp(-spinDt / 0.06);
-        } else {
-          state.clockPetalSpinRad = 0;
-        }
-
         // Layer 1: Sleek Rounded Radial Chroma Bars (extending inward from R in Detective / active Record session)
-        if (state.ragaDetect && (state.ragaDetect.isOpen || state.ragaDetect.isRunning || isRecordSessionActive()) && (state.ragaDetect.chroma12Absolute || state.ragaDetect.chroma12Relative)) {
-          const rd = state.ragaDetect;
-          const liveTabAuto = (rd.isRunning || rd.isOpen || isRecordSessionActive()) && rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && Number.isInteger(rd.detectedTonicPc);
+        if (inDetectiveCtx && (rd.chroma12Absolute || rd.chroma12Relative)) {
+          const liveTabAuto = rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && Number.isInteger(rd.detectedTonicPc);
           const clockTonicPc = liveTabAuto ? rd.detectedTonicPc : rdGetSelectedScalePc();
           const rel12 = rdGetChromaForTonic(clockTonicPc);
           if (rel12) {
@@ -4352,7 +4741,7 @@ __APP_BODY_HTML__
             const maxVal = Math.max(0.001, ...rel12);
             const rotActive = !!(rd.rotationFilterActive && rd.rotationTopMask);
             const spinRad = state.clockPetalSpinRad || 0;
-            const barWidth = Math.max(4.6, 6.4 * sf);
+            const barWidth = Math.max(4.4, 6.2 * sf * nodeShrink);
             const rFloor = Math.max(16, R * 0.24);
             const rOuter = R - 1;
             const maxSpan = Math.max(12, rOuter - rFloor);
@@ -4399,21 +4788,14 @@ __APP_BODY_HTML__
           }
         }
 
-        // Map every swara key directly onto circle R (nodes paint cleanly over endpoints in Layer 4)
-        const keyToTrackPt = new Map();
+        // Map every swara key directly to its chromatic slot index
         const keyToSlotIdx = new Map();
         clockSlots.forEach(s => {
-          const pt = {
-            x: cx + Math.cos(s.angleRad) * R,
-            y: cy + Math.sin(s.angleRad) * R
-          };
-          s.keys.forEach(k => {
-            keyToTrackPt.set(k, pt);
-            keyToSlotIdx.set(k, s.slot);
-          });
+          s.keys.forEach(k => keyToSlotIdx.set(k, s.slot));
         });
 
-        // Layer 2: Raga Scale Geometry (directly node-to-node on R)
+        // Layer 2: Raga Scale Geometry (neutral slate Common, burnt saffron Aro-only, peacock teal Ava-only)
+        let pathStats;
         if (!diffSeq) {
           const ragaSlots = clockSlots.filter(s => s.inRaga);
           if (ragaSlots.length >= 3) {
@@ -4425,20 +4807,16 @@ __APP_BODY_HTML__
               else ctx.lineTo(px, py);
             });
             ctx.closePath();
-            ctx.fillStyle = isLight ? 'rgba(143, 77, 5, 0.05)' : 'rgba(235, 176, 84, 0.06)';
+            ctx.fillStyle = commonPolyWash;
             ctx.fill();
-            ctx.strokeStyle = isLight ? 'rgba(143, 77, 5, 0.36)' : 'rgba(235, 176, 84, 0.38)';
-            ctx.lineWidth = 1.3;
+            ctx.strokeStyle = commonStroke;
+            ctx.lineWidth = 1.55 * sf;
             ctx.stroke();
           }
-          state.lastClockPathStats = { diffSeq: false, sharedCount: ragaSlots.length, exclusiveAroCount: 0, exclusiveAvaCount: 0 };
+          pathStats = { diffSeq: false, sharedCount: ragaSlots.length, commonDirectedCount: 0, exclusiveAroCount: 0, exclusiveAvaCount: 0 };
         } else {
-          const sharedStroke = isLight ? 'rgba(143, 77, 5, 0.40)' : 'rgba(235, 176, 84, 0.42)';
-          const stats = drawAsymmetricRagaPaths(
-            ctx, raga.arohanam, raga.avarohanam, keyToTrackPt, keyToSlotIdx,
-            cx, cy, centerClearR, sharedStroke, aroCurve, aroStroke, avaCurve, avaStroke
-          );
-          state.lastClockPathStats = { diffSeq: true, ...stats };
+          const stats = drawCanonicalRagaPaths(ctx, raga.arohanam, raga.avarohanam, clockSlots, keyToSlotIdx, geom, pal);
+          pathStats = { diffSeq: true, ...stats };
         }
 
         // Layer 3: Mirror Axis of Symmetry (sole place symmetry axis is shown; strictly inside R)
@@ -4476,6 +4854,14 @@ __APP_BODY_HTML__
           });
         }
 
+        // Layer 4: Frequency-Weighted Outer Sanchara Arcs (2 concentric lanes strictly outside rEnv)
+        const pa = state.phraseAudition;
+        const focusSancharaKey = (pa && pa.active && pa.phraseKey) ? pa.phraseKey : state.hoveredSancharaKey;
+        const outerSancharaArcCount = hasSancharas
+          ? drawOuterSancharaArcs(ctx, activeSancharas, geom, pal, state.clockPetalSpinRad || 0, focusSancharaKey, pa)
+          : 0;
+        state.lastClockPathStats = { ...pathStats, outerSancharaArcCount };
+
         let activeHitKey = null;
         let liveColor = jadeColor;
         if (isLiveActive) {
@@ -4489,58 +4875,32 @@ __APP_BODY_HTML__
             liveColor = terraColor;
           }
         }
+        const auditionActivePc = (pa && pa.active && pa.pcs && pa.activeStepIdx >= 0 && pa.activeStepIdx < pa.pcs.length)
+          ? (((pa.pcs[pa.activeStepIdx] % 12) + 12) % 12)
+          : -1;
 
-        // Helper to stroke active/inactive node borders
-        const strokeVariantRim = (drawPathFn, boxTop, boxBottom, boxLeft, boxRight, v, lineWidthVal) => {
+        // Clean single-color node rim helper (neutral slate for Common, bold chromatic for Aro-only / Ava-only)
+        const strokeVariantRim = (drawPathFn, v) => {
+          ctx.save();
+          drawPathFn();
           if (!v.inRaga) {
-            ctx.save();
-            drawPathFn();
             ctx.strokeStyle = isLight ? 'rgba(56, 40, 26, 0.14)' : 'rgba(242, 224, 202, 0.13)';
             ctx.lineWidth = 1.0;
-            ctx.stroke();
-            ctx.restore();
-            return;
-          }
-
-          if (!diffSeq || (v.inAro && !v.inAva)) {
-            ctx.save();
-            drawPathFn();
+          } else if (diffSeq && v.inAro && !v.inAva) {
             ctx.strokeStyle = aroStroke;
-            ctx.lineWidth = lineWidthVal;
-            ctx.stroke();
-            ctx.restore();
-          } else if (!v.inAro && v.inAva) {
-            ctx.save();
-            drawPathFn();
+            ctx.lineWidth = 2.2 * sf;
+          } else if (diffSeq && !v.inAro && v.inAva) {
             ctx.strokeStyle = avaStroke;
-            ctx.lineWidth = lineWidthVal;
-            ctx.stroke();
-            ctx.restore();
+            ctx.lineWidth = 2.2 * sf;
           } else {
-            const midY = (boxTop + boxBottom) * 0.5;
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(boxLeft - 4, boxTop - 4, (boxRight - boxLeft) + 8, (midY - boxTop) + 4);
-            ctx.clip();
-            drawPathFn();
-            ctx.strokeStyle = aroStroke;
-            ctx.lineWidth = lineWidthVal;
-            ctx.stroke();
-            ctx.restore();
-
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(boxLeft - 4, midY, (boxRight - boxLeft) + 8, (boxBottom - midY) + 4);
-            ctx.clip();
-            drawPathFn();
-            ctx.strokeStyle = avaStroke;
-            ctx.lineWidth = lineWidthVal;
-            ctx.stroke();
-            ctx.restore();
+            ctx.strokeStyle = commonRim;
+            ctx.lineWidth = 1.5 * sf;
           }
+          ctx.stroke();
+          ctx.restore();
         };
 
-        // Layer 4: All 12 Swara Slots (16 Variants) centered directly on single circle R
+        // Layer 5: All 12 Swara Slots (16 Variants) centered directly on single circle R
         const hitNodes = [];
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -4548,6 +4908,7 @@ __APP_BODY_HTML__
         clockSlots.forEach(s => {
           const nx = cx + Math.cos(s.angleRad) * R;
           const ny = cy + Math.sin(s.angleRad) * R;
+          const isAuditionSlot = (s.slot === auditionActivePc);
 
           if (s.variants.length === 1) {
             const v = s.variants[0];
@@ -4556,6 +4917,14 @@ __APP_BODY_HTML__
             const r = v.inRaga ? (isTonicSa ? saNodeR : nodeR) : inactiveR;
 
             hitNodes.push({ shape: 'circle', x: nx, y: ny, r: r + 5, swaraKey: v.key });
+
+            if (isAuditionSlot) {
+              ctx.beginPath();
+              ctx.arc(nx, ny, r + 3.2 * sf, 0, Math.PI * 2);
+              ctx.strokeStyle = plumAccent;
+              ctx.lineWidth = 2.2 * sf;
+              ctx.stroke();
+            }
 
             if (isHitInTune) {
               ctx.beginPath();
@@ -4570,7 +4939,7 @@ __APP_BODY_HTML__
             };
 
             if (isTonicSa) {
-              // Solid Brass anchor badge for Sa (turns solid Jade when sung in tune; no double halo)
+              // Solid Brass anchor badge for Sa (turns solid Jade when sung in tune)
               ctx.save();
               ctx.shadowColor = isLight ? 'rgba(45, 31, 18, 0.14)' : 'rgba(0, 0, 0, 0.36)';
               ctx.shadowBlur = 5;
@@ -4597,26 +4966,25 @@ __APP_BODY_HTML__
                 ctx.lineWidth = 2.1;
                 ctx.stroke();
               } else {
-                ctx.fillStyle = !diffSeq || (v.inAro && !v.inAva) ? aroFill : (!v.inAro && v.inAva ? avaFill : bothFill);
-                ctx.fill();
-                strokeVariantRim(circlePath, ny - r, ny + r, nx - r, nx + r, v, 1.65);
+                if (diffSeq && v.inAro && !v.inAva) {
+                  ctx.fillStyle = aroFill;
+                  ctx.fill();
+                } else if (diffSeq && !v.inAro && v.inAva) {
+                  ctx.fillStyle = avaFill;
+                  ctx.fill();
+                }
+                strokeVariantRim(circlePath, v);
               }
             } else {
               circlePath();
               ctx.fillStyle = inactiveFill;
               ctx.fill();
-              strokeVariantRim(circlePath, ny - r, ny + r, nx - r, nx + r, v, 1.0);
-            }
-
-            if (diffSeq && v.inRaga && !isTonicSa && (v.inAro !== v.inAva)) {
-              ctx.font = `700 ${Math.round(8.2 * sf)}px ${uiFont}`;
-              ctx.fillStyle = v.inAro ? aroStroke : avaStroke;
-              ctx.fillText(v.inAro ? '↑' : '↓', nx, v.inAro ? (ny - r - 4.2) : (ny + r + 4.8));
+              strokeVariantRim(circlePath, v);
             }
 
             const fontSize = v.inRaga
-              ? Math.round((isTonicSa ? 12.6 : 10.6) * sf * 10) / 10
-              : Math.round(8.8 * sf * 10) / 10;
+              ? Math.round((isTonicSa ? 12.6 : 10.6) * sf * nodeShrink * 10) / 10
+              : Math.round(8.8 * sf * nodeShrink * 10) / 10;
             ctx.font = `${v.inRaga ? 700 : 500} ${fontSize}px ${uiFont}`;
 
             if (isTonicSa) {
@@ -4635,6 +5003,13 @@ __APP_BODY_HTML__
             const halfW = pillW * 0.5;
             const pillR = pillH * 0.5;
             const fullStadiumPath = () => traceRoundedStadiumPath(ctx, x0, y0, pillW, pillH, pillR);
+
+            if (isAuditionSlot) {
+              traceRoundedStadiumPath(ctx, x0 - 2.6 * sf, y0 - 2.6 * sf, pillW + 5.2 * sf, pillH + 5.2 * sf, pillR + 2.6 * sf);
+              ctx.strokeStyle = plumAccent;
+              ctx.lineWidth = 2.0 * sf;
+              ctx.stroke();
+            }
 
             ctx.save();
             if (s.inRaga) {
@@ -4676,7 +5051,7 @@ __APP_BODY_HTML__
               ctx.fillStyle = isHitInTune
                 ? (isLight ? 'rgba(21, 111, 75, 0.16)' : 'rgba(77, 212, 154, 0.24)')
                 : (v.inRaga
-                    ? (!diffSeq || (v.inAro && !v.inAva) ? aroFill : (!v.inAro && v.inAva ? avaFill : bothFill))
+                    ? (diffSeq && v.inAro && !v.inAva ? aroFill : (diffSeq && !v.inAro && v.inAva ? avaFill : 'transparent'))
                     : 'transparent');
               ctx.fill();
 
@@ -4686,19 +5061,13 @@ __APP_BODY_HTML__
                 ctx.lineWidth = 2.0;
                 ctx.stroke();
               } else {
-                strokeVariantRim(fullStadiumPath, y0, y0 + pillH, hx0, hx0 + halfW, v, 1.65);
+                strokeVariantRim(fullStadiumPath, v);
               }
               ctx.restore();
 
-              if (diffSeq && v.inRaga && (v.inAro !== v.inAva)) {
-                ctx.font = `700 ${Math.round(8.0 * sf)}px ${uiFont}`;
-                ctx.fillStyle = v.inAro ? aroStroke : avaStroke;
-                ctx.fillText(v.inAro ? '↑' : '↓', hxCenter, v.inAro ? (y0 - 4.0) : (y0 + pillH + 4.5));
-              }
-
               ctx.font = v.inRaga
-                ? `700 ${Math.round(9.4 * sf * 10) / 10}px ${uiFont}`
-                : `500 ${Math.round(8.2 * sf * 10) / 10}px ${uiFont}`;
+                ? `700 ${Math.round(9.4 * sf * nodeShrink * 10) / 10}px ${uiFont}`
+                : `500 ${Math.round(8.2 * sf * nodeShrink * 10) / 10}px ${uiFont}`;
 
               ctx.fillStyle = isHitInTune
                 ? jadeColor
@@ -4720,13 +5089,13 @@ __APP_BODY_HTML__
 
         state.clockHitNodes = hitNodes;
 
-        // Layer 5: Instant-Jump Live Pitch Jewel + Cent-Error Arc + Live Center Cent Pill (no rotating hand!)
+        // Layer 6: Instant-Jump Live Pitch Jewel + Cent-Error Arc + Live Center Cent Pill (no rotating hand!)
         if (isLiveActive && state.clockSmoothedAngleRad !== null) {
           const liveAng = state.clockSmoothedAngleRad;
           const tgtAng = typeof lp.targetAngleRad === 'number' ? lp.targetAngleRad : liveAng;
           const dAng = Math.atan2(Math.sin(liveAng - tgtAng), Math.cos(liveAng - tgtAng));
 
-          // 5a. Directional cent-error arc along inner pitch orbit rPitch (visible when off center)
+          // 6a. Directional cent-error arc along inner pitch orbit rPitch (visible when off center)
           if (Math.abs(dAng) > 0.012 && Math.abs(dAng) < Math.PI * 0.45) {
             ctx.save();
             ctx.beginPath();
@@ -4738,7 +5107,7 @@ __APP_BODY_HTML__
             ctx.restore();
           }
 
-          // 5b. Outward radial pointer tick + instant-jump jewel bead on rPitch
+          // 6b. Outward radial pointer tick + instant-jump jewel bead on rPitch
           const bx = cx + Math.cos(liveAng) * rPitch;
           const by = cy + Math.sin(liveAng) * rPitch;
           const tipR = Math.min(R - nodeR * 0.65, rPitch + 6.5 * sf);
@@ -4761,7 +5130,7 @@ __APP_BODY_HTML__
           ctx.stroke();
           ctx.restore();
 
-          // 5c. Compact frosted center cent readout (appears ONLY while singing/sounding; pure open air when idle)
+          // 6c. Compact frosted center cent readout (appears ONLY while singing/sounding; pure open air when idle)
           const roundedCents = Math.round(lp.deviationCents || 0);
           const centLabel = roundedCents === 0 ? '0¢' : `${roundedCents > 0 ? '+' : '−'}${Math.abs(roundedCents)}¢`;
           const cpW = Math.round(48 * sf);
@@ -4781,17 +5150,59 @@ __APP_BODY_HTML__
           ctx.restore();
         }
 
-        // Layer 6: Bottom micro-legend ONLY when Arohanam and Avarohanam differ
+        // Layer 7: Crisp 3-Role Bottom Micro-Legend ONLY when Arohanam and Avarohanam differ
         if (diffSeq) {
-          ctx.font = `700 9.6px ${uiFont}`;
-          ctx.textBaseline = 'bottom';
+          const ly = H - 7.5;
+          ctx.save();
+          ctx.font = `700 8.8px ${uiFont}`;
+          ctx.textBaseline = 'middle';
+          ctx.lineCap = 'round';
+
+          // Left: Saffron mini-arrow + Arohanam
+          const aroLbl = t('clock_aro');
+          ctx.beginPath();
+          ctx.moveTo(6, ly);
+          ctx.lineTo(15, ly);
+          ctx.strokeStyle = aroEdge;
+          ctx.lineWidth = 2.0;
+          ctx.stroke();
+          drawNotchedDart(ctx, 16, ly, 1, 0, 5.2, 2.7, 1.3, aroStroke, null, 0);
           ctx.textAlign = 'left';
           ctx.fillStyle = aroStroke;
-          ctx.fillText(`↑ ${t('clock_aro')}`, 8, H - 4);
+          ctx.fillText(aroLbl, 21.5, ly + 0.5);
 
+          // Center: Neutral slate line + Both
+          const bothLbl = t('clock_both');
+          const bothTxtW = ctx.measureText(bothLbl).width;
+          const bothTotW = 10 + 4 + bothTxtW;
+          const bothX0 = cx - bothTotW * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(bothX0, ly);
+          ctx.lineTo(bothX0 + 10, ly);
+          ctx.strokeStyle = commonStroke;
+          ctx.lineWidth = 1.7;
+          ctx.stroke();
+          ctx.textAlign = 'left';
+          ctx.fillStyle = commonLegend;
+          ctx.fillText(bothLbl, bothX0 + 14, ly + 0.5);
+
+          // Right: Teal mini-arrow + Avarohanam
+          const avaLbl = t('clock_ava');
+          const avaTxtW = ctx.measureText(avaLbl).width;
+          const avaLineX1 = W - 6 - avaTxtW - 5;
+          const avaLineX0 = avaLineX1 - 11;
+          ctx.beginPath();
+          ctx.moveTo(avaLineX0 + 2, ly);
+          ctx.lineTo(avaLineX1, ly);
+          ctx.strokeStyle = avaEdge;
+          ctx.lineWidth = 2.0;
+          ctx.stroke();
+          drawNotchedDart(ctx, avaLineX0 + 1, ly, -1, 0, 5.2, 2.7, 1.3, avaStroke, null, 0);
           ctx.textAlign = 'right';
           ctx.fillStyle = avaStroke;
-          ctx.fillText(`↓ ${t('clock_ava')}`, W - 8, H - 4);
+          ctx.fillText(avaLbl, W - 6, ly + 0.5);
+
+          ctx.restore();
         }
 
         ctx.restore();
@@ -6307,11 +6718,15 @@ __RD_ENGINE_JS__
         const pa = state.phraseAudition;
         pa.active = true;
         pa.chipEl = chipEl || null;
+        pa.phraseKey = phrase.key;
+        pa.pcs = phrase.pcs.slice();
+        pa.activeStepIdx = 0;
         if (chipEl) chipEl.classList.add('is-playing');
 
         rawSemis.forEach((semi, idx) => {
           const tm = setTimeout(() => {
             if (!pa.active) return;
+            pa.activeStepIdx = idx;
             const pc = ((semi % 12) + 12) % 12;
             const slot = clockSlots[pc];
             const activeVar = slot && slot.variants ? slot.variants.find(v => v.inRaga) : null;
@@ -6334,6 +6749,7 @@ __RD_ENGINE_JS__
         const hasNotes = !!(rd && rd.notes && rd.notes.length >= 6);
         if (!hasNotes) {
           rd.signatureSubsequences = [];
+          state.hoveredSancharaKey = null;
           if (scopeEl) scopeEl.textContent = '';
           const fpEmpty = `empty:${currentLang}`;
           if (railEl.dataset.fp !== fpEmpty) {
@@ -6354,6 +6770,7 @@ __RD_ENGINE_JS__
         }
 
         if (phrases.length === 0) {
+          state.hoveredSancharaKey = null;
           const fpNone = `none:${currentLang}:${viewTonicPc}:${scope.mode}:${scope.label}`;
           if (railEl.dataset.fp !== fpNone) {
             railEl.dataset.fp = fpNone;
@@ -6406,6 +6823,14 @@ __RD_ENGINE_JS__
 
           chip.addEventListener('click', () => {
             auditionSignaturePhrase(p, viewTonicPc, chip);
+          });
+          chip.addEventListener('pointerenter', () => { state.hoveredSancharaKey = p.key; });
+          chip.addEventListener('focus', () => { state.hoveredSancharaKey = p.key; });
+          chip.addEventListener('pointerleave', () => {
+            if (state.hoveredSancharaKey === p.key) state.hoveredSancharaKey = null;
+          });
+          chip.addEventListener('blur', () => {
+            if (state.hoveredSancharaKey === p.key) state.hoveredSancharaKey = null;
           });
           railEl.appendChild(chip);
         });
