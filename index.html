@@ -5049,8 +5049,6 @@
         sequenceTimers: [],           // Legacy timer list
         phraseAudition: { active: false, timers: [], chipEl: null, phraseKey: null, pcs: null, activeStepIdx: -1 },
         hoveredSancharaKey: null,       // Highlighted phrase key on hover/focus in #rdPhrasesRail
-        hoveredSancharaArcKey: null,    // Outer sanchara phrase key hovered directly on the canvas
-        hoveredSancharaChipFp: '',      // Last synced #rdPhrasesRail highlight fingerprint
         hoverLeaveTimer: null,        // Grace timer to bridge the 8px gap between note cards on mouse hover
 
         // Audio & Pitch Detection State
@@ -5106,7 +5104,6 @@
         clockSmoothedAngleRad: null,
         livePitchPoint: null,
         clockHitNodes: [],
-        clockSancharaHitArcs: [],
         clockZoom: 1,
         clockActiveTouch: false,
         clockPetalSpinRad: 0,
@@ -8906,87 +8903,49 @@
         return { tracks: cwTracks.concat(ccwTracks), cwLevels, ccwLevels, totalLevels: cwLevels + ccwLevels, maxCount };
       }
 
-      const MAX_VISIBLE_CLOCK_SANCHARAS = 3;
-      const CLOCK_SANCHARA_MAX_SLOTS = MAX_VISIBLE_CLOCK_SANCHARAS + 1; // top 3 at rest + 1 hover/audition preview slot
-      const CLOCK_SANCHARA_BAND_RESERVE = 4.2 + (CLOCK_SANCHARA_MAX_SLOTS - 1) * 5.0 + 2.0 + 3.2;
+      // Fixed single-phrase halo reserve outside rEnv: base gap + self-reversal jog + arrival arrow margin.
+      const CLOCK_SANCHARA_BAND_RESERVE = 4.6 + 2.6 + 3.4;
 
       /**
-       * Selects the top 3 active signature phrases for resting display on the Swara Chakram and,
-       * when the user hovers/focuses/auditions a ranked #4+ chip in #rdPhrasesRail, appends that
-       * single phrase in a dedicated outer preview slot without shifting the resting tracks.
+       * Selects only the single signature phrase currently hovered, focused, or clicked/auditioned
+       * in #rdPhrasesRail. Returns an empty layout at rest so the Swara Chakram stays uncluttered.
        */
-      function selectOuterSancharaLayout(phrases, previewPhraseKey = null) {
-        if (!phrases || phrases.length === 0) {
+      function selectOuterSancharaLayout(phrases, activePhraseKey = null) {
+        if (!phrases || phrases.length === 0 || !activePhraseKey) {
           return layoutOuterSancharaTracks([]);
         }
-        const resting = phrases.slice(0, MAX_VISIBLE_CLOCK_SANCHARAS);
-        const layout = layoutOuterSancharaTracks(resting);
-        if (previewPhraseKey && !resting.some(p => p && p.key === previewPhraseKey)) {
-          const extra = phrases.slice(MAX_VISIBLE_CLOCK_SANCHARAS).find(p => p && p.key === previewPhraseKey);
-          if (extra) {
-            const extraLayout = layoutOuterSancharaTracks([extra]);
-            if (extraLayout.tracks.length === 1) {
-              const previewTrack = extraLayout.tracks[0];
-              previewTrack.isPreviewSlot = true;
-              layout.tracks.push(previewTrack);
-              layout.maxCount = Math.max(layout.maxCount, extraLayout.maxCount);
-            }
-          }
-        }
-        return layout;
+        const match = phrases.find(p => p && p.key === activePhraseKey);
+        return match ? layoutOuterSancharaTracks([match]) : layoutOuterSancharaTracks([]);
       }
 
       /**
-       * Draws one subdued, distinct outer ribbon per visible signature phrase (സഞ്ചാരം) outside rEnv:
-       *   - Shows at most the top 3 phrases at rest; hovering/auditioning a #4+ chip previews it in the
-       *     reserved outermost slot so the resting ribbons and dial radius stay completely steady
-       *   - Ascending-dominant phrases pack into the inner halo band; descending-dominant into the outer
-       *   - Each phrase gets a filled origin dot, direction-colored arc segments (saffron CW, teal CCW)
-       *     with a small radial jog if the phrase turns back over its own span, subtle intermediate
-       *     waypoint dots, and one terminal notched arrowhead
-       *   - Hovering or auditioning focuses that exact single phrase 1-to-1 with its #rdPhrasesRail chip
+       * Draws the single hovered, focused, or clicked/auditioned signature phrase (സഞ്ചാരം) ribbon
+       * cleanly outside rEnv with a filled origin dot, direction-colored arc segments (saffron CW,
+       * teal CCW), a small radial jog on self-reversal, intermediate waypoint dots, and one arrival dart.
        */
       function drawOuterSancharaArcs(ctx, layout, geom, pal, spinRad, focusState, auditionState) {
         const tracks = layout ? layout.tracks : [];
         if (!tracks || tracks.length === 0 || layout.maxCount <= 0) {
-          state.clockSancharaHitArcs = [];
-          setHoveredSancharaArc(null);
           return { trackCount: 0, trackRadii: [] };
         }
         const { cx, cy, sf, rEnv, rMaxSafe } = geom;
         const focusPhraseKey = focusState && focusState.phraseKey ? focusState.phraseKey : null;
         const hasFocus = !!focusPhraseKey;
-        const isHoverFocus = hasFocus && (focusState.mode === 'chip' || focusState.mode === 'arc');
+        const isHoverFocus = hasFocus && focusState.mode === 'chip';
         const activeAuditionStepIdx = (auditionState && auditionState.active && auditionState.activeStepIdx >= 1)
           ? auditionState.activeStepIdx - 1
           : -1;
 
-        const rBase = rEnv + 4.2 * sf;
-        const maxBandGap = 2.0 * sf;
-        const bandGap = (layout.cwLevels > 0 && layout.ccwLevels > 0) ? maxBandGap : 0;
-        const outerPad = 3.2 * sf;
-        const availSpan = Math.max(0, rMaxSafe - outerPad - rBase - maxBandGap);
-        const trackStep = Math.max(3.6 * sf, Math.min(5.0 * sf, availSpan / (CLOCK_SANCHARA_MAX_SLOTS - 1)));
-        const jogOffset = Math.min(1.7 * sf, trackStep * 0.34);
-        const hitPad = Math.max(3.2 * sf, Math.min(5.0 * sf, trackStep * 0.52));
+        const rBase = rEnv + 4.6 * sf;
+        const outerPad = 3.4 * sf;
+        const jogOffset = Math.min(2.6 * sf, Math.max(0, rMaxSafe - outerPad - rBase));
 
         for (let i = 0; i < tracks.length; i++) {
-          const tr = tracks[i];
-          const globalLvl = tr.isPreviewSlot
-            ? Math.min(CLOCK_SANCHARA_MAX_SLOTS - 1, layout.totalLevels)
-            : (tr.primaryCW ? tr.bandLevel : (layout.cwLevels + tr.bandLevel));
-          const gap = (tr.isPreviewSlot || !tr.primaryCW) ? bandGap : 0;
-          tr.rTrack = Math.min(rMaxSafe - outerPad, rBase + globalLvl * trackStep + gap);
+          tracks[i].rTrack = Math.min(rMaxSafe - outerPad, rBase);
         }
 
-        const ordered = tracks.slice().sort((a, b) => {
-          const ra = a.key === focusPhraseKey ? 2 : 1;
-          const rb = b.key === focusPhraseKey ? 2 : 1;
-          return (ra - rb) || (a.count - b.count);
-        });
-
+        const ordered = tracks;
         const slotAngle = (pc) => -Math.PI / 2 + (pc / 12) * Math.PI * 2 + spinRad;
-        const hitArcs = [];
         ctx.save();
         for (let ti = 0; ti < ordered.length; ti++) {
           const tr = ordered[ti];
@@ -9078,18 +9037,6 @@
               ctx.fill();
             }
 
-            hitArcs.push({
-              key: tr.key,
-              cx,
-              cy,
-              rTrack: segR,
-              aStart: a0Raw,
-              aTip: a1Raw,
-              isCW: st.isCW,
-              strokeW: restStrokeW,
-              hitPad,
-              sf
-            });
             prevSegEndR = segR;
           }
 
@@ -9124,11 +9071,6 @@
           drawNotchedDart(ctx, hx, hy, ux, uy, headLen, headHalfW, headLen * 0.22, headColor, null, 0);
         }
         ctx.restore();
-        state.clockSancharaHitArcs = hitArcs;
-        if (state.hoveredSancharaArcKey) {
-          const matchedArc = hitArcs.find(a => a.key === state.hoveredSancharaArcKey) || null;
-          setHoveredSancharaArc(matchedArc);
-        }
         return {
           trackCount: tracks.length,
           trackRadii: tracks.map(t => ({ key: t.key, rTrack: Math.round(t.rTrack * 10) / 10, primaryCW: t.primaryCW }))
@@ -9250,14 +9192,23 @@
         const activeSancharas = (inDetectiveCtx && rd.signatureSubsequences && rd.signatureSubsequences.length > 0)
           ? rd.signatureSubsequences
           : [];
-        const hasSancharas = activeSancharas.length > 0;
+        const pa = state.phraseAudition;
+        const focusSancharaState = (pa && pa.active && pa.phraseKey)
+          ? { mode: 'audition', phraseKey: pa.phraseKey }
+          : (state.hoveredSancharaKey
+            ? { mode: 'chip', phraseKey: state.hoveredSancharaKey }
+            : null);
+        const sancharaLayout = (activeSancharas.length > 0 && focusSancharaState)
+          ? selectOuterSancharaLayout(activeSancharas, focusSancharaState.phraseKey)
+          : null;
+        const showingSanchara = !!(sancharaLayout && sancharaLayout.tracks.length > 0);
         const sancharaBadgeEl = document.getElementById('clockCaptionSanchara');
-        if (sancharaBadgeEl && sancharaBadgeEl.hidden === hasSancharas) {
-          sancharaBadgeEl.hidden = !hasSancharas;
+        if (sancharaBadgeEl && sancharaBadgeEl.hidden === showingSanchara) {
+          sancharaBadgeEl.hidden = !showingSanchara;
         }
 
-        // Reserve a constant outer sanchara halo and bottom legend gap throughout Detective mode so
-        // the dial never grows, shrinks, or flickers as phrases are added, dropped, or hovered.
+        // Reserve a constant single-phrase outer halo and bottom legend gap throughout Detective mode
+        // so the dial never resizes or flickers when hovering or clicking listed signature phrases.
         const reserveHalo = inDetectiveCtx ? 1 : 0;
         const topPad = (H <= 275) ? 8 : 16;
         const botPad = (diffSeq || inDetectiveCtx) ? ((H <= 275) ? 17 : 20) : 10;
@@ -9274,24 +9225,11 @@
         const pillW = Math.round(40 * sf * nodeShrink);
         const pillH = Math.round(21.0 * sf * nodeShrink);
 
-        const pa = state.phraseAudition;
-        const focusSancharaState = (pa && pa.active && pa.phraseKey)
-          ? { mode: 'audition', phraseKey: pa.phraseKey }
-          : (state.hoveredSancharaKey
-            ? { mode: 'chip', phraseKey: state.hoveredSancharaKey }
-            : (state.hoveredSancharaArcKey
-              ? { mode: 'arc', phraseKey: state.hoveredSancharaArcKey }
-              : null));
-        const previewPhraseKey = (focusSancharaState && (focusSancharaState.mode === 'chip' || focusSancharaState.mode === 'audition'))
-          ? focusSancharaState.phraseKey
-          : null;
-        const sancharaLayout = hasSancharas ? selectOuterSancharaLayout(activeSancharas, previewPhraseKey) : null;
-
         const envDelta = Math.max(saNodeR, pillW * 0.5);
         const sancharaExtra = reserveHalo * CLOCK_SANCHARA_BAND_RESERVE * sf;
         const maxRHoriz = W * 0.5 - pillW * 0.5 - sancharaExtra - 4;
         const maxRVert = availH * 0.5 - (reserveHalo ? (envDelta + sancharaExtra) : saNodeR) - 4;
-        const targetR = minDim * (0.405 - 0.042 * reserveHalo);
+        const targetR = minDim * (0.405 - 0.024 * reserveHalo);
         const R = Math.max(54, Math.min(targetR, maxRHoriz, maxRVert));
 
         const rEnv = R + envDelta;
@@ -9451,16 +9389,10 @@
           });
         }
 
-        // Layer 4: Separate per-phrase outer Sanchara ribbons (top 3 at rest + hovered/auditioned overflow chip)
-        let outerSancharaInfo = { trackCount: 0, trackRadii: [] };
-        if (hasSancharas) {
-          outerSancharaInfo = drawOuterSancharaArcs(
-            ctx, sancharaLayout, geom, pal, state.clockPetalSpinRad || 0, focusSancharaState, pa
-          );
-        } else if (state.clockSancharaHitArcs.length > 0 || state.hoveredSancharaArcKey) {
-          state.clockSancharaHitArcs = [];
-          setHoveredSancharaArc(null);
-        }
+        // Layer 4: Outer Sanchara ribbon shown strictly while hovering, focusing, or auditioning a listed chip
+        const outerSancharaInfo = showingSanchara
+          ? drawOuterSancharaArcs(ctx, sancharaLayout, geom, pal, state.clockPetalSpinRad || 0, focusSancharaState, pa)
+          : { trackCount: 0, trackRadii: [] };
         state.lastClockPathStats = {
           ...pathStats,
           clockRadius: Math.round(R * 100) / 100,
@@ -9866,59 +9798,6 @@
         return null;
       }
 
-      /** Returns the closest outer sanchara arc beneath a client pointer coordinate, or null. */
-      function findSancharaArcAtClientPoint(clientX, clientY) {
-        const arcs = state.clockSancharaHitArcs;
-        if (!arcs || arcs.length === 0) return null;
-        const pt = clientToClockPoint(clientX, clientY);
-        if (!pt) return null;
-        const tau = Math.PI * 2;
-        const angPad = 0.04;
-        let best = null;
-        let bestDist = Infinity;
-        for (let i = 0; i < arcs.length; i++) {
-          const arc = arcs[i];
-          const dx = pt.x - arc.cx;
-          const dy = pt.y - arc.cy;
-          const rDist = Math.abs(Math.hypot(dx, dy) - arc.rTrack);
-          const hitPad = arc.hitPad || Math.max(4.5 * arc.sf, arc.strokeW * 0.5 + 3.0 * arc.sf);
-          if (rDist > hitPad || rDist >= bestDist) continue;
-          const ang = Math.atan2(dy, dx);
-          const arcSpan = arc.isCW
-            ? ((arc.aTip - arc.aStart) % tau + tau) % tau
-            : ((arc.aStart - arc.aTip) % tau + tau) % tau;
-          const rel = arc.isCW
-            ? ((ang - arc.aStart) % tau + tau) % tau
-            : ((arc.aStart - ang) % tau + tau) % tau;
-          if (rel <= arcSpan + angPad || rel >= tau - angPad) {
-            best = arc;
-            bestDist = rDist;
-          }
-        }
-        return best;
-      }
-
-      /** Applies subtle 1-to-1 linked-hover styling on the #rdPhrasesRail chip matching the hovered outer phrase ribbon. */
-      function syncHoveredSancharaChips(force = false) {
-        const railEl = document.getElementById('rdPhrasesRail');
-        if (!railEl) return;
-        const activeKey = state.hoveredSancharaArcKey || '';
-        if (!force && state.hoveredSancharaChipFp === activeKey) return;
-        state.hoveredSancharaChipFp = activeKey;
-        const chips = railEl.querySelectorAll('.rd-phrase-chip');
-        for (let i = 0; i < chips.length; i++) {
-          const chip = chips[i];
-          chip.classList.toggle('is-arc-hovered', !!activeKey && chip.dataset.phraseKey === activeKey);
-        }
-      }
-
-      function setHoveredSancharaArc(arcHit) {
-        const nextKey = arcHit ? arcHit.key : null;
-        if (state.hoveredSancharaArcKey === nextKey) return;
-        state.hoveredSancharaArcKey = nextKey;
-        syncHoveredSancharaChips();
-      }
-
       const swaraClockCanvasEl = document.getElementById('swaraClockCanvas');
       if (swaraClockCanvasEl) {
         // A touch that starts on a swara node plays it (and may slide on to its neighbours), so it
@@ -9934,15 +9813,12 @@
         }, { passive: false });
 
         swaraClockCanvasEl.addEventListener('pointermove', (e) => {
+          const isActivelyListeningMic = state.transportState === 'recording' && state.ragaDetect.sourceMode === 'mic';
+          if (isActivelyListeningMic) return;
           const isHoverPointer = e.pointerType === 'mouse' || e.pointerType === 'pen';
           const hit = (isHoverPointer || state.clockActiveTouch)
             ? findClockNodeAtClientPoint(e.clientX, e.clientY)
             : null;
-          if (isHoverPointer) {
-            setHoveredSancharaArc(hit ? null : findSancharaArcAtClientPoint(e.clientX, e.clientY));
-          }
-          const isActivelyListeningMic = state.transportState === 'recording' && state.ragaDetect.sourceMode === 'mic';
-          if (isActivelyListeningMic) return;
           if (isHoverPointer || state.clockActiveTouch) {
             if (hit) {
               stopPhraseAudition();
@@ -9956,7 +9832,6 @@
 
         swaraClockCanvasEl.addEventListener('pointerleave', (e) => {
           if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
-            setHoveredSancharaArc(null);
             scheduleStopSustainedSwaraToneOnHoverLeave();
           }
         });
@@ -9982,7 +9857,6 @@
 
         swaraClockCanvasEl.addEventListener('pointercancel', () => {
           state.clockActiveTouch = false;
-          setHoveredSancharaArc(null);
           if (!state.isPlayingSequence && !state.phraseAudition.active) stopSustainedSwaraTone();
         });
       }
@@ -14962,7 +14836,6 @@
         if (!hasNotes) {
           rd.signatureSubsequences = [];
           state.hoveredSancharaKey = null;
-          setHoveredSancharaArc(null);
           if (scopeEl) scopeEl.textContent = '';
           const fpEmpty = `empty:${currentLang}`;
           if (railEl.dataset.fp !== fpEmpty) {
@@ -14984,7 +14857,6 @@
 
         if (phrases.length === 0) {
           state.hoveredSancharaKey = null;
-          setHoveredSancharaArc(null);
           const fpNone = `none:${currentLang}:${viewTonicPc}:${scope.mode}:${scope.label}`;
           if (railEl.dataset.fp !== fpNone) {
             railEl.dataset.fp = fpNone;
@@ -15053,7 +14925,6 @@
           });
           railEl.appendChild(chip);
         });
-        syncHoveredSancharaChips(true);
       }
 
       function renderRagaDetectorUI() {
