@@ -1592,19 +1592,11 @@
         return model._sigMotifs;
       }
 
-      /**
-       * Extracts top characteristic signature subsequences heard across the full current song
-       * (since `rd.songStartFrame`) relative to `tonicPc`, restricted to `scopeModels`.
-       * Keeps a per-song monotonic count ledger and display hysteresis so counts never drop as
-       * the sliding window advances or tuning shifts slightly, and chips do not blink in and out.
-       */
-      function rdExtractSignatureSubsequences(rd, tonicPc, scopeModels, opts = {}) {
-        const maxItems = opts.maxItems || 6;
-        if (!rd || !scopeModels || scopeModels.length === 0) return [];
+      /** Prepares the cached full-song relative swara string and monotonic per-tonic motif counter. */
+      function rdPrepareSignatureStream(rd, tonicPc) {
         const t = ((Number(tonicPc) || 0) % 12 + 12) % 12;
-
-        const allNotes = rd.notes || [];
-        const songStart = rd.songStartFrame || 0;
+        const allNotes = (rd && rd.notes) || [];
+        const songStart = (rd && rd.songStartFrame) || 0;
         if (!rd.sancharaLedger || rd.sancharaLedger.songStartFrame !== songStart || allNotes.length < rd.sancharaLedger.lastNotesLen) {
           rd.sancharaLedger = {
             songStartFrame: songStart,
@@ -1662,6 +1654,67 @@
             }
           }
         }
+
+        const countCache = new Map();
+        const getMonotonicCount = (needle) => {
+          let rawCount = 0;
+          if (text) {
+            if (countCache.has(needle)) {
+              rawCount = countCache.get(needle);
+            } else {
+              let from = text.indexOf(needle);
+              while (from >= 0) {
+                rawCount++;
+                from = text.indexOf(needle, from + 1);
+              }
+              countCache.set(needle, rawCount);
+            }
+          }
+          const prevCount = tonicCounts.get(needle) || 0;
+          const count = rawCount > prevCount ? rawCount : prevCount;
+          if (count > prevCount) tonicCounts.set(needle, count);
+          return count;
+        };
+
+        return { t, text, tonicCounts, ledger, getMonotonicCount };
+      }
+
+      /** Returns a raga's curated signature phrases in order, annotated with monotonic detected counts for `tonicPc`. */
+      function rdGetRagaKnownSignaturePhrases(rd, tonicPc, model) {
+        if (!model || !model.phrases || model.phrases.length === 0) return [];
+        const stream = rd ? rdPrepareSignatureStream(rd, tonicPc) : null;
+        const out = [];
+        const seen = new Set();
+        for (let i = 0; i < model.phrases.length; i++) {
+          const pcs = model.phrases[i];
+          if (!pcs || pcs.length < 2) continue;
+          const key = pcs.map(sw => String.fromCharCode(65 + sw)).join('');
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const count = stream ? stream.getMonotonicCount(key) : 0;
+          out.push({
+            key,
+            pcs: pcs.slice(),
+            count,
+            isCurated: true,
+            primaryRagaName: model.raga.name,
+            ownerRagaNames: [model.raga.name],
+            swaraBySemitone: model.swaraBySemitone
+          });
+        }
+        return out;
+      }
+
+      /**
+       * Extracts top characteristic signature subsequences heard across the full current song
+       * (since `rd.songStartFrame`) relative to `tonicPc`, restricted to `scopeModels`.
+       * Keeps a per-song monotonic count ledger and display hysteresis so counts never drop as
+       * the sliding window advances or tuning shifts slightly, and chips do not blink in and out.
+       */
+      function rdExtractSignatureSubsequences(rd, tonicPc, scopeModels, opts = {}) {
+        const maxItems = opts.maxItems || 6;
+        if (!rd || !scopeModels || scopeModels.length === 0) return [];
+        const { t, text, tonicCounts, ledger, getMonotonicCount } = rdPrepareSignatureStream(rd, tonicPc);
         if (!text && tonicCounts.size === 0) return [];
 
         const matchedMap = new Map();
@@ -1675,30 +1728,13 @@
         }
         if (uniqueModels.length === 0) return [];
 
-        const countCache = new Map();
-        const countOccurrences = (needle) => {
-          if (!text) return 0;
-          if (countCache.has(needle)) return countCache.get(needle);
-          let count = 0;
-          let from = text.indexOf(needle);
-          while (from >= 0) {
-            count++;
-            from = text.indexOf(needle, from + 1);
-          }
-          countCache.set(needle, count);
-          return count;
-        };
-
         for (let rankIdx = 0; rankIdx < uniqueModels.length; rankIdx++) {
           const model = uniqueModels[rankIdx];
           const motifs = rdGetModelMotifs(model);
           for (let mi = 0; mi < motifs.length; mi++) {
             const motif = motifs[mi];
-            const rawCount = countOccurrences(motif.key);
-            const prevCount = tonicCounts.get(motif.key) || 0;
-            const count = rawCount > prevCount ? rawCount : prevCount;
+            const count = getMonotonicCount(motif.key);
             if (count <= 0) continue;
-            if (count !== prevCount) tonicCounts.set(motif.key, count);
             const prev = matchedMap.get(motif.key);
             if (!prev) {
               matchedMap.set(motif.key, {

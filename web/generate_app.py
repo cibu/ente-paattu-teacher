@@ -707,6 +707,7 @@ __APP_BODY_HTML__
           sancharaLedger: null,
           selfToneMuteUntilMs: 0,
           signatureSubsequences: [],
+          knownSignaturePhrases: [],
           sourceMode: null,           // 'mic' | 'tab' | 'file' | null
           stream: null,
           sourceNode: null,
@@ -4487,8 +4488,8 @@ __APP_BODY_HTML__
         return { tracks: cwTracks.concat(ccwTracks), cwLevels, ccwLevels, totalLevels: cwLevels + ccwLevels, maxCount };
       }
 
-      // Fixed single-phrase halo reserve outside rEnv: base gap + self-reversal jog + arrival arrow margin.
-      const CLOCK_SANCHARA_BAND_RESERVE = 4.6 + 2.6 + 3.4;
+      // Fixed outer halo reserve outside rEnv shared by the hovered phrase ribbon and live pitch bead orbit.
+      const CLOCK_SANCHARA_BAND_RESERVE = 12.0;
 
       /**
        * Selects only the single signature phrase currently hovered, focused, or clicked/auditioned
@@ -4773,15 +4774,20 @@ __APP_BODY_HTML__
 
         const rd = state.ragaDetect;
         const inDetectiveCtx = !!(rd && (rd.isOpen || rd.isRunning || isRecordSessionActive()));
-        const activeSancharas = (inDetectiveCtx && rd.signatureSubsequences && rd.signatureSubsequences.length > 0)
-          ? rd.signatureSubsequences
-          : [];
         const pa = state.phraseAudition;
         const focusSancharaState = (pa && pa.active && pa.phraseKey)
           ? { mode: 'audition', phraseKey: pa.phraseKey }
           : (state.hoveredSancharaKey
             ? { mode: 'chip', phraseKey: state.hoveredSancharaKey }
             : null);
+        let activeSancharas = [];
+        if (inDetectiveCtx && focusSancharaState) {
+          const hitList = rd.signatureSubsequences || [];
+          const knownList = rd.knownSignaturePhrases || [];
+          const found = hitList.find(p => p && p.key === focusSancharaState.phraseKey)
+            || knownList.find(p => p && p.key === focusSancharaState.phraseKey);
+          if (found) activeSancharas = [found.count > 0 ? found : { ...found, count: 1 }];
+        }
         const sancharaLayout = (activeSancharas.length > 0 && focusSancharaState)
           ? selectOuterSancharaLayout(activeSancharas, focusSancharaState.phraseKey)
           : null;
@@ -4818,7 +4824,8 @@ __APP_BODY_HTML__
 
         const rEnv = R + envDelta;
         const rMaxSafe = Math.min(cx, cy - 3, H - botPad - cy) - 3.0;
-        const rPitch = Math.max(32, R - Math.round(19.5 * sf * nodeShrink));
+        const pitchBeadR = 4.5 * sf;
+        const rPitch = Math.min(rMaxSafe - pitchBeadR - 0.9, rEnv + pitchBeadR + 1.5 * sf);
         const hubClearR = Math.max(24 * sf * nodeShrink, R * 0.30);
 
         const geom = { cx, cy, R, sf, nodeR, saNodeR, inactiveR, pillW, pillH, rEnv, rMaxSafe, hubClearR };
@@ -5218,13 +5225,13 @@ __APP_BODY_HTML__
 
         state.clockHitNodes = hitNodes;
 
-        // Layer 6: Instant-Jump Live Pitch Jewel + Cent-Error Arc + Live Center Cent Pill (no rotating hand!)
+        // Layer 6: Instant-Jump Live Pitch Jewel + Cent-Error Arc orbiting outside the Swara Chakram (no rotating hand)
         if (isLiveActive && state.clockSmoothedAngleRad !== null) {
           const liveAng = state.clockSmoothedAngleRad;
           const tgtAng = typeof lp.targetAngleRad === 'number' ? lp.targetAngleRad : liveAng;
           const dAng = Math.atan2(Math.sin(liveAng - tgtAng), Math.cos(liveAng - tgtAng));
 
-          // 6a. Directional cent-error arc along inner pitch orbit rPitch (visible when off center)
+          // 6a. Directional cent-error arc along outer pitch orbit rPitch (visible when off center)
           if (Math.abs(dAng) > 0.012 && Math.abs(dAng) < Math.PI * 0.45) {
             ctx.save();
             ctx.beginPath();
@@ -5236,10 +5243,10 @@ __APP_BODY_HTML__
             ctx.restore();
           }
 
-          // 6b. Outward radial pointer tick + instant-jump jewel bead on rPitch
+          // 6b. Inward radial pointer tick + instant-jump jewel bead on outer orbit rPitch
           const bx = cx + Math.cos(liveAng) * rPitch;
           const by = cy + Math.sin(liveAng) * rPitch;
-          const tipR = Math.min(R - nodeR * 0.65, rPitch + 6.5 * sf);
+          const tipR = Math.max(rEnv - 0.8 * sf, rPitch - 6.2 * sf);
           ctx.save();
           ctx.beginPath();
           ctx.moveTo(bx, by);
@@ -5249,9 +5256,8 @@ __APP_BODY_HTML__
           ctx.lineCap = 'round';
           ctx.stroke();
 
-          const beadR = 4.9 * sf;
           ctx.beginPath();
-          ctx.arc(bx, by, beadR, 0, Math.PI * 2);
+          ctx.arc(bx, by, pitchBeadR, 0, Math.PI * 2);
           ctx.fillStyle = liveColor;
           ctx.fill();
           ctx.lineWidth = 1.8;
@@ -6795,15 +6801,102 @@ __RD_ENGINE_JS__
         }, rawSemis.length * stepMs + 220));
       }
 
+      function buildSignaturePhraseChip(p, viewTonicPc, { showOwnerTag = false, highlightMatched = false } = {}) {
+        const ownerObj = RAGA_BY_ML_NAME.get(p.primaryRagaName);
+        const ownerLoc = ownerObj ? getRagaName(ownerObj) : p.primaryRagaName;
+        const swaraText = rdFormatPhraseSwaras(p);
+
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'rd-phrase-chip' + (highlightMatched && p.count > 0 ? ' is-matched' : '');
+        chip.setAttribute('role', 'listitem');
+        chip.dataset.phraseKey = p.key;
+        chip.title = t('rd_phrase_play_title', { raga: ownerLoc });
+
+        const playIc = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        playIc.setAttribute('class', 'ic rd-phrase-play-ic');
+        playIc.setAttribute('aria-hidden', 'true');
+        playIc.innerHTML = '<use href="#ic-play"/>';
+        chip.appendChild(playIc);
+
+        const swSpan = document.createElement('span');
+        swSpan.className = 'rd-phrase-swaras';
+        swSpan.textContent = swaraText;
+        chip.appendChild(swSpan);
+
+        if (p.count > 0) {
+          const cntSpan = document.createElement('span');
+          cntSpan.className = 'rd-phrase-count';
+          cntSpan.textContent = `×${p.count}`;
+          chip.appendChild(cntSpan);
+        }
+
+        if (showOwnerTag && ownerLoc) {
+          const ragaSpan = document.createElement('span');
+          ragaSpan.className = 'rd-phrase-raga';
+          ragaSpan.textContent = ownerLoc;
+          chip.appendChild(ragaSpan);
+        }
+
+        chip.addEventListener('click', () => {
+          auditionSignaturePhrase(p, viewTonicPc, chip);
+        });
+        chip.addEventListener('pointerenter', (e) => {
+          if (e.pointerType !== 'touch') state.hoveredSancharaKey = p.key;
+        });
+        chip.addEventListener('focus', () => { state.hoveredSancharaKey = p.key; });
+        chip.addEventListener('pointerleave', () => {
+          if (state.hoveredSancharaKey === p.key) state.hoveredSancharaKey = null;
+        });
+        chip.addEventListener('blur', () => {
+          if (state.hoveredSancharaKey === p.key) state.hoveredSancharaKey = null;
+        });
+        return chip;
+      }
+
       function renderRagaDetectorSignaturePhrases(viewTonicPc) {
+        const knownBarEl = document.getElementById('rdKnownPhrasesBar');
+        const knownScopeEl = document.getElementById('rdKnownPhrasesScope');
+        const knownRailEl = document.getElementById('rdKnownPhrasesRail');
         const scopeEl = document.getElementById('rdPhrasesScope');
         const railEl = document.getElementById('rdPhrasesRail');
         if (!railEl) return;
         const rd = state.ragaDetect;
+
+        const activeRaga = getActiveRaga();
+        const activeModel = activeRaga ? rdFindModelForRagaId(activeRaga.id) : null;
+        const knownPhrases = activeModel ? rdGetRagaKnownSignaturePhrases(rd, viewTonicPc, activeModel) : [];
+        if (rd) rd.knownSignaturePhrases = knownPhrases;
+        if (knownBarEl && knownRailEl) {
+          knownBarEl.hidden = knownPhrases.length === 0;
+          if (knownPhrases.length > 0) {
+            if (knownScopeEl) knownScopeEl.textContent = t('rd_phrases_scope_raga', { raga: getRagaName(activeRaga) });
+            const knownFp = `${currentLang}|${viewTonicPc}|${activeRaga.id}|`
+              + knownPhrases.map(p => `${p.key}:${p.count}`).join(',');
+            if (knownRailEl.dataset.fp !== knownFp) {
+              knownRailEl.dataset.fp = knownFp;
+              knownRailEl.innerHTML = '';
+              knownPhrases.forEach(p => {
+                knownRailEl.appendChild(buildSignaturePhraseChip(p, viewTonicPc, { highlightMatched: true }));
+              });
+            }
+          }
+        }
+
+        const clearStaleHover = (hitList) => {
+          if (
+            state.hoveredSancharaKey &&
+            !hitList.some(p => p.key === state.hoveredSancharaKey) &&
+            !knownPhrases.some(p => p.key === state.hoveredSancharaKey)
+          ) {
+            state.hoveredSancharaKey = null;
+          }
+        };
+
         const hasNotes = !!(rd && rd.notes && rd.notes.length >= 6);
         if (!hasNotes) {
           rd.signatureSubsequences = [];
-          state.hoveredSancharaKey = null;
+          clearStaleHover([]);
           if (scopeEl) scopeEl.textContent = '';
           const fpEmpty = `empty:${currentLang}`;
           if (railEl.dataset.fp !== fpEmpty) {
@@ -6824,7 +6917,7 @@ __RD_ENGINE_JS__
         }
 
         if (phrases.length === 0) {
-          state.hoveredSancharaKey = null;
+          clearStaleHover([]);
           const fpNone = `none:${currentLang}:${viewTonicPc}:${scope.mode}:${scope.label}`;
           if (railEl.dataset.fp !== fpNone) {
             railEl.dataset.fp = fpNone;
@@ -6833,9 +6926,7 @@ __RD_ENGINE_JS__
           return;
         }
 
-        if (state.hoveredSancharaKey && !phrases.some(p => p.key === state.hoveredSancharaKey)) {
-          state.hoveredSancharaKey = null;
-        }
+        clearStaleHover(phrases);
         const showOwnerTag = scope.mode === 'sublist' && scope.models.length > 1;
         const fp = `${currentLang}|${viewTonicPc}|${scope.mode}|${showOwnerTag ? 1 : 0}|`
           + phrases.map(p => `${p.key}:${p.count}:${p.primaryRagaName}`).join(',');
@@ -6844,54 +6935,7 @@ __RD_ENGINE_JS__
 
         railEl.innerHTML = '';
         phrases.forEach(p => {
-          const ownerObj = RAGA_BY_ML_NAME.get(p.primaryRagaName);
-          const ownerLoc = ownerObj ? getRagaName(ownerObj) : p.primaryRagaName;
-          const swaraText = rdFormatPhraseSwaras(p);
-
-          const chip = document.createElement('button');
-          chip.type = 'button';
-          chip.className = 'rd-phrase-chip';
-          chip.setAttribute('role', 'listitem');
-          chip.dataset.phraseKey = p.key;
-          chip.title = t('rd_phrase_play_title', { raga: ownerLoc });
-
-          const playIc = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-          playIc.setAttribute('class', 'ic rd-phrase-play-ic');
-          playIc.setAttribute('aria-hidden', 'true');
-          playIc.innerHTML = '<use href="#ic-play"/>';
-          chip.appendChild(playIc);
-
-          const swSpan = document.createElement('span');
-          swSpan.className = 'rd-phrase-swaras';
-          swSpan.textContent = swaraText;
-          chip.appendChild(swSpan);
-
-          const cntSpan = document.createElement('span');
-          cntSpan.className = 'rd-phrase-count';
-          cntSpan.textContent = `×${p.count}`;
-          chip.appendChild(cntSpan);
-
-          if (showOwnerTag && ownerLoc) {
-            const ragaSpan = document.createElement('span');
-            ragaSpan.className = 'rd-phrase-raga';
-            ragaSpan.textContent = ownerLoc;
-            chip.appendChild(ragaSpan);
-          }
-
-          chip.addEventListener('click', () => {
-            auditionSignaturePhrase(p, viewTonicPc, chip);
-          });
-          chip.addEventListener('pointerenter', (e) => {
-            if (e.pointerType !== 'touch') state.hoveredSancharaKey = p.key;
-          });
-          chip.addEventListener('focus', () => { state.hoveredSancharaKey = p.key; });
-          chip.addEventListener('pointerleave', () => {
-            if (state.hoveredSancharaKey === p.key) state.hoveredSancharaKey = null;
-          });
-          chip.addEventListener('blur', () => {
-            if (state.hoveredSancharaKey === p.key) state.hoveredSancharaKey = null;
-          });
-          railEl.appendChild(chip);
+          railEl.appendChild(buildSignaturePhraseChip(p, viewTonicPc, { showOwnerTag }));
         });
       }
 
@@ -6899,7 +6943,6 @@ __RD_ENGINE_JS__
         rdBindCandidateRowSlots();
         const rd = state.ragaDetect;
         const v = rd.verdict || { state: 'cannot_tell', reason: 'listening', candidates: [], rotationPeers: [] };
-        const progressFill = document.getElementById('rdProgressFill');
         const thalaValEl = document.getElementById('rdThalaValue');
         const thalaBeatsEl = document.getElementById('rdThalaBeats');
         const familyBar = document.getElementById('rdFamilyBar');
@@ -6962,11 +7005,6 @@ __RD_ENGINE_JS__
         if (pilotMetaEl) {
           const savedCount = rdLoadPilotSession().length;
           pilotMetaEl.textContent = t('pilot_summary_meta', { tap: tapKind, pct: procPct, count: savedCount });
-        }
-
-        if (progressFill && rd.sourceMode !== 'file') {
-          const pct = Math.min(100, (rd.notes.length / 60) * 100);
-          progressFill.style.width = `${pct.toFixed(1)}%`;
         }
 
         const top = rd.candidates && rd.candidates.length > 0 ? rd.candidates[0] : null;
@@ -8360,8 +8398,6 @@ __RD_ENGINE_JS__
             } else {
               resetRagaDetectorAccumulators();
             }
-            const progressFill = document.getElementById('rdProgressFill');
-            if (progressFill) progressFill.style.width = '0%';
             renderRagaDetectorUI();
           });
         }

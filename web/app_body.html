@@ -589,10 +589,6 @@
 
           <!-- PANE 3 (AUTO-OPENED ON RECORD): Song Detective (Raga & Thala + Signature Subsequences) -->
           <div id="ragaDetectorDrawer" class="pane-body raga-detector-drawer" role="tabpanel">
-            <div class="rd-progress-track">
-              <div id="rdProgressFill" class="rd-progress-fill"></div>
-            </div>
-
             <div id="rdAutoPauseBanner" class="rd-autopause-banner" role="status" aria-live="polite" hidden>
               <svg class="ic ic-sm rd-autopause-ic" aria-hidden="true"><use href="#ic-pause"/></svg>
               <span id="rdAutoPauseText" class="rd-autopause-text"></span>
@@ -618,9 +614,17 @@
                 <span id="rdRotationHint" class="rd-rotation-hint"></span>
               </div>
 
+              <div id="rdKnownPhrasesBar" class="rd-phrases-bar" aria-live="polite" hidden>
+                <div class="rd-phrases-head">
+                  <span class="rd-phrases-title" data-i18n="rd_known_phrases_label">പ്രധാന സഞ്ചാരങ്ങൾ:</span>
+                  <span id="rdKnownPhrasesScope" class="rd-phrases-scope"></span>
+                </div>
+                <div id="rdKnownPhrasesRail" class="rd-phrases-rail" role="list"></div>
+              </div>
+
               <div id="rdPhrasesBar" class="rd-phrases-bar" aria-live="polite" data-bubble-key="tip_rd_phrases">
                 <div class="rd-phrases-head">
-                  <span class="rd-phrases-title" data-i18n="rd_phrases_label">സഞ്ചാരങ്ങൾ:</span>
+                  <span class="rd-phrases-title" data-i18n="rd_phrases_label">കണ്ടെത്തിയ സഞ്ചാരങ്ങൾ:</span>
                   <span id="rdPhrasesScope" class="rd-phrases-scope"></span>
                 </div>
                 <div id="rdPhrasesRail" class="rd-phrases-rail" role="list">
