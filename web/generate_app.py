@@ -3728,13 +3728,16 @@ __APP_BODY_HTML__
         if (!grid) return;
         grid.innerHTML = '';
 
+        const activeScaleId = isRecordSessionActive() ? getClockDialScale().id : state.scaleId;
         SCALES.forEach(sc => {
           const isSharp = sc.id.includes('#');
+          const isActive = sc.id === activeScaleId;
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'scale-btn' + (isSharp ? ' is-sharp' : '') + (sc.id === state.scaleId ? ' active' : '');
+          btn.dataset.scaleId = sc.id;
+          btn.className = 'scale-btn' + (isSharp ? ' is-sharp' : '') + (isActive ? ' active' : '');
           btn.setAttribute('role', 'radio');
-          btn.setAttribute('aria-checked', sc.id === state.scaleId ? 'true' : 'false');
+          btn.setAttribute('aria-checked', isActive ? 'true' : 'false');
 
           const saHz = (state.octaveMode === '2' ? sc.freq3 * 0.5 : (state.octaveMode === '4' ? sc.freq3 * 2.0 : sc.freq3));
           const kattaiFull = getScaleKattai(sc);
@@ -6897,7 +6900,6 @@ __RD_ENGINE_JS__
         const rd = state.ragaDetect;
         const v = rd.verdict || { state: 'cannot_tell', reason: 'listening', candidates: [], rotationPeers: [] };
         const progressFill = document.getElementById('rdProgressFill');
-        const tonicValEl = document.getElementById('rdTonicValue');
         const thalaValEl = document.getElementById('rdThalaValue');
         const thalaBeatsEl = document.getElementById('rdThalaBeats');
         const familyBar = document.getElementById('rdFamilyBar');
@@ -6975,23 +6977,6 @@ __RD_ENGINE_JS__
           ? rdGetSelectedScalePc()
           : (Number.isInteger(rd.detectedTonicPc) ? rd.detectedTonicPc : rdGetSelectedScalePc());
 
-        if (tonicValEl) {
-          const tuneStr = Math.abs(rd.tuningOffsetCents) >= 5
-            ? ` (${rd.tuningOffsetCents > 0 ? '+' : ''}${rd.tuningOffsetCents}¢)`
-            : '';
-          if (useSelection && SCALES[viewTonicPc]) {
-            const selScale = SCALES[viewTonicPc];
-            tonicValEl.textContent = `${selScale.name} (${getScaleKattai(selScale)})${tuneStr}`;
-          } else if (top) {
-            tonicValEl.textContent = `${top.scaleObj.name} (${getScaleKattai(top.scaleObj)})${tuneStr}`;
-          } else if (isSrutiLocked) {
-            const lockedScale = SCALES[Number(rd.srutiLock)];
-            tonicValEl.textContent = `${lockedScale.name} (${getScaleKattai(lockedScale)})`;
-          } else {
-            tonicValEl.textContent = '–';
-          }
-        }
-
         if (thalaValEl && thalaBeatsEl) {
           const th = rd.thalaResult;
           if (th && th.id !== 'free' && th.bpm > 0) {
@@ -7058,12 +7043,8 @@ __RD_ENGINE_JS__
           }
         }
 
-        // Dim the C-to-B sruthi rail whenever live pitch identification is running in Auto mode.
-        const sruthiRailEl = document.querySelector('.sruthi-rail');
-        const isAutoPitch = !!(isRecordSessionActive() && !isSrutiLocked && !rd.rotationFilterActive);
-        if (sruthiRailEl) sruthiRailEl.classList.toggle('is-auto-pitch', isAutoPitch);
-
-        // Sync Swara Clock rotation bar status in Detective mode
+        // Sync sruthi rail dimming, active key highlight, and Swara Clock rotation bar status.
+        syncSruthiAutoState();
         const rotBadgeEl = document.getElementById('clockRotateBadge');
         const rotAutoBtn = document.getElementById('btnClockRotateAuto');
         if (rotBadgeEl) {
@@ -7087,8 +7068,6 @@ __RD_ENGINE_JS__
         }
         if (rotAutoBtn) {
           rotAutoBtn.hidden = false;
-          rotAutoBtn.classList.toggle('is-auto', isAutoPitch);
-          rotAutoBtn.setAttribute('aria-pressed', isAutoPitch ? 'true' : 'false');
         }
 
         renderRagaDetectorRecentList();
@@ -7259,6 +7238,12 @@ __RD_ENGINE_JS__
         const isAutoPitch = !!(rd && isRecordSessionActive() && !isLocked && !rd.rotationFilterActive);
         const sruthiRailEl = document.querySelector('.sruthi-rail');
         if (sruthiRailEl) sruthiRailEl.classList.toggle('is-auto-pitch', isAutoPitch);
+        const activeScaleId = isRecordSessionActive() ? getClockDialScale().id : state.scaleId;
+        document.querySelectorAll('#scalePillsGrid .scale-btn').forEach(btn => {
+          const isActive = btn.dataset.scaleId === activeScaleId;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-checked', isActive ? 'true' : 'false');
+        });
         const rotAutoBtn = document.getElementById('btnClockRotateAuto');
         if (rotAutoBtn) {
           rotAutoBtn.classList.toggle('is-auto', isAutoPitch);
@@ -7585,7 +7570,7 @@ __RD_ENGINE_JS__
           titleKey: 'tut_r_yt_title',
           steps: [
             { target: '#btnSourceTab',     titleKey: 'tut_r_yt_s1_t', bodyKey: 'tut_r_yt_s1_b', appTitleKey: 'tut_r_yt_s1_app_t', appBodyKey: 'tut_r_yt_s1_app_b', safeAutoPane: 'detective', actionMood: 'listen' },
-            { target: '.rd-summary-bar',   titleKey: 'tut_r_yt_s3_t', bodyKey: 'tut_r_yt_s3_b', ensurePane: 'detective', actionMood: 'listen' },
+            { target: '#rdEvidenceStrip',  titleKey: 'tut_r_yt_s3_t', bodyKey: 'tut_r_yt_s3_b', ensurePane: 'detective', actionMood: 'listen' },
             { target: '#rdCandidatesList', titleKey: 'tut_r_yt_s4_t', bodyKey: 'tut_r_yt_s4_b', ensurePane: 'detective', actionMood: 'idle' }
           ]
         },

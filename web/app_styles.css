@@ -2363,45 +2363,19 @@
       transition: width 0.25s ease;
     }
 
-    /* Summary Card: Tonic + Detector Tools */
+    /* Detector Toolbar: Raga Pool + Reset */
     .rd-summary-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px 14px;
-      padding: 8px 11px;
-      background: var(--bg-card);
-      border: 1px solid var(--border-hairline);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow-card);
-    }
-
-    .rd-summary-metrics {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 14px;
-      min-width: 0;
-    }
-
-    .rd-metric-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 0;
     }
 
     .rd-tonic-label {
       color: var(--text-muted);
       font-weight: 600;
-    }
-
-    .rd-tonic-value {
-      font-family: var(--font-mono);
-      font-weight: 700;
-      color: var(--accent-brass);
-      font-variant-numeric: tabular-nums;
     }
 
     .rd-thala-value {
