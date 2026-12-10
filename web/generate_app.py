@@ -603,7 +603,7 @@ __APP_BODY_HTML__
           query: '',
           scope: 'all',               // 'all' | 'popular' | 'melakarta'
           sort: 'popular',            // 'popular' | 'mela' | 'notes' | 'name'
-          facetsOpen: !(window.matchMedia && window.matchMedia('(max-width: 860px)').matches),
+          facetsOpen: false,
           focusIdx: -1,
           notesInc: [], notesExc: [],
           aroavaInc: [], aroavaExc: [],
@@ -822,13 +822,39 @@ __APP_BODY_HTML__
         const vw = window.innerWidth;
         const vh = window.innerHeight;
 
-        const clockEl = document.querySelector('.swara-clock-wrap');
+        const clockEl = document.getElementById('swaraClockCanvas') || document.querySelector('.swara-clock-wrap');
         const cRect = clockEl ? clockEl.getBoundingClientRect() : null;
         const hasClock = !!(cRect && cRect.width > 0 && cRect.height > 0);
         const overlapsRect = (l, t, w, h, r, pad = 4) => (
           !(l + w <= r.left - pad || l >= r.right + pad || t + h <= r.top - pad || t >= r.bottom + pad)
         );
-        const overlapsClock = (l, t, w, h) => hasClock && overlapsRect(l, t, w, h, cRect, 4);
+        // Test against the rendered dial ring and 12 node discs so header tooltips stay anchored
+        // beneath their trigger (with tail aligned) without covering any swara label or the ring.
+        const overlapsClock = (l, t, w, h) => {
+          if (!hasClock) return false;
+          const g = state.lastClockCircle;
+          if (g && g.r > 0) {
+            const hitsCircle = (x, y, rad) => {
+              const nearX = Math.max(l, Math.min(x, l + w));
+              const nearY = Math.max(t, Math.min(y, t + h));
+              const dx = nearX - x;
+              const dy = nearY - y;
+              return (dx * dx + dy * dy) < rad * rad;
+            };
+            const cx = cRect.left + g.cx;
+            const cy = cRect.top + g.cy;
+            if (hitsCircle(cx, cy, g.r + 4)) return true;
+            for (let i = 0; i < 12; i++) {
+              const ang = -Math.PI / 2 + (i * Math.PI) / 6;
+              const nr = (i === 0 ? g.saR : g.nodeR) + 4;
+              if (hitsCircle(cx + g.ringR * Math.cos(ang), cy + g.ringR * Math.sin(ang), nr)) {
+                return true;
+              }
+            }
+            return false;
+          }
+          return overlapsRect(l, t, w, h, cRect, 4);
+        };
         const overlapsTarget = (l, t, w, h) => overlapsRect(l, t, w, h, rect, 4);
         const fitsViewport = (l, t, w, h) => (
           l >= margin && t >= margin && (l + w) <= (vw - margin) && (t + h) <= (vh - margin)
@@ -836,20 +862,21 @@ __APP_BODY_HTML__
 
         const targetCenterX = rect.left + rect.width / 2;
         const clampX = (x) => Math.max(margin, Math.min(vw - bRect.width - margin, x));
-        const clampY = (y) => Math.max(margin, Math.min(vh - bRect.height - margin, y));
         const centeredLeft = clampX(targetCenterX - bRect.width / 2);
         const inTopHeader = !!targetEl.closest('.top-header');
 
         const candidates = inTopHeader
-          ? [{ placement: 'bottom', left: centeredLeft, top: rect.bottom + 10 }]
+          ? [
+              { placement: 'bottom', left: centeredLeft, top: rect.bottom + 8 },
+              { placement: 'bottom', left: clampX(targetCenterX - 24), top: rect.bottom + 8 },
+              { placement: 'bottom', left: clampX(targetCenterX - bRect.width + 24), top: rect.bottom + 8 }
+            ]
           : [
               { placement: 'top',    left: centeredLeft, top: rect.top - bRect.height - 10 },
               { placement: 'bottom', left: centeredLeft, top: rect.bottom + 10 }
             ];
-        if (hasClock) {
+        if (hasClock && !inTopHeader) {
           candidates.push(
-            { placement: 'bottom', left: clampX(cRect.right + 12), top: rect.bottom + 10 },
-            { placement: 'bottom', left: clampX(cRect.right + 12), top: clampY(rect.top) },
             { placement: 'top',    left: centeredLeft, top: cRect.top - bRect.height - 10 },
             { placement: 'bottom', left: centeredLeft, top: cRect.bottom + 10 }
           );
@@ -868,7 +895,7 @@ __APP_BODY_HTML__
           }
         }
 
-        // Strict invariant: never obscure either the hovered control or the Swara Chakram.
+        // Strict invariant: never obscure either the hovered control or the Swara Chakram disc.
         if (!chosen) {
           bubbleEl.classList.remove('visible');
           bubbleEl.setAttribute('aria-hidden', 'true');
@@ -887,7 +914,18 @@ __APP_BODY_HTML__
         }
       }
 
+      let bubbleHoverTimer = null;
+      let pendingBubbleTarget = null;
+      function clearBubbleHoverTimer() {
+        if (bubbleHoverTimer) {
+          clearTimeout(bubbleHoverTimer);
+          bubbleHoverTimer = null;
+        }
+        pendingBubbleTarget = null;
+      }
+
       function hideSpeechBubble() {
+        clearBubbleHoverTimer();
         activeBubbleTarget = null;
         bubbleEl.classList.remove('visible');
         bubbleEl.setAttribute('aria-hidden', 'true');
@@ -896,13 +934,24 @@ __APP_BODY_HTML__
       document.addEventListener('pointerover', (e) => {
         if (e.pointerType === 'touch') return;
         const target = e.target.closest('[data-bubble-key], [data-bubble-title], [data-bubble-html]');
-        if (target && target !== activeBubbleTarget) {
-          activeBubbleTarget = target;
-          showSpeechBubbleFor(target);
-        } else if (!target && activeBubbleTarget) {
+        if (target && target !== activeBubbleTarget && target !== pendingBubbleTarget) {
+          clearBubbleHoverTimer();
+          pendingBubbleTarget = target;
+          const delayMs = activeBubbleTarget ? 80 : 350;
+          bubbleHoverTimer = setTimeout(() => {
+            bubbleHoverTimer = null;
+            if (pendingBubbleTarget !== target || !target.isConnected) return;
+            pendingBubbleTarget = null;
+            activeBubbleTarget = target;
+            showSpeechBubbleFor(target);
+          }, delayMs);
+        } else if (!target && (activeBubbleTarget || pendingBubbleTarget)) {
           hideSpeechBubble();
         }
       });
+
+      document.addEventListener('pointerdown', hideSpeechBubble, { passive: true });
+      document.addEventListener('focusout', hideSpeechBubble, { passive: true });
 
       window.addEventListener('scroll', () => {
         if (activeBubbleTarget) positionSpeechBubble(activeBubbleTarget);
@@ -1674,7 +1723,10 @@ __APP_BODY_HTML__
         const label = document.getElementById('droneBtnLabel');
         const mode = document.getElementById('droneBtnMode');
         if (wrap) wrap.classList.toggle('active', !!state.isDroneOn);
-        if (btn) btn.classList.toggle('active', !!state.isDroneOn);
+        if (btn) {
+          btn.classList.toggle('active', !!state.isDroneOn);
+          btn.setAttribute('aria-pressed', state.isDroneOn ? 'true' : 'false');
+        }
         if (label) label.textContent = t('tambura_off');
         if (mode) {
           // While it plays, wide screens also name the tuning ("തമ്പുരു · പ · സ"); phones keep the
@@ -3019,8 +3071,7 @@ __APP_BODY_HTML__
           items.forEach(item => {
             const opt = document.createElement('option');
             opt.value = item.id;
-            const preview = formatSwaraSequenceText(item.steps.slice(0, 8));
-            opt.textContent = `${item.name} (${preview}…)`;
+            opt.textContent = item.name;
             if (item.id === state.lessonKey) opt.selected = true;
             optgroup.appendChild(opt);
           });
@@ -3159,10 +3210,11 @@ __APP_BODY_HTML__
       function buildRagaFacetSpecs() {
         const ex = state.ragaExplorer;
         const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        const themeTokens = readThemeClockTokens(isLight);
         const cBrass = isLight ? '#965206' : '#EBB054';
         const cTeal  = isLight ? '#1A5669' : '#70C7DE';
         const cJade  = isLight ? '#156F4B' : '#4DD49A';
-        const cPlum  = isLight ? '#6E2D7D' : '#D3A0EA';
+        const cPlum  = themeTokens.plum;
         const cOchre = isLight ? '#B57012' : '#F2C06B';
         const cStone = isLight ? '#7B6D60' : '#8C7E71';
 
@@ -3261,9 +3313,13 @@ __APP_BODY_HTML__
         if (clearSearchBtn) clearSearchBtn.classList.toggle('visible', (ex.query || '').trim().length > 0);
         if (sortEl && sortEl.value !== ex.sort) sortEl.value = ex.sort;
         document.querySelectorAll('.raga-scope-btn').forEach(btn => {
-          btn.classList.toggle('active', btn.getAttribute('data-raga-scope') === ex.scope);
+          const isAct = btn.getAttribute('data-raga-scope') === ex.scope;
+          btn.classList.toggle('active', isAct);
+          btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
         });
         gridEl.classList.toggle('is-collapsed', !ex.facetsOpen);
+        const paneRagasEl = document.getElementById('paneRagas');
+        if (paneRagasEl) paneRagasEl.classList.toggle('facets-open', !!ex.facetsOpen);
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', ex.facetsOpen ? 'true' : 'false');
         if (toggleLbl) {
           toggleLbl.textContent = ex.facetsOpen
@@ -3289,7 +3345,7 @@ __APP_BODY_HTML__
           titleSpan.textContent = spec.title;
           const hintSpan = document.createElement('span');
           hintSpan.className = 'raga-facet-hint';
-          const defaultHint = `${spec.total}`;
+          const defaultHint = spec.total < CARNATIC_RAGAS.length ? `${spec.total}` : '';
           hintSpan.textContent = defaultHint;
           head.appendChild(titleSpan);
           head.appendChild(hintSpan);
@@ -3435,10 +3491,12 @@ __APP_BODY_HTML__
         if (chipsEl) {
           chipsEl.innerHTML = '';
           if (activeFilterCount === 0) {
-            const note = document.createElement('span');
-            note.className = 'raga-cat-3state-note';
-            note.textContent = t('raga_cat_3state_hint');
-            chipsEl.appendChild(note);
+            if (ex.facetsOpen) {
+              const note = document.createElement('span');
+              note.className = 'raga-cat-3state-note';
+              note.textContent = t('raga_cat_3state_hint');
+              chipsEl.appendChild(note);
+            }
           } else {
             specs.forEach(spec => {
               spec.entries.forEach(e => {
@@ -3548,7 +3606,8 @@ __APP_BODY_HTML__
         setActivePane('ragas');
         const paneEl = document.getElementById('paneRagas');
         if (scrollIntoView && paneEl && window.matchMedia && window.matchMedia('(max-width: 860px)').matches) {
-          try { paneEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+          const scrollBeh = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth';
+          try { paneEl.scrollIntoView({ behavior: scrollBeh, block: 'start' }); } catch (_) {}
         }
         const searchEl = document.getElementById('ragaCatSearch');
         if (searchEl && !isTouchFirstDevice()) {
@@ -4078,6 +4137,41 @@ __APP_BODY_HTML__
       }
 
       /** Draws a crisp 4-point notched dart arrowhead with an optional background cutout halo. */
+      let cachedClockTheme = null;
+      let cachedClockTokens = null;
+      function readThemeClockTokens(isLight) {
+        const key = isLight ? 'light' : 'dark';
+        if (cachedClockTheme === key && cachedClockTokens) return cachedClockTokens;
+        const cs = getComputedStyle(document.documentElement);
+        const readVar = (name, fb) => (cs.getPropertyValue(name) || '').trim() || fb;
+        cachedClockTheme = key;
+        cachedClockTokens = {
+          aro: readVar('--aro-accent', isLight ? '#B34700' : '#F59E3D'),
+          ava: readVar('--ava-accent', isLight ? '#0E5E73' : '#56C6DF'),
+          plum: readVar('--accent-plum', isLight ? '#6E2D7D' : '#E1B8F4'),
+          wellFill: readVar('--bg-recessed', isLight ? '#EFE9DD' : '#15110E')
+        };
+        return cachedClockTokens;
+      }
+
+      function traceDartCutoutPoly(ctx, x, y, ux, uy, aLen, aWid, aNotch, pad) {
+        const px = -uy;
+        const py = ux;
+        const lenP = aLen + pad * 2.2;
+        const widP = aWid + pad * 1.15;
+        const tipX = x + ux * (lenP * 0.54);
+        const tipY = y + uy * (lenP * 0.54);
+        const rearX = x - ux * (lenP * 0.46);
+        const rearY = y - uy * (lenP * 0.46);
+        const notchX = rearX + ux * Math.max(0, aNotch - pad * 0.4);
+        const notchY = rearY + uy * Math.max(0, aNotch - pad * 0.4);
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(rearX + px * widP, rearY + py * widP);
+        ctx.lineTo(notchX, notchY);
+        ctx.lineTo(rearX - px * widP, rearY - py * widP);
+        ctx.closePath();
+      }
+
       function drawNotchedDart(ctx, x, y, ux, uy, aLen, aWid, aNotch, fillStyle, haloStroke, haloWidth) {
         const px = -uy;
         const py = ux;
@@ -4349,32 +4443,49 @@ __APP_BODY_HTML__
           for (let i = 0; i < edges.length; i++) {
             const e = edges[i];
             const c = buildCurve(e);
-            c.stroke();
+            const darts = [];
 
-            if (e.dir === 'none') continue;
+            if (e.dir !== 'none') {
+              const span = findVisibleCurveSpan(c.evalPt, c.slot0, c.slot1, geom);
+              if (span.visLen >= 7 * sf) {
+                if (e.dir === 'single') {
+                  const pt = c.evalPt(span.tMid);
+                  const tan = c.evalTan(span.tMid);
+                  const aLen = Math.max(6.8 * sf, Math.min(9.2 * sf, span.visLen * 0.54));
+                  darts.push({ x: pt.x, y: pt.y, ux: tan.ux, uy: tan.uy, aLen, aWid: aLen * 0.50, aNotch: aLen * 0.26, pad: 1.5 * sf });
+                } else if (e.dir === 'both') {
+                  const aLen = Math.max(5.2 * sf, Math.min(6.4 * sf, span.visLen * 0.34));
+                  const dt = Math.min((span.tEnd - span.tStart) * 0.24, ((aLen * 0.55 + 1.4 * sf) / Math.max(10, span.visLen)) * (span.tEnd - span.tStart));
+                  const tA = Math.max(span.tStart + 0.05, span.tMid - dt);
+                  const tB = Math.min(span.tEnd - 0.05, span.tMid + dt);
+                  const pA = c.evalPt(tA), tanA = c.evalTan(tA);
+                  const pB = c.evalPt(tB), tanB = c.evalTan(tB);
+                  darts.push(
+                    { x: pA.x, y: pA.y, ux: -tanA.ux, uy: -tanA.uy, aLen, aWid: aLen * 0.52, aNotch: aLen * 0.24, pad: 1.35 * sf },
+                    { x: pB.x, y: pB.y, ux: tanB.ux, uy: tanB.uy, aLen, aWid: aLen * 0.52, aNotch: aLen * 0.24, pad: 1.35 * sf }
+                  );
+                }
+              }
+            }
 
-            const span = findVisibleCurveSpan(c.evalPt, c.slot0, c.slot1, geom);
-            if (span.visLen < 7 * sf) continue;
-
-            if (e.dir === 'single') {
-              const pt = c.evalPt(span.tMid);
-              const tan = c.evalTan(span.tMid);
-              const aLen = Math.max(6.8 * sf, Math.min(9.2 * sf, span.visLen * 0.54));
-              const aWid = aLen * 0.50;
-              const aNotch = aLen * 0.26;
-              drawNotchedDart(ctx, pt.x, pt.y, tan.ux, tan.uy, aLen, aWid, aNotch, arrowColor, pal.interiorFill, 2.2 * sf);
-            } else if (e.dir === 'both') {
-              // Bidirectional exclusive vakra pair: two opposed notched darts centered symmetrically (◄ ►)
-              const aLen = Math.max(5.2 * sf, Math.min(6.4 * sf, span.visLen * 0.34));
-              const aWid = aLen * 0.52;
-              const aNotch = aLen * 0.24;
-              const dt = Math.min((span.tEnd - span.tStart) * 0.24, ((aLen * 0.55 + 1.4 * sf) / Math.max(10, span.visLen)) * (span.tEnd - span.tStart));
-              const tA = Math.max(span.tStart + 0.05, span.tMid - dt);
-              const tB = Math.min(span.tEnd - 0.05, span.tMid + dt);
-              const pA = c.evalPt(tA), tanA = c.evalTan(tA);
-              const pB = c.evalPt(tB), tanB = c.evalTan(tB);
-              drawNotchedDart(ctx, pA.x, pA.y, -tanA.ux, -tanA.uy, aLen, aWid, aNotch, arrowColor, pal.interiorFill, 2.0 * sf);
-              drawNotchedDart(ctx, pB.x, pB.y, tanB.ux, tanB.uy, aLen, aWid, aNotch, arrowColor, pal.interiorFill, 2.0 * sf);
+            // Clip out each dart silhouette before stroking so gaps stay clean over wedges and outer well
+            if (darts.length > 0) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(geom.cx - geom.R - 80, geom.cy - geom.R - 80, (geom.R + 80) * 2, (geom.R + 80) * 2);
+              for (let di = 0; di < darts.length; di++) {
+                const d = darts[di];
+                traceDartCutoutPoly(ctx, d.x, d.y, d.ux, d.uy, d.aLen, d.aWid, d.aNotch, d.pad);
+              }
+              ctx.clip('evenodd');
+              c.stroke();
+              ctx.restore();
+              for (let di = 0; di < darts.length; di++) {
+                const d = darts[di];
+                drawNotchedDart(ctx, d.x, d.y, d.ux, d.uy, d.aLen, d.aWid, d.aNotch, arrowColor, null, 0);
+              }
+            } else {
+              c.stroke();
             }
           }
           ctx.restore();
@@ -4486,8 +4597,8 @@ __APP_BODY_HTML__
         return { tracks: cwTracks.concat(ccwTracks), cwLevels, ccwLevels, totalLevels: cwLevels + ccwLevels, maxCount };
       }
 
-      // Fixed outer halo reserve outside rEnv shared by the hovered phrase ribbon and live pitch bead orbit.
-      const CLOCK_SANCHARA_BAND_RESERVE = 12.0;
+      // Fixed outer halo reserve outside rEnv giving the live pitch bead orbit clearance beyond hovered phrase ribbons.
+      const CLOCK_SANCHARA_BAND_RESERVE = 16.5;
 
       /**
        * Selects only the single signature phrase currently hovered, focused, or clicked/auditioned
@@ -4634,8 +4745,8 @@ __APP_BODY_HTML__
           ctx.arc(ox, oy, Math.max(1.8 * sf, strokeW * 1.02), 0, Math.PI * 2);
           ctx.fillStyle = `rgba(${firstRgb}, ${Math.min(0.92, alpha * 0.78).toFixed(2)})`;
           ctx.fill();
-          ctx.strokeStyle = pal.interiorFill;
-          ctx.lineWidth = 0.75 * sf;
+          ctx.strokeStyle = pal.wellFill || pal.interiorFill;
+          ctx.lineWidth = 0.9 * sf;
           ctx.stroke();
 
           // Single terminal arrival arrowhead along the tangent of the phrase's closing step.
@@ -4739,16 +4850,16 @@ __APP_BODY_HTML__
         const diffSeq = hasDifferingAroAva(raga);
         updateClockCaption(raga, getClockDialScale());
 
-        // AA+ Ivory Manuscript / Tanjore Rosewood 3-Role Scale + Amethyst Sanchara Palette
+        // AA+ Ivory Manuscript / Tanjore Rosewood 3-Role Scale Palette synced with CSS custom properties
+        const themeTok = readThemeClockTokens(isLight);
         const commonStroke = isLight ? 'rgba(82, 74, 68, 0.62)' : 'rgba(198, 187, 176, 0.56)';
         const commonArrow = isLight ? '#524A44' : '#C6BBB0';
         const commonRim = isLight ? '#5C534C' : '#A69B90';
-        const commonLegend = isLight ? '#5C534C' : '#B5A99D';
-        const commonPolyWash = isLight ? 'rgba(92, 83, 76, 0.045)' : 'rgba(181, 168, 157, 0.06)';
-        const aroStroke = isLight ? '#B34700' : '#F59E3D';
+        const commonPolyWash = isLight ? 'rgba(92, 83, 76, 0.045)' : 'rgba(181, 168, 157, 0.065)';
+        const aroStroke = themeTok.aro;
         const aroEdge = isLight ? 'rgba(179, 71, 0, 0.86)' : 'rgba(245, 158, 61, 0.88)';
         const aroFill = isLight ? 'rgba(179, 71, 0, 0.11)' : 'rgba(245, 158, 61, 0.17)';
-        const avaStroke = isLight ? '#0E5E73' : '#56C6DF';
+        const avaStroke = themeTok.ava;
         const avaEdge = isLight ? 'rgba(14, 94, 115, 0.86)' : 'rgba(86, 198, 223, 0.88)';
         const avaFill = isLight ? 'rgba(14, 94, 115, 0.11)' : 'rgba(86, 198, 223, 0.17)';
         const brassFill = isLight ? '#965206' : '#D99534';
@@ -4758,13 +4869,15 @@ __APP_BODY_HTML__
         const ochreColor = isLight ? '#8A4F04' : '#F2B957';
         const terraColor = isLight ? '#B43025' : '#F27C6E';
         const cardSurface = isLight ? '#FFFFFF' : '#27201C';
-        const inactiveFill = isLight ? '#F5EFE4' : '#1E1815';
-        const interiorFill = isLight ? '#FAF6EE' : '#1D1714';
+        const wellFill = themeTok.wellFill;
+        const inactiveFill = isLight ? '#F2EBE0' : '#171310';
+        const interiorFill = isLight ? '#FAF6EE' : '#1E1814';
 
-        // Ease visual chroma-bar rotation & smooth outer Sanchara ring blend
+        // Ease visual chroma-bar rotation (snap immediately when reduced motion is enabled)
+        const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         const animDt = state.clockSpinLastMs ? Math.min(0.1, Math.max(0.001, (nowMs - state.clockSpinLastMs) / 1000)) : 0.016;
         state.clockSpinLastMs = nowMs;
-        if (Math.abs(state.clockPetalSpinRad) > 0.004) {
+        if (!reducedMotion && Math.abs(state.clockPetalSpinRad) > 0.004) {
           state.clockPetalSpinRad *= Math.exp(-animDt / 0.06);
         } else {
           state.clockPetalSpinRad = 0;
@@ -4821,15 +4934,26 @@ __APP_BODY_HTML__
         const R = Math.max(54, Math.min(targetR, maxRHoriz, maxRVert));
 
         const rEnv = R + envDelta;
-        const rMaxSafe = Math.min(cx, cy - 3, H - botPad - cy) - 3.0;
-        const pitchBeadR = 4.5 * sf;
-        const rPitch = Math.min(rMaxSafe - pitchBeadR - 0.9, rEnv + pitchBeadR + 1.5 * sf);
+        const rMaxSafe = Math.min(cx, cy - 3, H - botPad - cy) - 2.2;
+        const pitchBeadR = 4.2 * sf;
+        // Seat the live pitch bead outside the hovered signature phrase track (rEnv + 4.6*sf + jog)
+        const rPitch = Math.min(rMaxSafe - pitchBeadR - 0.6, rEnv + 12.2 * sf);
         const hubClearR = Math.max(24 * sf * nodeShrink, R * 0.30);
+        const zoomNow = state.clockZoom || 1;
+        state.lastClockCircle = {
+          cx: cx * zoomNow,
+          cy: cy * zoomNow,
+          ringR: R * zoomNow,
+          nodeR: nodeR * zoomNow,
+          saR: saNodeR * zoomNow,
+          r: (R + (reserveHalo ? 6 * sf : 0)) * zoomNow
+        };
 
         const geom = { cx, cy, R, sf, nodeR, saNodeR, inactiveR, pillW, pillH, rEnv, rMaxSafe, hubClearR };
         const pal = {
           isLight,
           interiorFill,
+          wellFill,
           commonStroke,
           commonArrow,
           aroEdge,
@@ -4849,12 +4973,15 @@ __APP_BODY_HTML__
         const lp = state.livePitchPoint;
         const isLiveActive = !!(lp && lp.active && (nowMs - lp.time) < 180);
 
-        // Layer 0: Matte Interior Disc + ONE Unified Neutral Circle Stroke at R
+        // Layer 0: Matte Radial-Sheen Interior Disc + ONE Unified Neutral Circle Stroke at R
+        const discGrad = ctx.createRadialGradient(cx, cy - R * 0.18, R * 0.06, cx, cy, R);
+        discGrad.addColorStop(0, isLight ? '#FCF9F3' : '#221C18');
+        discGrad.addColorStop(1, isLight ? '#F6F0E4' : '#1A1411');
         ctx.beginPath();
         ctx.arc(cx, cy, R, 0, Math.PI * 2);
-        ctx.fillStyle = interiorFill;
+        ctx.fillStyle = discGrad;
         ctx.fill();
-        ctx.strokeStyle = isLight ? 'rgba(92, 83, 76, 0.22)' : 'rgba(198, 187, 176, 0.20)';
+        ctx.strokeStyle = isLight ? 'rgba(92, 83, 76, 0.22)' : 'rgba(198, 187, 176, 0.22)';
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
@@ -4883,18 +5010,23 @@ __APP_BODY_HTML__
               const rInner = Math.max(rFloor, R - petalLen);
               const inSelRaga = ragaMask[sem] === 1;
 
+              // Radial inward fade using neutral warm-slate for in-raga swaras (keeps teal solely for Avarohanam)
+              const wRgb = sem === 0
+                ? (isLight ? '21, 111, 75' : '77, 212, 154')
+                : (inSelRaga
+                    ? (isLight ? '96, 84, 72' : '194, 180, 164')
+                    : (isLight ? '180, 48, 37' : '242, 124, 110'));
+              const wAlpha = sem === 0
+                ? Math.min(0.82, (0.24 + norm * 0.38) * alphaScale)
+                : (inSelRaga
+                    ? Math.min(0.72, (0.18 + norm * 0.34) * alphaScale)
+                    : Math.min(0.72, (0.18 + norm * 0.30) * alphaScale));
+              const wGrad = ctx.createRadialGradient(cx, cy, rInner, cx, cy, R);
+              wGrad.addColorStop(0, `rgba(${wRgb}, ${(wAlpha * 0.42).toFixed(2)})`);
+              wGrad.addColorStop(1, `rgba(${wRgb}, ${wAlpha.toFixed(2)})`);
               ctx.beginPath();
               ctx.arc(cx, cy, (rInner + R) * 0.5, ang - 0.16, ang + 0.16);
-              if (sem === 0) {
-                const a = Math.min(0.85, (0.20 + norm * 0.38) * alphaScale);
-                ctx.strokeStyle = isLight ? `rgba(21, 111, 75, ${a.toFixed(2)})` : `rgba(77, 212, 154, ${a.toFixed(2)})`;
-              } else if (inSelRaga) {
-                const a = Math.min(0.80, (0.16 + norm * 0.34) * alphaScale);
-                ctx.strokeStyle = isLight ? `rgba(21, 83, 102, ${a.toFixed(2)})` : `rgba(112, 199, 222, ${a.toFixed(2)})`;
-              } else {
-                const a = Math.min(0.75, (0.16 + norm * 0.30) * alphaScale);
-                ctx.strokeStyle = isLight ? `rgba(180, 48, 37, ${a.toFixed(2)})` : `rgba(242, 124, 110, ${a.toFixed(2)})`;
-              }
+              ctx.strokeStyle = wGrad;
               ctx.lineWidth = Math.max(3, petalLen);
               ctx.stroke();
 
@@ -4904,7 +5036,7 @@ __APP_BODY_HTML__
                 const by = cy + Math.sin(ang) * rInner;
                 ctx.beginPath();
                 ctx.arc(bx, by, 2.5, 0, Math.PI * 2);
-                ctx.fillStyle = sem === 0 ? jadeColor : (inSelRaga ? avaStroke : terraColor);
+                ctx.fillStyle = sem === 0 ? jadeColor : (inSelRaga ? commonRim : terraColor);
                 ctx.fill();
               }
             }
@@ -4918,26 +5050,28 @@ __APP_BODY_HTML__
           s.keys.forEach(k => keyToSlotIdx.set(k, s.slot));
         });
 
-        // Layer 2: Raga Scale Geometry (neutral slate Common, burnt saffron Aro-only, peacock teal Ava-only)
+        // Layer 2: Raga Scale Geometry (soft active-slot hull wash + neutral Common, saffron Aro-only, teal Ava-only)
+        const ragaSlotsAll = clockSlots.filter(s => s.inRaga);
+        if (ragaSlotsAll.length >= 3) {
+          ctx.beginPath();
+          ragaSlotsAll.forEach((s, i) => {
+            const px = cx + Math.cos(s.angleRad) * R;
+            const py = cy + Math.sin(s.angleRad) * R;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          ctx.closePath();
+          ctx.fillStyle = commonPolyWash;
+          ctx.fill();
+        }
         let pathStats;
         if (!diffSeq) {
-          const ragaSlots = clockSlots.filter(s => s.inRaga);
-          if (ragaSlots.length >= 3) {
-            ctx.beginPath();
-            ragaSlots.forEach((s, i) => {
-              const px = cx + Math.cos(s.angleRad) * R;
-              const py = cy + Math.sin(s.angleRad) * R;
-              if (i === 0) ctx.moveTo(px, py);
-              else ctx.lineTo(px, py);
-            });
-            ctx.closePath();
-            ctx.fillStyle = commonPolyWash;
-            ctx.fill();
+          if (ragaSlotsAll.length >= 3) {
             ctx.strokeStyle = commonStroke;
             ctx.lineWidth = 1.55 * sf;
             ctx.stroke();
           }
-          pathStats = { diffSeq: false, sharedCount: ragaSlots.length, commonDirectedCount: 0, exclusiveAroCount: 0, exclusiveAvaCount: 0 };
+          pathStats = { diffSeq: false, sharedCount: ragaSlotsAll.length, commonDirectedCount: 0, exclusiveAroCount: 0, exclusiveAvaCount: 0 };
         } else {
           const stats = drawCanonicalRagaPaths(ctx, raga.arohanam, raga.avarohanam, clockSlots, keyToSlotIdx, geom, pal);
           pathStats = { diffSeq: true, ...stats };
@@ -4945,8 +5079,8 @@ __APP_BODY_HTML__
 
         // Layer 3: Mirror Axis of Symmetry (sole place symmetry axis is shown; strictly inside R)
         if (raga && raga.meta && raga.meta.symmetryAxes && raga.meta.symmetryAxes.length > 0) {
-          const symStroke = isLight ? 'rgba(110, 45, 125, 0.72)' : 'rgba(225, 184, 244, 0.76)';
-          const symFill = isLight ? '#6E2D7D' : '#E1B8F4';
+          const symStroke = isLight ? 'rgba(110, 45, 125, 0.72)' : 'rgba(225, 184, 244, 0.78)';
+          const symFill = themeTok.plum;
           raga.meta.symmetryAxes.forEach(k => {
             const axisAng = -Math.PI / 2 + ((k / 2) / 12) * Math.PI * 2;
             const dx = Math.cos(axisAng);
@@ -5018,7 +5152,7 @@ __APP_BODY_HTML__
           ctx.save();
           drawPathFn();
           if (!v.inRaga) {
-            ctx.strokeStyle = isLight ? 'rgba(56, 40, 26, 0.14)' : 'rgba(242, 224, 202, 0.13)';
+            ctx.strokeStyle = isLight ? 'rgba(56, 40, 26, 0.14)' : 'rgba(242, 224, 202, 0.18)';
             ctx.lineWidth = 1.0;
           } else if (diffSeq && v.inAro && !v.inAva) {
             ctx.strokeStyle = aroStroke;
@@ -5128,7 +5262,7 @@ __APP_BODY_HTML__
                 ? jadeColor
                 : (v.inRaga
                     ? (isLight ? '#1F1711' : '#F5ECE2')
-                    : (isLight ? 'rgba(92, 79, 67, 0.56)' : 'rgba(168, 154, 140, 0.48)'));
+                    : (isLight ? 'rgba(92, 79, 67, 0.56)' : 'rgba(190, 176, 162, 0.60)'));
             }
             ctx.fillText(getSwaraVariant(v.key), nx, ny + 0.5);
           } else {
@@ -5181,13 +5315,18 @@ __APP_BODY_HTML__
                 ctx.fill();
               }
 
+              // Fill each clipped half independently so the unused variant stays visually recessed
               fullStadiumPath();
-              ctx.fillStyle = isHitInTune
-                ? (isLight ? 'rgba(21, 111, 75, 0.16)' : 'rgba(77, 212, 154, 0.24)')
-                : (v.inRaga
-                    ? (diffSeq && v.inAro && !v.inAva ? aroFill : (diffSeq && !v.inAro && v.inAva ? avaFill : 'transparent'))
-                    : 'transparent');
+              ctx.fillStyle = v.inRaga ? cardSurface : inactiveFill;
               ctx.fill();
+
+              if (isHitInTune || (v.inRaga && diffSeq && (v.inAro !== v.inAva))) {
+                fullStadiumPath();
+                ctx.fillStyle = isHitInTune
+                  ? (isLight ? 'rgba(21, 111, 75, 0.16)' : 'rgba(77, 212, 154, 0.24)')
+                  : (v.inAro && !v.inAva ? aroFill : avaFill);
+                ctx.fill();
+              }
 
               if (isHitInTune) {
                 fullStadiumPath();
@@ -5207,16 +5346,24 @@ __APP_BODY_HTML__
                 ? jadeColor
                 : (v.inRaga
                     ? (isLight ? '#1F1711' : '#F5ECE2')
-                    : (isLight ? 'rgba(92, 79, 67, 0.56)' : 'rgba(168, 154, 140, 0.48)'));
+                    : (isLight ? 'rgba(92, 79, 67, 0.56)' : 'rgba(190, 176, 162, 0.60)'));
 
               ctx.fillText(getSwaraVariant(v.key), hxCenter, ny + 0.5);
             });
 
+            const activeSplitVar = (s.variants[0].inRaga !== s.variants[1].inRaga)
+              ? (s.variants[0].inRaga ? s.variants[0] : s.variants[1])
+              : null;
+            const divColor = activeSplitVar
+              ? (diffSeq && activeSplitVar.inAro && !activeSplitVar.inAva
+                  ? aroStroke
+                  : (diffSeq && !activeSplitVar.inAro && activeSplitVar.inAva ? avaStroke : commonRim))
+              : (isLight ? 'rgba(56, 40, 26, 0.20)' : 'rgba(242, 224, 202, 0.22)');
             ctx.beginPath();
-            ctx.moveTo(nx, y0 + 2.5);
-            ctx.lineTo(nx, y0 + pillH - 2.5);
-            ctx.strokeStyle = isLight ? 'rgba(56, 40, 26, 0.20)' : 'rgba(242, 224, 202, 0.18)';
-            ctx.lineWidth = 1.0;
+            ctx.moveTo(nx, y0 + 0.6);
+            ctx.lineTo(nx, y0 + pillH - 0.6);
+            ctx.strokeStyle = divColor;
+            ctx.lineWidth = activeSplitVar ? 1.3 : 1.0;
             ctx.stroke();
           }
         });
@@ -5258,8 +5405,8 @@ __APP_BODY_HTML__
           ctx.arc(bx, by, pitchBeadR, 0, Math.PI * 2);
           ctx.fillStyle = liveColor;
           ctx.fill();
-          ctx.lineWidth = 1.8;
-          ctx.strokeStyle = cardSurface;
+          ctx.lineWidth = 1.9;
+          ctx.strokeStyle = wellFill;
           ctx.stroke();
           ctx.restore();
         }
@@ -6744,17 +6891,51 @@ __RD_ENGINE_JS__
         }, rawSemis.length * stepMs + 220));
       }
 
-      function buildSignaturePhraseChip(p, viewTonicPc, { showOwnerTag = false, highlightMatched = false } = {}) {
+      function patchSignaturePhraseChip(chip, p, viewTonicPc, { showOwnerTag = false, highlightMatched = false } = {}) {
         const ownerObj = RAGA_BY_ML_NAME.get(p.primaryRagaName);
         const ownerLoc = ownerObj ? getRagaName(ownerObj) : p.primaryRagaName;
         const swaraText = rdFormatPhraseSwaras(p);
+        chip._phrase = p;
+        chip._viewTonicPc = viewTonicPc;
+        chip.classList.toggle('is-matched', !!(highlightMatched && p.count > 0));
+        chip.setAttribute('aria-label', `${swaraText} · ${t('rd_phrase_play_title', { raga: ownerLoc })}`);
 
+        const swSpan = chip.querySelector('.rd-phrase-swaras');
+        if (swSpan && swSpan.textContent !== swaraText) swSpan.textContent = swaraText;
+
+        let cntSpan = chip.querySelector('.rd-phrase-count');
+        if (p.count > 0) {
+          const txt = `×${p.count}`;
+          if (!cntSpan) {
+            cntSpan = document.createElement('span');
+            cntSpan.className = 'rd-phrase-count';
+            const ragaRef = chip.querySelector('.rd-phrase-raga');
+            chip.insertBefore(cntSpan, ragaRef || null);
+          }
+          if (cntSpan.textContent !== txt) cntSpan.textContent = txt;
+        } else if (cntSpan) {
+          cntSpan.remove();
+        }
+
+        let ragaSpan = chip.querySelector('.rd-phrase-raga');
+        if (showOwnerTag && ownerLoc) {
+          if (!ragaSpan) {
+            ragaSpan = document.createElement('span');
+            ragaSpan.className = 'rd-phrase-raga';
+            chip.appendChild(ragaSpan);
+          }
+          if (ragaSpan.textContent !== ownerLoc) ragaSpan.textContent = ownerLoc;
+        } else if (ragaSpan) {
+          ragaSpan.remove();
+        }
+      }
+
+      function buildSignaturePhraseChip(p, viewTonicPc, opts = {}) {
         const chip = document.createElement('button');
         chip.type = 'button';
-        chip.className = 'rd-phrase-chip' + (highlightMatched && p.count > 0 ? ' is-matched' : '');
+        chip.className = 'rd-phrase-chip';
         chip.setAttribute('role', 'listitem');
         chip.dataset.phraseKey = p.key;
-        chip.title = t('rd_phrase_play_title', { raga: ownerLoc });
 
         const playIc = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         playIc.setAttribute('class', 'ic rd-phrase-play-ic');
@@ -6764,25 +6945,12 @@ __RD_ENGINE_JS__
 
         const swSpan = document.createElement('span');
         swSpan.className = 'rd-phrase-swaras';
-        swSpan.textContent = swaraText;
         chip.appendChild(swSpan);
 
-        if (p.count > 0) {
-          const cntSpan = document.createElement('span');
-          cntSpan.className = 'rd-phrase-count';
-          cntSpan.textContent = `×${p.count}`;
-          chip.appendChild(cntSpan);
-        }
-
-        if (showOwnerTag && ownerLoc) {
-          const ragaSpan = document.createElement('span');
-          ragaSpan.className = 'rd-phrase-raga';
-          ragaSpan.textContent = ownerLoc;
-          chip.appendChild(ragaSpan);
-        }
+        patchSignaturePhraseChip(chip, p, viewTonicPc, opts);
 
         chip.addEventListener('click', () => {
-          auditionSignaturePhrase(p, viewTonicPc, chip);
+          auditionSignaturePhrase(chip._phrase, chip._viewTonicPc, chip);
         });
         chip.addEventListener('pointerenter', (e) => {
           if (e.pointerType !== 'touch') state.hoveredSancharaKey = p.key;
@@ -6795,6 +6963,27 @@ __RD_ENGINE_JS__
           if (state.hoveredSancharaKey === p.key) state.hoveredSancharaKey = null;
         });
         return chip;
+      }
+
+      function syncSignaturePhraseRail(railEl, phrases, viewTonicPc, opts = {}) {
+        const existing = new Map();
+        Array.from(railEl.children).forEach(el => {
+          const k = el.dataset && el.dataset.phraseKey;
+          if (k) existing.set(k, el);
+          else el.remove();
+        });
+        const keep = new Set(phrases.map(p => p.key));
+        existing.forEach((el, k) => { if (!keep.has(k)) el.remove(); });
+        phrases.forEach((p, idx) => {
+          let chip = existing.get(p.key);
+          if (chip) {
+            patchSignaturePhraseChip(chip, p, viewTonicPc, opts);
+          } else {
+            chip = buildSignaturePhraseChip(p, viewTonicPc, opts);
+          }
+          const curAtIdx = railEl.children[idx];
+          if (curAtIdx !== chip) railEl.insertBefore(chip, curAtIdx || null);
+        });
       }
 
       function renderRagaDetectorSignaturePhrases(viewTonicPc) {
@@ -6818,10 +7007,7 @@ __RD_ENGINE_JS__
               + knownPhrases.map(p => `${p.key}:${p.count}`).join(',');
             if (knownRailEl.dataset.fp !== knownFp) {
               knownRailEl.dataset.fp = knownFp;
-              knownRailEl.innerHTML = '';
-              knownPhrases.forEach(p => {
-                knownRailEl.appendChild(buildSignaturePhraseChip(p, viewTonicPc, { highlightMatched: true }));
-              });
+              syncSignaturePhraseRail(knownRailEl, knownPhrases, viewTonicPc, { highlightMatched: true });
             }
           }
         }
@@ -6854,9 +7040,12 @@ __RD_ENGINE_JS__
         rd.signatureSubsequences = phrases;
 
         if (scopeEl) {
-          scopeEl.textContent = scope.mode === 'raga'
+          const nextScopeTxt = scope.mode === 'raga'
             ? t('rd_phrases_scope_raga', { raga: scope.label })
             : scope.label;
+          scopeEl.textContent = nextScopeTxt;
+          const dupScope = !!(knownBarEl && !knownBarEl.hidden && knownScopeEl && knownScopeEl.textContent === nextScopeTxt);
+          scopeEl.classList.toggle('is-dup', dupScope);
         }
 
         if (phrases.length === 0) {
@@ -6875,11 +7064,7 @@ __RD_ENGINE_JS__
           + phrases.map(p => `${p.key}:${p.count}:${p.primaryRagaName}`).join(',');
         if (railEl.dataset.fp === fp) return;
         railEl.dataset.fp = fp;
-
-        railEl.innerHTML = '';
-        phrases.forEach(p => {
-          railEl.appendChild(buildSignaturePhraseChip(p, viewTonicPc, { showOwnerTag }));
-        });
+        syncSignaturePhraseRail(railEl, phrases, viewTonicPc, { showOwnerTag });
       }
 
       function renderRagaDetectorUI() {
@@ -7022,7 +7207,17 @@ __RD_ENGINE_JS__
           } else {
             familyBar.classList.remove('visible');
           }
-          rotationHintEl.hidden = !familyBar.classList.contains('visible');
+          const bannerShown = !!(autoPauseBanner && !autoPauseBanner.hidden);
+          rotationHintEl.hidden = bannerShown || !familyBar.classList.contains('visible');
+        }
+        // Swap Ragas tab icon in place (0px shift) while browsing Ragas during live capture to cue return.
+        const paneRagasUse = document.getElementById('paneRagasIcon');
+        const btnPaneRagasEl = document.getElementById('btnPaneRagas');
+        const canReturnLive = state.activePane === 'ragas' && isRecordSessionActive();
+        if (paneRagasUse) paneRagasUse.setAttribute('href', canReturnLive ? '#ic-return-live' : '#ic-catalog');
+        if (btnPaneRagasEl) {
+          if (canReturnLive) btnPaneRagasEl.title = t('mode_ragas_return_title');
+          else btnPaneRagasEl.removeAttribute('title');
         }
 
         // Sync sruthi rail dimming, active key highlight, and Swara Clock rotation bar status.
@@ -7437,8 +7632,11 @@ __RD_ENGINE_JS__
       function applyTheme(theme) {
         const next = theme === 'dark' ? 'dark' : 'light';
         document.documentElement.setAttribute('data-theme', next);
+        cachedClockTheme = null;
         const icon = document.getElementById('themeToggleIcon');
         if (icon) setSvgIcon(icon, next === 'dark' ? 'ic-sun' : 'ic-moon');
+        const toggleThemeBtn = document.getElementById('btnThemeToggle');
+        if (toggleThemeBtn) toggleThemeBtn.setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false');
         try { localStorage.setItem('paattu_theme', next); } catch (_) {}
         try {
           if (isAndroidApp() && window.AndroidBridge.onThemeChanged) {
@@ -7888,7 +8086,8 @@ __RD_ENGINE_JS__
         if (targetEl && targetEl.scrollIntoView) {
           const r = targetEl.getBoundingClientRect();
           if (r.top < 12 || r.bottom > window.innerHeight - 12) {
-            try { targetEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {}
+            const scrollBeh = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth';
+            try { targetEl.scrollIntoView({ behavior: scrollBeh, block: 'nearest' }); } catch (_) {}
           }
         }
 
@@ -8232,6 +8431,7 @@ __RD_ENGINE_JS__
         });
         document.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
+            if (activeBubbleTarget || pendingBubbleTarget) hideSpeechBubble();
             if (tutState.active) { stopTutorial(); return; }
             if (state.tutorialMenuOpen || state.droneMenuOpen || state.toolsMenuOpen) {
               closeTutorialMenu();
@@ -8385,6 +8585,25 @@ __RD_ENGINE_JS__
             renderRagaExplorer();
           });
         }
+        const rdPilotDetailsEl = document.getElementById('rdPilotDetails');
+        const rdDrawerEl = document.getElementById('ragaDetectorDrawer');
+        if (rdPilotDetailsEl && rdDrawerEl) {
+          rdPilotDetailsEl.addEventListener('toggle', () => {
+            rdDrawerEl.classList.toggle('pilot-open', rdPilotDetailsEl.open);
+          });
+        }
+        // Forward vertical mouse-wheel scrolling sideways on scrollbar-free chip rails
+        ['ragaCatJanyaChips', 'rdKnownPhrasesRail', 'rdPhrasesRail'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener('wheel', (e) => {
+            if (el.scrollWidth <= el.clientWidth + 1) return;
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+              e.preventDefault();
+              el.scrollLeft += e.deltaY;
+            }
+          }, { passive: false });
+        });
         const btnRagaCatClearAll = document.getElementById('btnRagaCatClearAll');
         if (btnRagaCatClearAll) {
           btnRagaCatClearAll.addEventListener('click', clearAllRagaExplorerFilters);

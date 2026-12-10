@@ -43,6 +43,9 @@
       --accent-plum-soft: rgba(110, 45, 125, 0.11);
       --accent-plum-border: rgba(110, 45, 125, 0.34);
 
+      --aro-accent: #B34700;
+      --ava-accent: #0E5E73;
+
       --border-hairline: rgba(56, 40, 26, 0.11);
       --border-strong: rgba(56, 40, 26, 0.22);
 
@@ -99,6 +102,9 @@
       --accent-plum: #E1B8F4;
       --accent-plum-soft: rgba(225, 184, 244, 0.14);
       --accent-plum-border: rgba(225, 184, 244, 0.42);
+
+      --aro-accent: #F59E3D;
+      --ava-accent: #56C6DF;
 
       --border-hairline: rgba(242, 224, 202, 0.09);
       --border-strong: rgba(242, 224, 202, 0.19);
@@ -321,8 +327,12 @@
       flex-wrap: nowrap;
       gap: 5px;
       overflow-x: auto;
-      padding-bottom: 2px;
-      scrollbar-width: thin;
+      padding: 0 14px 2px 0;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      overscroll-behavior-x: contain;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
     }
 
     .raga-janya-chip {
@@ -397,9 +407,9 @@
     .btn-guide {
       position: relative;
       overflow: visible;
-      border-color: var(--accent-teal-border);
+      border-color: var(--border-strong);
       background: var(--bg-card);
-      color: var(--accent-teal);
+      color: var(--text-primary);
       padding: 0 11px;
       gap: 5px;
     }
@@ -454,16 +464,16 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: var(--accent-teal);
+      background: var(--accent-brass);
       box-shadow: 0 0 0 1.5px var(--bg-card);
       pointer-events: none;
     }
 
     .btn-guide:hover,
     .btn-guide[aria-expanded="true"] {
-      background: var(--accent-teal-soft);
-      border-color: var(--accent-teal);
-      color: var(--accent-teal);
+      background: var(--accent-brass-soft);
+      border-color: var(--accent-brass);
+      color: var(--accent-brass);
     }
 
     .ic-kuyil {
@@ -668,49 +678,6 @@
       cursor: not-allowed;
     }
 
-    .btn-transport-rec {
-      color: var(--off-terra);
-    }
-
-    .btn-transport-rec:hover:not(:disabled) {
-      background: var(--off-terra-soft);
-      border-color: var(--off-terra);
-      color: var(--off-terra);
-    }
-
-    .btn-transport-rec.is-active {
-      background: var(--off-terra-fill);
-      border-color: var(--off-terra-fill);
-      color: var(--off-terra-fill-text);
-      box-shadow: 0 0 0 2px var(--off-terra-soft);
-    }
-
-    .btn-transport-rec.is-active .ic {
-      animation: recBreath 1.4s ease-in-out infinite;
-    }
-
-    @keyframes recBreath {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(0.82); opacity: 0.74; }
-    }
-
-    .btn-transport-play {
-      color: var(--accent-brass);
-    }
-
-    .btn-transport-play:hover:not(:disabled) {
-      background: var(--accent-brass-soft);
-      border-color: var(--accent-brass-border);
-      color: var(--accent-brass);
-    }
-
-    .btn-transport-play.is-active {
-      background: var(--accent-brass-fill);
-      border-color: var(--accent-brass-fill);
-      color: var(--accent-brass-fill-text);
-      box-shadow: var(--shadow-card);
-    }
-
     .btn-pause-solo {
       width: 34px;
       height: 34px;
@@ -755,13 +722,6 @@
       background: var(--off-terra-fill);
       border-color: var(--off-terra-fill);
       color: var(--off-terra-fill-text);
-    }
-
-    .btn-transport-stop.is-active {
-      background: var(--bg-card);
-      border-color: var(--border-strong);
-      color: var(--text-primary);
-      box-shadow: var(--shadow-card);
     }
 
     .input-source-switch {
@@ -853,6 +813,10 @@
     .btn-drone-caret[aria-expanded="true"] {
       color: var(--accent-brass);
       border-color: var(--accent-brass);
+    }
+
+    .btn-drone-caret .ic {
+      transition: transform 0.16s ease;
     }
 
     .btn-drone-caret[aria-expanded="true"] .ic {
@@ -1134,19 +1098,11 @@
     }
 
     .clock-scale-seq.is-diff .clock-scale-lbl.is-aro {
-      color: #B34700;
+      color: var(--aro-accent);
     }
 
     .clock-scale-seq.is-diff .clock-scale-lbl.is-ava {
-      color: #0E5E73;
-    }
-
-    html[data-theme="dark"] .clock-scale-seq.is-diff .clock-scale-lbl.is-aro {
-      color: #F59E3D;
-    }
-
-    html[data-theme="dark"] .clock-scale-seq.is-diff .clock-scale-lbl.is-ava {
-      color: #56C6DF;
+      color: var(--ava-accent);
     }
 
     .clock-scale-notes {
@@ -1241,14 +1197,28 @@
     }
 
     .sruthi-rail.is-auto-pitch .scale-btn {
-      opacity: 0.44;
-      filter: grayscale(0.85);
+      background: var(--bg-elevated);
+      border-color: var(--border-hairline);
+      color: var(--text-muted);
+      box-shadow: none;
+    }
+
+    .sruthi-rail.is-auto-pitch .scale-btn.active {
+      background: var(--bg-surface);
+      border-color: var(--accent-brass-border);
+      color: var(--text-primary);
+    }
+
+    .sruthi-rail.is-auto-pitch .scale-btn.active .scale-kattai-name {
+      color: var(--text-secondary);
+      opacity: 1;
     }
 
     .sruthi-rail.is-auto-pitch .scale-btn:hover,
     .sruthi-rail.is-auto-pitch .scale-btn:focus-visible {
-      opacity: 0.86;
-      filter: grayscale(0.15);
+      background: var(--bg-card-hover);
+      border-color: var(--accent-brass-border);
+      color: var(--text-primary);
     }
 
     /* =========================================================================
@@ -1374,7 +1344,7 @@
       display: flex;
       flex-direction: column;
       justify-content: flex-start;
-      align-self: start;
+      align-self: stretch;
       min-width: 0;
     }
 
@@ -1492,7 +1462,7 @@
       margin-top: 8px;
       padding: 5px;
       background: var(--bg-surface);
-      border: 1px solid var(--border-strong);
+      border: 1px solid var(--border-hairline);
       border-radius: var(--radius-md);
     }
 
@@ -1515,7 +1485,7 @@
       margin-top: 8px;
       padding: 6px 10px;
       background: var(--bg-surface);
-      border: 1px solid var(--border-strong);
+      border: 1px solid var(--border-hairline);
       border-radius: var(--radius-md);
       font-size: 0.78rem;
       line-height: 1.25;
@@ -1632,10 +1602,10 @@
     .pane-mode-switch {
       display: inline-flex;
       align-items: center;
-      height: 36px;
-      padding: 3px;
+      height: 34px;
+      padding: 2px;
       background: var(--bg-recessed);
-      border: 1px solid var(--border-hairline);
+      border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
       gap: 2px;
       flex-shrink: 0;
@@ -1657,7 +1627,7 @@
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
-      transition: all 0.14s ease;
+      transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
     }
 
     .pane-mode-btn[hidden] {
@@ -1672,10 +1642,6 @@
       background: var(--bg-card);
       color: var(--accent-brass);
       box-shadow: var(--shadow-card);
-    }
-
-    .pane-mode-btn[data-pane="ragas"].active {
-      color: var(--accent-plum);
     }
 
     .pane-body {
@@ -1718,6 +1684,12 @@
       border-radius: var(--radius-md);
     }
 
+    .raga-cat-search-box:focus-within {
+      border-color: var(--accent-brass);
+      outline: 2px solid var(--accent-brass);
+      outline-offset: 1px;
+    }
+
     .raga-cat-search-box .ic {
       color: var(--text-muted);
       flex-shrink: 0;
@@ -1747,9 +1719,10 @@
     .raga-cat-scope {
       display: inline-flex;
       align-items: center;
+      height: 34px;
       padding: 2px;
-      background: var(--bg-surface);
-      border: 1px solid var(--border-hairline);
+      background: var(--bg-recessed);
+      border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
       gap: 2px;
     }
@@ -1780,7 +1753,7 @@
     }
 
     .compact-select.raga-cat-sort {
-      height: 32px;
+      height: 34px;
       padding: 0 10px;
       background: var(--bg-card);
       border: 1px solid var(--border-strong);
@@ -1790,7 +1763,7 @@
     }
 
     .raga-facet-toggle {
-      height: 32px;
+      height: 34px;
     }
 
     /* Folded Active Raga Melakarta + Sibling Janya Lineage Strip inside #paneRagas */
@@ -1998,7 +1971,7 @@
     }
 
     .raga-cat-count {
-      font-family: var(--font-mono);
+      font-family: var(--font-ui);
       font-size: 0.74rem;
       font-weight: 700;
       color: var(--text-primary);
@@ -2068,7 +2041,6 @@
       max-height: clamp(210px, 34dvh, 330px);
       overflow-y: auto;
       padding-right: 2px;
-      scrollbar-width: thin;
     }
 
     .raga-cat-row {
@@ -2183,7 +2155,13 @@
       font-weight: 700;
       cursor: pointer;
       outline: none;
-      max-width: min(290px, 56vw);
+      max-width: min(360px, 66vw);
+    }
+
+    .compact-select:focus-visible {
+      outline: 2px solid var(--accent-brass);
+      outline-offset: 1px;
+      border-radius: 4px;
     }
 
     .compact-select option,
@@ -2355,18 +2333,35 @@
       margin-left: auto;
     }
 
+    .rd-live-notice-slot {
+      position: relative;
+      min-height: 26px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
     .rd-autopause-banner {
+      position: absolute;
+      inset: 0;
       display: flex;
       align-items: center;
-      gap: 7px;
-      padding: 6px 10px;
-      border-radius: var(--radius-md);
+      gap: 6px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--warn-ochre);
       background: var(--warn-ochre-soft);
       color: var(--warn-ochre);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 600;
-      line-height: 1.35;
+      line-height: 1.25;
+      min-width: 0;
+    }
+
+    .rd-autopause-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .rd-autopause-banner[hidden] {
@@ -2528,11 +2523,16 @@
     }
 
     .rd-rotation-hint {
+      position: absolute;
+      inset: 0;
       font-size: 0.7rem;
-      line-height: 1.25;
+      line-height: 26px;
       padding: 0 2px;
       color: var(--accent-brass);
       font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .rd-phrases-bar {
@@ -2571,6 +2571,10 @@
       text-overflow: ellipsis;
     }
 
+    .rd-phrases-scope.is-dup {
+      display: none;
+    }
+
     .rd-phrases-rail {
       display: flex;
       align-items: center;
@@ -2579,33 +2583,42 @@
       min-width: 0;
       min-height: 30px;
       overflow-x: auto;
-      scrollbar-width: thin;
-      scrollbar-color: var(--border-strong) transparent;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
       overscroll-behavior-x: contain;
-      padding: 1px 0;
+      padding: 1px 16px 1px 0;
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 16px), transparent);
     }
 
     .rd-phrases-rail::-webkit-scrollbar,
-    .rd-candidates-list::-webkit-scrollbar,
-    .raga-cat-list::-webkit-scrollbar,
     .raga-janya-chips::-webkit-scrollbar {
+      display: none;
+    }
+
+    .rd-candidates-list::-webkit-scrollbar,
+    .raga-cat-list::-webkit-scrollbar {
       height: 5px;
       width: 5px;
     }
 
-    .rd-phrases-rail::-webkit-scrollbar-track,
     .rd-candidates-list::-webkit-scrollbar-track,
-    .raga-cat-list::-webkit-scrollbar-track,
-    .raga-janya-chips::-webkit-scrollbar-track {
+    .raga-cat-list::-webkit-scrollbar-track {
       background: transparent;
     }
 
-    .rd-phrases-rail::-webkit-scrollbar-thumb,
     .rd-candidates-list::-webkit-scrollbar-thumb,
-    .raga-cat-list::-webkit-scrollbar-thumb,
-    .raga-janya-chips::-webkit-scrollbar-thumb {
+    .raga-cat-list::-webkit-scrollbar-thumb {
       background: var(--border-strong);
       border-radius: 99px;
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+      .rd-candidates-list,
+      .raga-cat-list {
+        scrollbar-width: thin;
+        scrollbar-color: var(--border-strong) transparent;
+      }
     }
 
     .rd-phrases-empty {
@@ -2785,7 +2798,6 @@
       max-height: clamp(230px, 34dvh, 340px);
       overflow-y: auto;
       padding-right: 3px;
-      scrollbar-width: thin;
       overscroll-behavior: contain;
     }
 
@@ -2803,7 +2815,7 @@
       padding: 12px 13px;
       border-radius: var(--radius-md);
       background: var(--bg-card);
-      border: 1px dashed var(--border-strong);
+      border: 1px solid var(--border-hairline);
       font-size: 0.77rem;
       color: var(--text-secondary);
       line-height: 1.48;
@@ -2968,32 +2980,35 @@
       margin-top: auto;
     }
 
-    /* Desktop split: anchor the pilot log at the panel bottom and stretch candidate lists to fill above it. */
+    /* Desktop split: anchor scrollable lists to match .clock-well bottom when panels are collapsed. */
     @media (min-width: 861px) {
-      body[data-pane="detective"] .right-pane-well {
+      body[data-pane="detective"] .right-pane-well,
+      body[data-pane="ragas"] .right-pane-well {
         position: relative;
         min-height: 460px;
       }
-      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) {
+      body[data-pane="detective"] .raga-detector-drawer.open:not(.pilot-open),
+      body[data-pane="ragas"] .raga-explorer-pane.active:not(.facets-open) {
         position: absolute;
         inset: 10px 12px 12px;
         min-height: 0;
       }
-      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) .rd-autopause-banner,
-      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) .rd-evidence-strip,
-      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) .rd-rotation-hint {
+      body[data-pane="detective"] .raga-detector-drawer.open:not(.pilot-open) .rd-evidence-strip,
+      body[data-pane="detective"] .raga-detector-drawer.open:not(.pilot-open) .rd-live-notice-slot,
+      body[data-pane="ragas"] .raga-explorer-pane.active:not(.facets-open) > :not(.raga-cat-list) {
         flex-shrink: 0;
       }
-      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) .rd-candidates-split {
+      body[data-pane="detective"] .raga-detector-drawer.open:not(.pilot-open) .rd-candidates-split {
         flex: 1 1 0;
         min-height: 0;
         align-items: stretch;
         grid-auto-rows: minmax(0, 1fr);
       }
-      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) .rd-cand-col {
+      body[data-pane="detective"] .raga-detector-drawer.open:not(.pilot-open) .rd-cand-col {
         min-height: 0;
       }
-      body[data-pane="detective"] .raga-detector-drawer.open:not(:has(#rdPilotDetails[open])) .rd-candidates-list {
+      body[data-pane="detective"] .raga-detector-drawer.open:not(.pilot-open) .rd-candidates-list,
+      body[data-pane="ragas"] .raga-explorer-pane.active:not(.facets-open) .raga-cat-list {
         flex: 1 1 0;
         min-height: 0;
         max-height: none;
@@ -3031,7 +3046,7 @@
     }
 
     .rd-pilot-meta {
-      font-family: var(--font-mono);
+      font-family: var(--font-ui);
       font-size: 0.7rem;
       font-weight: 600;
       color: var(--text-muted);
@@ -3109,8 +3124,8 @@
     .speech-bubble {
       position: fixed;
       z-index: 200;
-      width: min(300px, calc(100vw - 24px));
-      padding: 10px 12px;
+      width: min(296px, calc(100vw - 24px));
+      padding: 8px 11px;
       border-radius: var(--radius-md);
       background: var(--bg-card);
       border: 1px solid var(--border-strong);
@@ -3119,7 +3134,7 @@
       opacity: 0;
       visibility: hidden;
       transform: translateY(4px);
-      transition: opacity 0.14s ease, transform 0.14s ease;
+      transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
     }
 
     .speech-bubble.visible {
@@ -3148,9 +3163,9 @@
     }
 
     .bubble-body {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: var(--text-secondary);
-      line-height: 1.48;
+      line-height: 1.38;
     }
 
     .bubble-body ul {
@@ -3601,6 +3616,8 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+      .speech-bubble,
+      .btn-drone-caret .ic,
       .tut-mascot,
       .tut-spotlight,
       .tut-progress-fill {
@@ -3718,7 +3735,7 @@
         gap: 5px;
       }
       .btn, .lang-toggle {
-        height: 30px;
+        height: 34px;
       }
       .label-wide {
         display: none;
@@ -3729,29 +3746,26 @@
         width: 24px;
         height: 21px;
       }
-      .btn-guide {
-        padding: 0 6px;
-      }
       .label-compact {
         display: inline;
       }
       .btn-icon,
       .btn-guide {
-        width: 30px;
+        width: 34px;
         padding: 0;
       }
       .transport-deck,
       .input-source-switch {
-        height: 30px;
+        height: 34px;
         padding: 2px;
         gap: 2px;
       }
       .btn-transport {
-        width: 30px;
-        height: 30px;
+        width: 34px;
+        height: 34px;
       }
       .src-switch-btn {
-        height: 24px;
+        height: 28px;
         padding: 0 7px;
         font-size: 0.72rem;
         gap: 3px;
@@ -3762,11 +3776,11 @@
         gap: 4px;
       }
       .btn-drone-caret {
-        width: 22px;
+        width: 28px;
       }
       .lang-btn {
-        height: 24px;
-        min-width: 24px;
+        height: 28px;
+        min-width: 26px;
         padding: 0 5px;
         font-size: 0.72rem;
       }
@@ -3810,13 +3824,14 @@
         gap: 4px;
       }
       .pane-mode-switch {
-        height: 30px;
+        height: 34px;
         padding: 2px;
       }
       .rd-pool-select,
-      .rd-mini-btn {
-        height: 24px;
-        padding: 0 7px;
+      .rd-mini-btn,
+      .rd-mini-btn.clock-reset-btn {
+        height: 28px;
+        padding: 0 8px;
         font-size: 0.7rem;
       }
       .android-dl-sep,
@@ -3824,13 +3839,22 @@
         display: none;
       }
       .pane-mode-btn {
-        height: 24px;
+        height: 28px;
         padding: 0 8px;
         font-size: 0.74rem;
         gap: 4px;
       }
       .raga-facet-grid {
         grid-template-columns: 1fr;
+      }
+      .clock-rotate-bar {
+        height: 48px;
+        margin-top: 5px;
+      }
+      .clock-thala-bar {
+        margin-top: 5px;
+        min-height: 30px;
+        padding: 4px 8px;
       }
       .clock-rot-btn {
         height: 36px;
@@ -3853,6 +3877,12 @@
     }
 
     @media (pointer: coarse) {
+      .btn-drone-caret {
+        width: 32px;
+      }
+      .clock-rotate-bar {
+        height: 50px;
+      }
       .raga-facet-tile {
         min-height: 34px;
         padding: 6px 10px;
@@ -3860,6 +3890,23 @@
       .clock-rot-btn {
         min-height: 40px;
         min-width: 44px;
+      }
+      .clock-rot-auto-btn {
+        min-height: 32px;
+        padding: 0 11px;
+      }
+      .rd-mini-btn,
+      .rd-mini-btn.clock-reset-btn {
+        min-height: 34px;
+      }
+      .rd-recent-del-btn,
+      .speed-step-btn {
+        width: 32px;
+        height: 32px;
+      }
+      .tut-step-dot {
+        width: 12px;
+        height: 12px;
       }
       .rd-phrase-chip {
         min-height: 34px;
@@ -3964,7 +4011,7 @@
         font-size: 0.72rem;
       }
       .btn-drone-caret {
-        width: 20px;
+        width: 26px;
       }
       .src-switch-btn {
         padding: 0 5px;

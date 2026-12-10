@@ -22,6 +22,10 @@
       <symbol id="ic-stop" viewBox="0 0 24 24" fill="currentColor">
         <rect x="6" y="6" width="12" height="12" rx="2.5"/>
       </symbol>
+      <symbol id="ic-return-live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 14L4 9l5-5"/>
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+      </symbol>
       <symbol id="ic-kuyil" viewBox="0 0 72 68" fill="none">
         <path d="M18 40L5 34L9 43L4 48L19 47Z" fill="#7B411E" stroke="#2B180D" stroke-width="2.6" stroke-linejoin="round"/>
         <ellipse cx="36" cy="39" rx="19" ry="17" fill="#B66B36" stroke="#2B180D" stroke-width="2.6"/>
@@ -190,12 +194,12 @@
         </button>
 
         <!-- Primary Mode Tabs: Ragas | Varisai (placed after Pause, before Tambura) -->
-        <nav id="paneModeSwitch" class="pane-mode-switch" role="tablist">
-          <button id="btnPaneRagas" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" data-pane="ragas">
-            <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-catalog"/></svg>
+        <nav id="paneModeSwitch" class="pane-mode-switch" role="tablist" data-i18n-aria="mode_tabs_aria">
+          <button id="btnPaneRagas" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" aria-controls="paneRagas" data-pane="ragas">
+            <svg class="ic ic-sm" aria-hidden="true"><use id="paneRagasIcon" href="#ic-catalog"/></svg>
             <span data-i18n="mode_ragas">രാഗങ്ങൾ</span>
           </button>
-          <button id="btnPanePractice" class="pane-mode-btn" type="button" role="tab" aria-selected="false" data-pane="practice">
+          <button id="btnPanePractice" class="pane-mode-btn" type="button" role="tab" aria-selected="false" aria-controls="panePractice" data-pane="practice">
             <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-practice"/></svg>
             <span data-i18n="mode_practice">വരിശകൾ</span>
           </button>
@@ -207,6 +211,7 @@
             id="btnToggleDrone"
             class="btn btn-drone-main"
             type="button"
+            aria-pressed="false"
             data-bubble-key="tip_drone"
           >
             <svg class="ic" aria-hidden="true"><use href="#ic-drone"/></svg>
@@ -341,6 +346,7 @@
           id="btnThemeToggle"
           class="btn btn-icon"
           type="button"
+          aria-pressed="false"
           data-i18n-aria="theme_toggle_aria"
           data-bubble-key="tip_theme"
         >
@@ -395,7 +401,7 @@
       </div>
 
       <!-- Self-Calibration Drawer (Opens when triggered from Tools menu) -->
-      <div id="calibrationDrawer" class="calibration-drawer" role="region" aria-label="Self-Calibration">
+      <div id="calibrationDrawer" class="calibration-drawer" role="region" data-i18n-aria="aria_self_calib" aria-label="സ·പ കാലിബ്രേഷൻ">
         <div class="calib-header-row">
           <div class="calib-title">
             <svg class="ic" aria-hidden="true"><use href="#ic-tune"/></svg>
@@ -403,7 +409,7 @@
           </div>
           <div class="calib-header-right">
             <span id="calibStatusText" class="calib-status-text" data-i18n="calib_ready">തയ്യാറാണ്</span>
-            <button id="btnCloseCalib" class="rd-mini-btn" type="button" aria-label="Close">
+            <button id="btnCloseCalib" class="rd-mini-btn" type="button" data-i18n-aria="aria_close" aria-label="അടയ്ക്കുക">
               <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-close"/></svg>
             </button>
           </div>
@@ -447,9 +453,9 @@
       <!-- Persistent Split Stage: Single-Ring Swara Clock (Left) + Right Pane (Ragas | Varisai; Auto Song Detective on Record) -->
       <div class="workspace-split">
         <!-- LEFT WELL: Redesigned Single-Ring Swara Clock -->
-        <section class="clock-well" aria-label="Swara Clock">
+        <section class="clock-well" data-i18n-aria="aria_swara_clock" aria-label="സ്വര ചക്രം">
           <div class="swara-clock-wrap">
-            <canvas id="swaraClockCanvas"></canvas>
+            <canvas id="swaraClockCanvas" role="img" data-i18n-aria="aria_swara_clock_canvas" aria-label="16 കർണ്ണാടക സ്വരങ്ങളും തിരഞ്ഞെടുത്ത രാഗത്തിന്റെ പാതയും കാണിക്കുന്ന സ്വര ചക്രം"><span data-i18n="aria_swara_clock_canvas">16 കർണ്ണാടക സ്വരങ്ങളും തിരഞ്ഞെടുത്ത രാഗത്തിന്റെ പാതയും കാണിക്കുന്ന സ്വര ചക്രം</span></canvas>
             <!-- Clean static corner caption: Raga + Mela (left) and Sruthi + Sanchara cue (right); symmetry axis lives ONLY inside canvas -->
             <div class="clock-caption">
               <div class="clock-caption-left">
@@ -471,7 +477,7 @@
             </div>
             <button id="btnRdReset" class="rd-mini-btn clock-reset-btn" type="button" data-bubble-key="tip_rd_reset">
               <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-reset"/></svg>
-              <span data-i18n="rd_reset_btn">മായ്ക്കുക</span>
+              <span data-i18n="rd_reset_btn">റീസെറ്റ്</span>
             </button>
           </div>
 
@@ -501,7 +507,7 @@
           </div>
 
           <!-- Ragam Identifying Mode Rotation Bar (sits cleanly beneath dial during Record / Record Paused) -->
-          <div id="clockRotateBar" class="clock-rotate-bar" role="group" aria-label="Rotate Swara Clock Distribution">
+          <div id="clockRotateBar" class="clock-rotate-bar" role="group" data-i18n-aria="aria_clock_rotate_bar" aria-label="സ്വരചക്രത്തിന്റെ സ മാറ്റുക">
             <button id="btnClockRotateLeft" class="clock-rot-btn" type="button" data-i18n-aria="clock_rotate_left_aria">
               <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-rotate-ccw"/></svg>
               <span class="clock-rot-lbl" data-i18n="clock_rotate_left">ഇടത്തോട്ട്</span>
@@ -521,7 +527,7 @@
           </div>
 
           <!-- 12-Key Chromatic Sruthi Rail (6x2 grid seated cleanly beneath Swara Clock) -->
-          <div class="sruthi-rail" aria-label="Sruthi Selection">
+          <div class="sruthi-rail" data-i18n-aria="aria_sruthi_section" aria-label="ശ്രുതി തിരഞ്ഞെടുക്കൽ">
             <div id="scalePillsGrid" class="scale-pills-grid" role="radiogroup" data-i18n-aria="sruthi_grid_aria">
               <!-- Populated by JS -->
             </div>
@@ -536,10 +542,10 @@
         </section>
 
         <!-- RIGHT WELL: Active Primary Pane (Ragas | Varisai | Listen) -->
-        <section class="right-pane-well" aria-label="Ragas and Varisai">
+        <section class="right-pane-well" data-i18n-aria="aria_right_pane" aria-label="രാഗങ്ങളും വരിശകളും">
 
           <!-- PANE 1 (DEFAULT ON STOP): Granthappura-Style Raga Classifier & Explorer -->
-          <div id="paneRagas" class="pane-body raga-explorer-pane active" role="tabpanel">
+          <div id="paneRagas" class="pane-body raga-explorer-pane active" role="tabpanel" aria-labelledby="btnPaneRagas">
             <div class="raga-cat-toolbar">
               <div class="raga-cat-search-box">
                 <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-search"/></svg>
@@ -549,18 +555,19 @@
                   type="search"
                   autocomplete="off"
                   data-i18n-placeholder="raga_cat_search_placeholder"
-                  placeholder="രാഗം തിരയുക (മലയാളം / English / #1..72)..."
-                  aria-label="Filter Ragas"
+                  placeholder="രാഗം തിരയുക..."
+                  data-i18n-aria="aria_filter_ragas"
+                  aria-label="രാഗങ്ങൾ തിരയുക"
                 />
-                <button id="btnClearRagaCatSearch" class="raga-pop-clear-btn" type="button" aria-label="Clear Search">
+                <button id="btnClearRagaCatSearch" class="raga-pop-clear-btn" type="button" data-i18n-aria="aria_clear_search" aria-label="തിരയൽ മായ്ക്കുക">
                   <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-close"/></svg>
                 </button>
               </div>
               <div class="raga-cat-controls">
-                <div class="raga-cat-scope" role="group" aria-label="Raga Scope">
-                  <button type="button" class="raga-scope-btn active" data-raga-scope="all" data-i18n="raga_cat_scope_all">എല്ലാം (234)</button>
-                  <button type="button" class="raga-scope-btn" data-raga-scope="popular" data-i18n="raga_cat_scope_popular">ജനപ്രിയം</button>
-                  <button type="button" class="raga-scope-btn" data-raga-scope="melakarta" data-i18n="raga_cat_scope_melakarta">മേളകർത്താ (72)</button>
+                <div class="raga-cat-scope" role="group" data-i18n-aria="aria_raga_scope" aria-label="രാഗ പരിധി">
+                  <button type="button" class="raga-scope-btn active" aria-pressed="true" data-raga-scope="all" data-i18n="raga_cat_scope_all">എല്ലാം (234)</button>
+                  <button type="button" class="raga-scope-btn" aria-pressed="false" data-raga-scope="popular" data-i18n="raga_cat_scope_popular">ജനപ്രിയം</button>
+                  <button type="button" class="raga-scope-btn" aria-pressed="false" data-raga-scope="melakarta" data-i18n="raga_cat_scope_melakarta">മേളകർത്താ (72)</button>
                 </div>
                 <select id="ragaCatSort" class="compact-select raga-cat-sort" data-i18n-aria="raga_cat_sort_aria">
                   <option value="popular" data-i18n="raga_cat_sort_popular">ജനപ്രിയം</option>
@@ -568,9 +575,9 @@
                   <option value="notes" data-i18n="raga_cat_sort_notes">സ്വരങ്ങളുടെ എണ്ണം</option>
                   <option value="name" data-i18n="raga_cat_sort_name">പേര് (അ–ഹ)</option>
                 </select>
-                <button id="btnRagaFacetToggle" class="rd-mini-btn raga-facet-toggle" type="button" aria-expanded="true">
+                <button id="btnRagaFacetToggle" class="rd-mini-btn raga-facet-toggle" type="button" aria-expanded="false">
                   <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-filter"/></svg>
-                  <span id="ragaFacetToggleLabel" data-i18n="raga_cat_filters_hide">ഫിൽട്ടർ മറയ്ക്കുക</span>
+                  <span id="ragaFacetToggleLabel" data-i18n="raga_cat_filters_show">ഫിൽട്ടർ കാണിക്കുക</span>
                 </button>
               </div>
             </div>
@@ -584,8 +591,8 @@
               <div id="ragaCatJanyaChips" class="raga-janya-chips" role="list"></div>
             </div>
 
-            <!-- 4-Dimension Interactive 3-State Mosaic Facets -->
-            <div id="ragaFacetGrid" class="raga-facet-grid" aria-label="Raga Classifications">
+            <!-- 4-Dimension Interactive 3-State Mosaic Facets (collapsed by default to keep list generous) -->
+            <div id="ragaFacetGrid" class="raga-facet-grid is-collapsed" data-i18n-aria="aria_raga_facets" aria-label="രാഗ ഫിൽട്ടറുകൾ">
               <!-- Populated dynamically by JS -->
             </div>
 
@@ -597,18 +604,18 @@
             </div>
 
             <!-- Scrollable Classified Raga Listing -->
-            <div id="ragaCatList" class="raga-cat-list" role="listbox" aria-label="Classified Ragas">
+            <div id="ragaCatList" class="raga-cat-list" role="listbox" data-i18n-aria="aria_raga_list" aria-label="രാഗങ്ങളുടെ പട്ടിക">
               <!-- Populated dynamically by JS -->
             </div>
           </div>
 
           <!-- PANE 2: Varisai Practice -->
-          <div id="panePractice" class="pane-body" role="tabpanel">
+          <div id="panePractice" class="pane-body" role="tabpanel" aria-labelledby="btnPanePractice">
             <div class="practice-toolbar">
               <div class="practice-controls-group">
                 <div class="compact-select-wrap" data-bubble-key="tip_varisai">
                   <label for="varisaiSelect" data-i18n="varisai_label">വരിശ:</label>
-                  <select id="varisaiSelect" class="compact-select" aria-label="Select Varisai Exercise"></select>
+                  <select id="varisaiSelect" class="compact-select"></select>
                 </div>
 
                 <button id="btnPlaySequence" class="btn btn-play-sequence" type="button" aria-pressed="false" data-bubble-key="tip_play_seq">
@@ -620,7 +627,7 @@
               <div class="practice-controls-group">
                 <div class="compact-select-wrap" data-bubble-key="tip_instrument">
                   <label for="instrumentSelect" data-i18n="instrument_label">നാദം:</label>
-                  <select id="instrumentSelect" class="compact-select" aria-label="Instrument or Voice">
+                  <select id="instrumentSelect" class="compact-select">
                     <option value="harmonium" selected data-i18n="inst_harmonium">ഹാർമോണിയം</option>
                     <option value="piano" data-i18n="inst_piano">പിയാനോ</option>
                     <option value="violin" data-i18n="inst_violin">വയലിൻ</option>
@@ -641,18 +648,13 @@
               </div>
             </div>
 
-            <div id="swaraRibbon" class="swara-ribbon" role="list" aria-label="Swara Note Cards">
+            <div id="swaraRibbon" class="swara-ribbon" role="list" data-i18n-aria="aria_swara_ribbon" aria-label="സ്വര കാർഡുകൾ">
               <!-- Populated by JS -->
             </div>
           </div>
 
           <!-- PANE 3 (AUTO-OPENED ON RECORD): Song Detective (Raga & Thala + Signature Subsequences) -->
-          <div id="ragaDetectorDrawer" class="pane-body raga-detector-drawer" role="tabpanel">
-            <div id="rdAutoPauseBanner" class="rd-autopause-banner" role="status" aria-live="polite" hidden>
-              <svg class="ic ic-sm rd-autopause-ic" aria-hidden="true"><use href="#ic-pause"/></svg>
-              <span id="rdAutoPauseText" class="rd-autopause-text"></span>
-            </div>
-
+          <div id="ragaDetectorDrawer" class="pane-body raga-detector-drawer" role="tabpanel" data-i18n-aria="aria_detective_pane" aria-label="തത്സമയ രാഗ തിരിച്ചറിയൽ">
             <!-- Signature Phrase Evidence Strip: Popular + Identified Phrases -->
             <div id="rdEvidenceStrip" class="rd-evidence-strip">
               <div id="rdKnownPhrasesBar" class="rd-phrases-bar" aria-live="polite" hidden>
@@ -663,8 +665,8 @@
                 <div id="rdKnownPhrasesRail" class="rd-phrases-rail" role="list"></div>
               </div>
 
-              <div id="rdPhrasesBar" class="rd-phrases-bar" aria-live="polite" data-bubble-key="tip_rd_phrases">
-                <div class="rd-phrases-head">
+              <div id="rdPhrasesBar" class="rd-phrases-bar" aria-live="polite">
+                <div class="rd-phrases-head" data-bubble-key="tip_rd_phrases">
                   <span class="rd-phrases-title" data-i18n="rd_phrases_label">കണ്ടെത്തിയ സഞ്ചാരങ്ങൾ:</span>
                   <span id="rdPhrasesScope" class="rd-phrases-scope"></span>
                 </div>
@@ -674,7 +676,14 @@
               </div>
             </div>
 
-            <div id="rdRotationHint" class="rd-rotation-hint" aria-live="polite" hidden></div>
+            <!-- Single fixed-height status slot shared by auto-pause notice and rotation hint (0px vertical shift) -->
+            <div id="rdLiveNoticeSlot" class="rd-live-notice-slot">
+              <div id="rdRotationHint" class="rd-rotation-hint" aria-live="polite" hidden></div>
+              <div id="rdAutoPauseBanner" class="rd-autopause-banner" role="status" aria-live="polite" hidden>
+                <svg class="ic ic-sm rd-autopause-ic" aria-hidden="true"><use href="#ic-pause"/></svg>
+                <span id="rdAutoPauseText" class="rd-autopause-text"></span>
+              </div>
+            </div>
 
             <!-- 2-Column Scrollable Split: Deduced Possibilities (Left) | Previously Selected (Right) -->
             <div class="rd-candidates-split">
@@ -685,7 +694,7 @@
                     <span id="rdDeducedCount" class="rd-col-count" aria-live="polite"></span>
                   </span>
                   <div id="rdHeaderTools" class="rd-top-right">
-                    <select id="rdRagaPool" class="rd-pool-select" aria-label="Raga Pool" data-bubble-key="tip_rd_pool">
+                    <select id="rdRagaPool" class="rd-pool-select" data-i18n-aria="aria_raga_pool" aria-label="രാഗ പട്ടിക" data-bubble-key="tip_rd_pool">
                       <option value="film50" selected data-i18n="rd_pool_film50">പ്രധാന 60</option>
                       <option value="all" data-i18n="rd_pool_all">എല്ലാം (223)</option>
                     </select>
@@ -737,16 +746,16 @@
                 <span id="rdCheckpointsReadout" class="rd-health-chip">30s: – · 60s: – · 90s: –</span>
               </div>
               <div class="rd-pilot-grid">
-                <select id="rdPilotSelect" class="rd-pilot-input" aria-label="Pilot Song Queue">
+                <select id="rdPilotSelect" class="rd-pilot-input" data-i18n-aria="aria_pilot_select" aria-label="പൈലറ്റ് പാട്ട് പട്ടിക">
                   <option value="" data-i18n="pilot_select_placeholder">പൈലറ്റ് പാട്ട് തിരഞ്ഞെടുക്കൂ (30 പാട്ടുകൾ + 6 കൺട്രോൾ)…</option>
                 </select>
-                <input id="rdPilotTitle" class="rd-pilot-input" type="text" data-i18n-placeholder="pilot_title_placeholder" placeholder="പാട്ടിന്റെ പേര്" aria-label="Song title" />
-                <input id="rdPilotExpected" class="rd-pilot-input" type="text" list="rdRagaDatalist" data-i18n-placeholder="pilot_expected_placeholder" placeholder="പ്രതീക്ഷിക്കുന്ന രാഗം" aria-label="Expected raga" />
+                <input id="rdPilotTitle" class="rd-pilot-input" type="text" data-i18n-placeholder="pilot_title_placeholder" placeholder="പാട്ടിന്റെ പേര്" data-i18n-aria="pilot_title_placeholder" aria-label="പാട്ടിന്റെ പേര്" />
+                <input id="rdPilotExpected" class="rd-pilot-input" type="text" list="rdRagaDatalist" data-i18n-placeholder="pilot_expected_placeholder" placeholder="പ്രതീക്ഷിക്കുന്ന രാഗം" data-i18n-aria="pilot_expected_placeholder" aria-label="പ്രതീക്ഷിക്കുന്ന രാഗം" />
                 <datalist id="rdRagaDatalist"></datalist>
-                <select id="rdPilotEarSruti" class="rd-pilot-input" aria-label="Ear-checked Sruthi">
+                <select id="rdPilotEarSruti" class="rd-pilot-input" data-i18n-aria="pilot_ear_placeholder" aria-label="ചെവികൊണ്ട് നോക്കിയ ശ്രുതി">
                   <option value="" data-i18n="pilot_ear_placeholder">ചെവികൊണ്ട് നോക്കിയ ശ്രുതി</option>
                 </select>
-                <select id="rdPilotJudgment" class="rd-pilot-input" aria-label="Pilot Judgment">
+                <select id="rdPilotJudgment" class="rd-pilot-input" data-i18n-aria="aria_pilot_judgment" aria-label="പൈലറ്റ് ഫലം">
                   <option value="" data-i18n="pilot_judgment_placeholder">ഫലം…</option>
                   <option value="correct_top1" data-i18n="pilot_j_top1">ശരി (#1)</option>
                   <option value="in_top3" data-i18n="pilot_j_top3">പട്ടികയിൽ (#2 മുതൽ #3)</option>
@@ -855,7 +864,7 @@
       <div id="tutStepTitle" class="tut-step-title"></div>
       <div id="tutStepBody" class="tut-step-body"></div>
       <div class="tut-dock-footer">
-        <div id="tutStepDots" class="tut-step-dots" role="tablist" aria-label="Tutorial Steps"></div>
+        <div id="tutStepDots" class="tut-step-dots" role="tablist" data-i18n-aria="aria_tut_steps" aria-label="വഴികാട്ടി ഘട്ടങ്ങൾ"></div>
         <div class="tut-dock-controls">
           <button id="btnTutPrev" class="rd-mini-btn" type="button" data-i18n="tut_prev">മുമ്പത്തെ</button>
           <button id="btnTutPause" class="rd-mini-btn" type="button">
