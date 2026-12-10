@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 REPO_ROOT="$(cd "${ROOT}/.." && pwd)"
 
-HTML_SRC="${HTML_SRC:-${REPO_ROOT}/index.html}"
+WEB_DIR="${WEB_DIR:-${REPO_ROOT}}"
 APK_OUT="${APK_OUT:-${REPO_ROOT}/downloads/EntePaattuTeacher.apk}"
 
 SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
@@ -42,8 +42,11 @@ KEY_ALIAS="${KEY_ALIAS:-androiddebugkey}"
 rm -rf "${BUILD}"
 mkdir -p "${BUILD}/gen" "${BUILD}/classes" "${BUILD}/dex" "${ASSETS}" "$(dirname "${APK_OUT}")"
 
-echo "0/6 Syncing standalone HTML into assets/..."
-cp "${HTML_SRC}" "${ASSETS}/ente_paattu_teacher.html"
+echo "0/6 Syncing modular web app into assets/web/..."
+rm -rf "${ASSETS}"
+mkdir -p "${ASSETS}/web"
+cp "${WEB_DIR}/index.html" "${ASSETS}/web/index.html"
+cp -R "${WEB_DIR}/styles" "${WEB_DIR}/js" "${WEB_DIR}/models" "${WEB_DIR}/vendor" "${ASSETS}/web/"
 
 echo "1/6 Compiling Android resources..."
 "${AAPT2}" compile --dir "${ROOT}/res" -o "${BUILD}/res.zip"

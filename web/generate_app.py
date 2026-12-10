@@ -303,6 +303,7 @@ __APP_BODY_HTML__
       // =========================================================================
       // 0. BILINGUAL I18N CATALOG & HELPERS (Malayalam default / English)
       // =========================================================================
+      const PAATTU_HAS_NEURAL = __PAATTU_HAS_NEURAL__;
       const I18N = __I18N_JSON__;
       const RD_PILOT_QUEUE_EN = __PILOT_EN_JSON__;
       let currentLang = (document.documentElement.getAttribute('lang') === 'en') ? 'en' : 'ml';
@@ -2953,7 +2954,7 @@ __APP_BODY_HTML__
           // Tap 2: raw PCM of the same mic stream for the Raga / Sruthi / Thala detector.
           const rd = state.ragaDetect;
           rd.srutiLock = 'auto';
-          rdStartSession(ctx.sampleRate, false);
+          rdStartSession(ctx.sampleRate, false, rdCreateDefaultFrontEnd);
           rd.stream = null; // Owned by state.micStream
           rd.sourceNode = source;
           rd.sourceMode = 'mic';
@@ -7132,7 +7133,19 @@ __RD_ENGINE_JS__
         const pilotMetaEl = document.getElementById('rdPilotSummaryMeta');
         if (pilotMetaEl) {
           const savedCount = rdLoadPilotSession().length;
-          pilotMetaEl.textContent = t('pilot_summary_meta', { tap: tapKind, pct: procPct, count: savedCount });
+          const engLabel = rd.activeFrontEnd === 'neural'
+            ? t('rd_engine_neural')
+            : (rd.activeFrontEnd === 'dsp' ? t('rd_engine_dsp') : '');
+          const baseMeta = t('pilot_summary_meta', { tap: tapKind, pct: procPct, count: savedCount });
+          pilotMetaEl.textContent = engLabel ? `${engLabel} · ${baseMeta}` : baseMeta;
+        }
+        const engineSel = document.getElementById('rdEngineSelect');
+        if (engineSel) {
+          const supported = rdNeuralSupported();
+          const neuralOpt = engineSel.querySelector('option[value="neural"]');
+          if (neuralOpt) neuralOpt.disabled = !supported;
+          const wantVal = supported ? rdGetEnginePref() : 'dsp';
+          if (engineSel.value !== wantVal) engineSel.value = wantVal;
         }
 
         const top = rd.candidates && rd.candidates.length > 0 ? rd.candidates[0] : null;
@@ -7208,7 +7221,13 @@ __RD_ENGINE_JS__
             familyBar.classList.remove('visible');
           }
           const bannerShown = !!(autoPauseBanner && !autoPauseBanner.hidden);
-          rotationHintEl.hidden = bannerShown || !familyBar.classList.contains('visible');
+          const loadingNeural = !!(rd.isRunning && rd.activeFrontEnd === 'neural' && rd.neuralStatus === 'loading');
+          if (loadingNeural && !bannerShown) {
+            rotationHintEl.textContent = t('rd_neural_loading');
+            rotationHintEl.hidden = false;
+          } else {
+            rotationHintEl.hidden = bannerShown || !familyBar.classList.contains('visible');
+          }
         }
         // Swap Ragas tab icon in place (0px shift) while browsing Ragas during live capture to cue return.
         const paneRagasUse = document.getElementById('paneRagasIcon');
@@ -7496,7 +7515,7 @@ __RD_ENGINE_JS__
         const src = ctx.createMediaStreamSource(audioOnlyStream);
         const stereo = mode === 'tab';
         rd.srutiLock = 'auto';
-        rdStartSession(ctx.sampleRate, stereo);
+        rdStartSession(ctx.sampleRate, stereo, rdCreateDefaultFrontEnd);
         rd.stream = audioOnlyStream;
         rd.sourceNode = src;
         rd.sourceMode = mode;
@@ -7652,7 +7671,7 @@ __RD_ENGINE_JS__
       window.__paattuAndroidCaptureStarted = function (sampleRate, stereo) {
         const rd = state.ragaDetect;
         rd.srutiLock = 'auto';
-        rdStartSession(sampleRate || 16000, stereo !== false);
+        rdStartSession(sampleRate || 16000, stereo !== false, rdCreateDefaultFrontEnd);
         state.recordSource = 'tab';
         rd.sourceMode = 'tab';
         rd.isRunning = true;
@@ -8655,10 +8674,24 @@ __RD_ENGINE_JS__
             rd.rotationFilterActive = false;
             rd.chosenRagaLocked = false;
             if (rd.isRunning) {
-              rdStartSession(rd.inputRate, rd.inputStereo);
+              rdStartSession(rd.inputRate, rd.inputStereo, rdCreateDefaultFrontEnd);
               rd.isPaused = wasPaused;
             } else {
               resetRagaDetectorAccumulators();
+            }
+            renderRagaDetectorUI();
+          });
+        }
+
+        const rdEngineSelect = document.getElementById('rdEngineSelect');
+        if (rdEngineSelect) {
+          rdEngineSelect.addEventListener('change', () => {
+            rdSetEnginePref(rdEngineSelect.value);
+            const rd = state.ragaDetect;
+            if (rd.isRunning) {
+              const wasPaused = rd.isPaused;
+              rdStartSession(rd.inputRate, rd.inputStereo, rdCreateDefaultFrontEnd);
+              rd.isPaused = wasPaused;
             }
             renderRagaDetectorUI();
           });
@@ -8877,11 +8910,65 @@ _bad_keys = [k for k in _sig_keys if k not in _valid_names]
 assert not _bad_keys, f"RAGA_SIGNATURES keys missing from CARNATIC_RAGAS: {_bad_keys}"
 print(f"Verified all {len(_sig_keys)} RAGA_SIGNATURES keys, 234 English raga names, and {len(I18N['ml'])} bilingual I18N keys!")
 
-for _tok in ('__APP_STYLES_CSS__', '__APP_BODY_HTML__', '__RD_ENGINE_JS__', '__RAGAS_JSON__', '__I18N_JSON__', '__PILOT_EN_JSON__'):
+for _tok in ('__APP_STYLES_CSS__', '__APP_BODY_HTML__', '__RD_ENGINE_JS__', '__RAGAS_JSON__', '__I18N_JSON__', '__PILOT_EN_JSON__', '__PAATTU_HAS_NEURAL__'):
     assert HTML_TEMPLATE.count(_tok) == 1, f"Placeholder {_tok} count != 1"
+
+def write_modular_site(site_dir: _pathlib.Path):
+    import shutil as _shutil
+    (site_dir / 'styles').mkdir(parents=True, exist_ok=True)
+    (site_dir / 'js').mkdir(parents=True, exist_ok=True)
+    (site_dir / 'styles' / 'app.css').write_text(APP_STYLES_CSS + '\n', encoding='utf-8')
+    data_js = (
+        'window.__PAATTU_DATA__ = {\n'
+        f'  i18n: {I18N_JSON},\n'
+        f'  pilotQueueEn: {PILOT_EN_JSON},\n'
+        f'  ragas: {RAGAS_JSON}\n'
+        '};\n'
+    )
+    (site_dir / 'js' / 'data.js').write_text(data_js, encoding='utf-8')
+    _script_open = '\n  <script>\n    (function () {'
+    _script_close = '\n    })();\n  </script>\n</body>'
+    _s0 = HTML_TEMPLATE.index(_script_open)
+    _s1 = HTML_TEMPLATE.index(_script_close, _s0)
+    app_js = (
+        '(function () {'
+        + HTML_TEMPLATE[_s0 + len(_script_open):_s1]
+        + '\n})();\n'
+    )
+    app_js = (
+        app_js
+        .replace('__PAATTU_HAS_NEURAL__', 'true')
+        .replace('__I18N_JSON__', 'window.__PAATTU_DATA__.i18n')
+        .replace('__PILOT_EN_JSON__', 'window.__PAATTU_DATA__.pilotQueueEn')
+        .replace('__RAGAS_JSON__', 'window.__PAATTU_DATA__.ragas')
+        .replace('__RD_ENGINE_JS__', ENGINE_JS)
+    )
+    (site_dir / 'js' / 'app.js').write_text(app_js, encoding='utf-8')
+    _worker_src = _here / 'engine' / 'neural_worker.mjs'
+    if _worker_src.is_file():
+        _shutil.copy2(_worker_src, site_dir / 'js' / 'neural_worker.mjs')
+    index_html = (
+        HTML_TEMPLATE[:_s0]
+        + '\n  <script defer src="js/data.js"></script>\n  <script defer src="js/app.js"></script>\n</body>'
+        + HTML_TEMPLATE[_s1 + len(_script_close):]
+    )
+    index_html = (
+        index_html
+        .replace('  <style>\n__APP_STYLES_CSS__\n  </style>', '  <link rel="stylesheet" href="styles/app.css" />')
+        .replace('__APP_BODY_HTML__', APP_BODY_HTML)
+    )
+    (site_dir / 'index.html').write_text(index_html, encoding='utf-8')
+    print(
+        f"Wrote modular site to {site_dir}: "
+        f"index.html={len(index_html.encode())}B, "
+        f"styles/app.css={(site_dir / 'styles' / 'app.css').stat().st_size}B, "
+        f"js/data.js={(site_dir / 'js' / 'data.js').stat().st_size}B, "
+        f"js/app.js={(site_dir / 'js' / 'app.js').stat().st_size}B"
+    )
 
 final_html = (
     HTML_TEMPLATE
+    .replace('__PAATTU_HAS_NEURAL__', 'false')
     .replace('__APP_STYLES_CSS__', APP_STYLES_CSS)
     .replace('__APP_BODY_HTML__', APP_BODY_HTML)
     .replace('__RD_ENGINE_JS__', ENGINE_JS)
@@ -8890,10 +8977,10 @@ final_html = (
     .replace('__PILOT_EN_JSON__', PILOT_EN_JSON)
 )
 
-out_paths = [str(_here.parent / 'index.html')]
 if _os.environ.get('PAATTU_OUT') or _os.environ.get('PAATTU_TEST_OUT'):
-    out_paths = [_os.environ.get('PAATTU_OUT') or _os.environ['PAATTU_TEST_OUT']]
-for out_path in out_paths:
+    out_path = _os.environ.get('PAATTU_OUT') or _os.environ['PAATTU_TEST_OUT']
     with open(out_path, 'w', encoding='utf-8') as f:
         f.write(final_html)
     print("Wrote", len(final_html), "bytes,", len(final_html.splitlines()), "lines to", out_path)
+else:
+    write_modular_site(_here.parent)

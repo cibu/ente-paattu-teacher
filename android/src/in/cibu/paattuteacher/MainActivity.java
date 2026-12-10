@@ -115,21 +115,32 @@ public class MainActivity extends Activity implements PlaybackCaptureService.Lis
                 Uri uri = request.getUrl();
                 if (uri != null && VIRTUAL_HOST.equalsIgnoreCase(uri.getHost())) {
                     String path = uri.getPath();
-                    if (path == null || path.isEmpty() || "/".equals(path) || "/index.html".equals(path)) {
-                        try {
-                            InputStream is = getAssets().open("ente_paattu_teacher.html");
-                            Map<String, String> headers = new HashMap<>();
-                            headers.put("Cache-Control", "no-store");
-                            return new WebResourceResponse(
-                                    "text/html", "UTF-8", 200, "OK", headers, is);
-                        } catch (IOException e) {
-                            Log.e(TAG, "Failed to load bundled HTML asset", e);
-                        }
-                    }
                     if ("/favicon.ico".equals(path)) {
                         return new WebResourceResponse(
                                 "image/x-icon", null, 204, "No Content", null,
                                 new ByteArrayInputStream(new byte[0]));
+                    }
+                    String rel = (path == null || path.isEmpty() || "/".equals(path))
+                            ? "index.html"
+                            : path.substring(1);
+                    if (!rel.contains("..") && !rel.startsWith("/")) {
+                        String mime = "application/octet-stream";
+                        String charset = null;
+                        if (rel.endsWith(".html")) { mime = "text/html"; charset = "UTF-8"; }
+                        else if (rel.endsWith(".css")) { mime = "text/css"; charset = "UTF-8"; }
+                        else if (rel.endsWith(".js") || rel.endsWith(".mjs")) { mime = "application/javascript"; charset = "UTF-8"; }
+                        else if (rel.endsWith(".wasm")) { mime = "application/wasm"; }
+                        else if (rel.endsWith(".json")) { mime = "application/json"; charset = "UTF-8"; }
+                        else if (rel.endsWith(".txt")) { mime = "text/plain"; charset = "UTF-8"; }
+                        try {
+                            InputStream is = getAssets().open("web/" + rel);
+                            Map<String, String> headers = new HashMap<>();
+                            headers.put("Cache-Control", rel.endsWith(".html") ? "no-store" : "public, max-age=31536000");
+                            headers.put("Access-Control-Allow-Origin", "https://" + VIRTUAL_HOST);
+                            return new WebResourceResponse(mime, charset, 200, "OK", headers, is);
+                        } catch (IOException e) {
+                            Log.w(TAG, "Missing bundled web asset: " + rel);
+                        }
                     }
                 }
                 // The app has no INTERNET permission, so answer external requests (the page's

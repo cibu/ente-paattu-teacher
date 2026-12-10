@@ -304,9 +304,12 @@
        * `frontEndFactory` is for offline tools that replay recorded front-end output.
        */
       function rdStartSession(inputRate, stereo, frontEndFactory = createRdFrontEnd) {
+        if (state.ragaDetect && state.ragaDetect.frontEnd && typeof state.ragaDetect.frontEnd.dispose === 'function') {
+          state.ragaDetect.frontEnd.dispose();
+        }
         resetRagaDetectorAccumulators();
         const rd = state.ragaDetect;
-        const seg = { cur: null, pend: [], dev: 0, gap: 0, pendingSongCut: false };
+        const seg = { cur: null, pend: [], dev: 0, gap: 0, silentGap: 0, pendingSongCut: false };
         const melRing = new Float32Array(128).fill(-1);   // lead-melody bin of the last 128 frames
         const bassPending = [];                           // bass events awaiting the melody decision
         let bassBefore = 40;
@@ -426,11 +429,13 @@
         };
 
         const sink = {
-          onMelodyFrame(f, bin, sal, quality) {
+          onMelodyFrame(f, bin, sal, quality, frameLoud) {
             const q = (typeof quality === 'number' && isFinite(quality)) ? quality : 1;
             const isLive = rd.sourceMode !== 'file';
             const autoPaused = isLive && !!rd.autoPauseReason;
-            const isLoud = (rd._lastBlockLoud === null || rd._lastBlockLoud === undefined) ? (bin >= 0) : !!rd._lastBlockLoud;
+            const isLoud = (typeof frameLoud === 'boolean')
+              ? frameLoud
+              : ((rd._lastBlockLoud === null || rd._lastBlockLoud === undefined) ? (bin >= 0) : !!rd._lastBlockLoud);
             melRing[f & 127] = bin;
 
             if (!autoPaused) {
@@ -472,14 +477,17 @@
 
             if (bin < 0) {
               seg.gap++;
+              seg.silentGap = isLoud ? 0 : (seg.silentGap + 1);
               if (seg.cur && seg.gap > maxGap) closeNote();
               if (seg.gap === breakGap) {
                 seg.pend.length = 0;
                 if (!autoPaused && rd.notes.length > 0) rd.notes[rd.notes.length - 1].brk = 1;
               }
+              // In neural vocal mode, loud instrumental interludes emit bin < 0; only reset on real silence.
+              const cutGap = rd.activeFrontEnd === 'neural' ? seg.silentGap : seg.gap;
               if (
                 !autoPaused &&
-                seg.gap === silenceResetGap &&
+                cutGap === silenceResetGap &&
                 isLive &&
                 rd.notes.length >= 12 &&
                 (f - rd.songStartFrame) * hopSec >= 12
@@ -489,6 +497,7 @@
               monStepFrame(isLoud, false, 0, 0);
               return;
             }
+            seg.silentGap = 0;
 
             if (!autoPaused) {
               rd.voicedFrames++;
@@ -1857,6 +1866,8 @@
           exportedAt: new Date().toISOString(),
           label: meta || null,
           sourceMode: rd.sourceMode,
+          vocalEngine: rd.activeFrontEnd || 'dsp',
+          neuralModel: rd.activeFrontEnd === 'neural' ? RD_NEURAL_MODEL_ID : null,
           ragaPool: rd.ragaPool || 'film50',
           tap: rd.pcmTap ? rd.pcmTap.kind : (rd.sourceMode === 'file' ? 'file' : null),
           inputRate: rd.inputRate || null,
