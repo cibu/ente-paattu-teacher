@@ -22,11 +22,19 @@
       <symbol id="ic-stop" viewBox="0 0 24 24" fill="currentColor">
         <rect x="6" y="6" width="12" height="12" rx="2.5"/>
       </symbol>
-      <symbol id="ic-kuyil" viewBox="0 0 32 32" fill="none">
-        <path d="M7 22c2-7 7.2-11.5 13-11.5 2.7 0 4.6 1.5 5.4 3.5l3.1.9-2.8 1.9c-.8 5.2-5 8.7-11.3 8.7-2.6 0-5-.6-7.4-1.5l-3.4 1.6 1.8-3.6z" fill="currentColor" opacity="0.92"/>
-        <path d="M12.5 17.5c2.2-1.8 5.2-2.2 7.5-.7-1.4 2.4-4 3.7-6.9 3.4-.5-.9-.7-1.8-.6-2.7z" fill="var(--bg-card)"/>
-        <circle cx="21.2" cy="14" r="1.4" fill="var(--bg-card)"/>
-        <path d="M18 9.8c1-1.9 2.6-2.8 4.2-2.6-.7 1.3-1.2 2.2-1.6 3.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <symbol id="ic-kuyil" viewBox="0 0 72 68" fill="none">
+        <path d="M18 40L5 34L9 43L4 48L19 47Z" fill="#7B411E" stroke="#2B180D" stroke-width="2.6" stroke-linejoin="round"/>
+        <ellipse cx="36" cy="39" rx="19" ry="17" fill="#B66B36" stroke="#2B180D" stroke-width="2.6"/>
+        <path d="M22 31C25 22 33 18 42 20C48 21 52 25 54 30C47 28 32 28 22 31Z" fill="#7B411E"/>
+        <path d="M35 20C34 13 38 10 42 12C39 14 39 17 39 20M40 20C41 14 46 12 49 15C45 16 44 18 43 21" stroke="#2B180D" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="40" cy="45" rx="12.5" ry="9.5" fill="#FFF4DF"/>
+        <path d="M22 37C27 30 37 30 41 36C38 44 28 47 21 43C20 41 20.5 39 22 37Z" fill="#8E4D22" stroke="#2B180D" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M53 33L66 36.5L53 41.5Z" fill="#F4AA24" stroke="#2B180D" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="46.5" cy="31.5" r="5.6" fill="#FFFFFF" stroke="#2B180D" stroke-width="2"/>
+        <circle cx="48" cy="31.3" r="3" fill="#1C120B"/>
+        <circle cx="49.2" cy="29.9" r="1.2" fill="#FFFFFF"/>
+        <ellipse cx="49.5" cy="38.5" rx="3.4" ry="2" fill="#F48A6E" opacity="0.85"/>
+        <path d="M32 55V62M28 62H36M41 55V62M37 62H45" stroke="#DF7916" stroke-width="2.6" stroke-linecap="round"/>
       </symbol>
       <symbol id="ic-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="7"/>
@@ -249,7 +257,32 @@
             data-i18n-aria="tut_btn_aria"
             data-bubble-key="tip_tut"
           >
-            <svg class="ic ic-kuyil" aria-hidden="true"><use href="#ic-kuyil"/></svg>
+            <svg class="ic ic-kuyil guide-perch-sparrow" viewBox="0 0 72 68" fill="none" aria-hidden="true">
+              <g class="sparrow-wing-back">
+                <path d="M36 33C42 20 52 17 57 22C54 30 46 35 38 36Z" fill="#8B4B20" stroke="#2B180D" stroke-width="2.4" stroke-linejoin="round"/>
+              </g>
+              <g class="sparrow-body-group">
+                <path d="M18 40L5 34L9 43L4 48L19 47Z" class="sparrow-tail"/>
+                <ellipse cx="36" cy="39" rx="19" ry="17" class="sparrow-body"/>
+                <path d="M21 31C24.5 22 33 18.5 42.5 20.5C48 21.6 52 25.2 54 30.2C47 28 31.5 28 21 31Z" class="sparrow-cap"/>
+                <path d="M35 20C34 13 38.5 10 42 12.2C39.2 14.2 39 17 39 20M40 20C41.2 14 46.2 12 49 15C45.2 16 44 18 43 21" class="sparrow-tuft"/>
+                <ellipse cx="40" cy="45.2" rx="12.5" ry="9.4" class="sparrow-belly"/>
+                <path d="M53 33.2L66 36.6L53 41.2Z" class="sparrow-beak"/>
+                <g class="sparrow-eye">
+                  <circle cx="46.5" cy="31.5" r="5.6" fill="#FFFFFF" stroke="#2B180D" stroke-width="2.1"/>
+                  <circle cx="48" cy="31.4" r="3" fill="#1C120B"/>
+                  <circle cx="49.2" cy="29.9" r="1.2" fill="#FFFFFF"/>
+                </g>
+                <ellipse cx="49.4" cy="38.6" rx="3.4" ry="2" class="sparrow-cheek"/>
+                <g class="kuyil-wing sparrow-wing-front">
+                  <path d="M21.5 36.5C27 28.8 37.5 29.2 41.5 36C38 44.2 28 47.4 20.8 43.2C19.6 41 20 38.5 21.5 36.5Z" class="sparrow-wing-shape"/>
+                  <path d="M25.5 38.2C29.5 35.6 34.2 35.6 37.5 37.6" stroke="#FFE9C7" stroke-width="1.8" stroke-linecap="round" opacity="0.72"/>
+                </g>
+              </g>
+              <g class="sparrow-feet">
+                <path d="M31.5 55V62.5M27.5 63L31.5 61.5L35.5 63M41 55V62.5M37 63L41 61.5L45 63"/>
+              </g>
+            </svg>
             <span class="guide-btn-label label-wide" data-i18n="tut_btn_label">വഴികാട്ടി</span>
             <span id="guideUnseenDot" class="guide-unseen-dot" aria-hidden="true" hidden></span>
           </button>
@@ -769,27 +802,41 @@
     <div id="tutSpotlight" class="tut-spotlight"></div>
     <div id="tutClickRipple" class="tut-click-ripple"></div>
     <div id="tutMascot" class="tut-mascot" data-mood="idle" aria-hidden="true">
-      <svg class="tut-kuyil-svg" viewBox="0 0 64 64" fill="none">
-        <circle cx="32" cy="34" r="26" class="kuyil-halo"/>
-        <g class="kuyil-waves">
-          <path d="M51 22c2.5 2 3.8 4.8 3.8 8s-1.3 6-3.8 8" stroke="var(--accent-brass)" stroke-width="2.2" stroke-linecap="round"/>
-          <path d="M55.5 18.5c3.5 3 5.3 7 5.3 11.5s-1.8 8.5-5.3 11.5" stroke="var(--accent-teal)" stroke-width="1.9" stroke-linecap="round" opacity="0.8"/>
-        </g>
-        <path d="M18 41l-11 7 4-9.5-5.5-1.5 10.5-3.5z" class="kuyil-tail"/>
-        <path d="M15 41c2.5-12.5 11.5-21 22.5-21 6.5 0 11.2 3.6 12.8 8.6l6.7 1.8-6.2 4.2c-1.5 9.8-9.5 16.4-21.3 16.4-5.4 0-10.3-1.4-14.5-3.8z" class="kuyil-body"/>
-        <path d="M34 20.5c1.8-4.5 5.2-6.8 8.5-6.2-1.5 2.5-2.5 4.4-3.2 6.5" stroke="var(--accent-teal-fill)" stroke-width="2.8" stroke-linecap="round"/>
-        <path d="M49.5 28.2l7.8 2.1-6.9 4.5z" class="kuyil-beak"/>
-        <path d="M27 36c4.5-1.5 11.5-.8 15.8 3-2.6 5.2-8.2 8.2-15.2 7.8-2.4-.2-4.4-.9-6-2 1.2-4.2 3-7.3 5.4-8.8z" class="kuyil-belly"/>
-        <g class="kuyil-wing">
-          <path d="M21 35c5.5-5.8 13.5-6.5 19.2-2.6-3.4 6.2-10.2 9.4-17.8 8.2-1.4-1.8-1.9-3.7-1.4-5.6z" class="kuyil-wing-shape"/>
-          <path d="M24.5 36.2c4-2.5 8.8-2.8 12.6-1" stroke="var(--bg-card)" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/>
-        </g>
-        <g class="kuyil-eye">
-          <circle cx="43.2" cy="28.2" r="3.4" fill="var(--bg-card)"/>
-          <circle cx="44" cy="28.1" r="1.9" fill="#18120E"/>
-          <circle cx="44.8" cy="27.2" r="0.75" fill="#FFFFFF"/>
-        </g>
-      </svg>
+      <div class="tut-kuyil-flip">
+        <svg class="tut-kuyil-svg" viewBox="0 0 72 68" fill="none">
+          <g class="kuyil-waves">
+            <path d="M62 23c2.8 2 4.3 5 4.3 8.4s-1.5 6.4-4.3 8.4" stroke="var(--accent-brass)" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M66.8 19c3.6 3.1 5.4 7.2 5.4 12.2s-1.8 9.1-5.4 12.2" stroke="var(--accent-teal)" stroke-width="2" stroke-linecap="round" opacity="0.82"/>
+          </g>
+          <g class="sparrow-wing-back">
+            <path d="M36 32C42 18.5 52.5 15 58 20.5C54.5 29.2 46.5 34.8 38 35.8Z" fill="#8B4B20" stroke="#2B180D" stroke-width="2.3" stroke-linejoin="round"/>
+          </g>
+          <g class="sparrow-body-group">
+            <path d="M18 40L4 32.5L9 42L3.5 47.5L19 46.8Z" class="sparrow-tail"/>
+            <ellipse cx="36" cy="39" rx="19" ry="17" class="sparrow-body"/>
+            <path d="M21 31C24.5 22 33 18.2 42.5 20.4C48.2 21.6 52 25.2 54 30.2C46.8 27.8 31.5 27.8 21 31Z" class="sparrow-cap"/>
+            <path d="M35 20C34 12.8 38.6 9.6 42.2 12C39.2 14.2 39 17 39 20M40.2 20C41.4 13.8 46.5 11.8 49.4 14.8C45.4 15.9 44.1 18 43.2 21" class="sparrow-tuft"/>
+            <ellipse cx="40" cy="45.2" rx="12.6" ry="9.5" class="sparrow-belly"/>
+            <path d="M52.8 33.2L66.4 36.2L52.8 38.6Z" class="sparrow-beak"/>
+            <path d="M52.8 37.8L63 39.2L52.8 41.8Z" class="sparrow-beak sparrow-beak-lower"/>
+            <g class="sparrow-eye">
+              <circle cx="46.6" cy="31.2" r="5.8" fill="#FFFFFF" stroke="#2B180D" stroke-width="2.1"/>
+              <circle cx="48.2" cy="31.1" r="3.1" fill="#1C120B"/>
+              <circle cx="49.5" cy="29.6" r="1.3" fill="#FFFFFF"/>
+              <circle cx="46.8" cy="32.6" r="0.65" fill="#FFFFFF" opacity="0.85"/>
+            </g>
+            <ellipse cx="49.4" cy="38.8" rx="3.5" ry="2.1" class="sparrow-cheek"/>
+            <g class="kuyil-wing sparrow-wing-front">
+              <path d="M21.2 36.4C26.8 28.4 37.6 28.8 41.8 35.8C38.2 44.4 27.8 47.6 20.4 43.2C19.2 41 19.6 38.4 21.2 36.4Z" class="sparrow-wing-shape"/>
+              <path d="M25.2 38.1C29.4 35.4 34.4 35.4 37.8 37.5" stroke="#FFE9C7" stroke-width="1.7" stroke-linecap="round" opacity="0.78"/>
+              <path d="M24.2 41.2C27.8 39.6 31.8 39.8 34.8 41.3" stroke="#FFE9C7" stroke-width="1.3" stroke-linecap="round" opacity="0.58"/>
+            </g>
+          </g>
+          <g class="sparrow-feet">
+            <path d="M31.2 54.8V62.5M26.8 63.6L31.2 61.5L35.2 63.6M41.2 54.8V62.5M37 63.6L41.2 61.5L45.4 63.6"/>
+          </g>
+        </svg>
+      </div>
     </div>
 
     <aside id="tutCaptionDock" class="tut-caption-dock" role="dialog" aria-modal="false" aria-labelledby="tutStepTitle">

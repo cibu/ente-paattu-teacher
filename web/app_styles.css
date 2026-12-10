@@ -396,11 +396,55 @@
 
     .btn-guide {
       position: relative;
+      overflow: visible;
       border-color: var(--accent-teal-border);
       background: var(--bg-card);
       color: var(--accent-teal);
-      padding: 0 10px;
+      padding: 0 11px;
       gap: 5px;
+    }
+
+    .ic.guide-perch-sparrow {
+      position: absolute;
+      bottom: calc(100% - 2px);
+      left: 50%;
+      width: 25px;
+      height: 22px;
+      margin-left: -12.5px;
+      overflow: visible;
+      pointer-events: none;
+      filter: drop-shadow(0 1.5px 2px rgba(24, 14, 8, 0.24));
+      transition: opacity 0.16s ease, transform 0.22s ease;
+    }
+
+    body.tut-active .guide-perch-sparrow {
+      opacity: 0;
+      transform: translateY(-7px) scale(0.72);
+    }
+
+    .guide-perch-sparrow .sparrow-wing-front {
+      transform-origin: 35px 34px;
+      animation: sparrowPerchFlap 2.6s ease-in-out infinite;
+    }
+
+    .guide-perch-sparrow .sparrow-wing-back {
+      transform-origin: 39px 33px;
+      animation: sparrowPerchFlapBack 2.6s ease-in-out infinite;
+    }
+
+    .guide-perch-sparrow .sparrow-body-group {
+      transform-origin: 36px 54px;
+      animation: sparrowPerchHop 2.6s ease-in-out infinite;
+    }
+
+    .btn-guide:hover .guide-perch-sparrow .sparrow-wing-front,
+    .btn-guide:focus-visible .guide-perch-sparrow .sparrow-wing-front {
+      animation: sparrowFlyFlap 0.18s ease-in-out infinite;
+    }
+
+    .btn-guide:hover .guide-perch-sparrow .sparrow-wing-back,
+    .btn-guide:focus-visible .guide-perch-sparrow .sparrow-wing-back {
+      animation: sparrowFlyFlapBack 0.18s ease-in-out infinite;
     }
 
     .guide-unseen-dot {
@@ -3192,13 +3236,19 @@
       position: fixed;
       top: 0;
       left: 0;
-      width: 52px;
-      height: 52px;
+      width: 60px;
+      height: 56px;
       pointer-events: none;
       z-index: 270;
-      filter: drop-shadow(0 4px 10px rgba(18, 12, 8, 0.26));
-      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      filter: drop-shadow(0 5px 10px rgba(18, 12, 8, 0.30));
       will-change: transform;
+    }
+
+    .tut-kuyil-flip {
+      width: 100%;
+      height: 100%;
+      transform-origin: 50% 60%;
+      transition: transform 0.14s ease;
     }
 
     .tut-kuyil-svg {
@@ -3206,91 +3256,203 @@
       height: 100%;
       display: block;
       overflow: visible;
+      transform-origin: 36px 61px;
     }
 
-    .kuyil-halo {
-      fill: var(--bg-card);
-      stroke: var(--accent-teal-border);
-      stroke-width: 1.5;
-      opacity: 0.96;
+    .sparrow-body {
+      fill: #B66B36;
+      stroke: #2B180D;
+      stroke-width: 2.3;
     }
 
-    .kuyil-body,
-    .kuyil-tail {
-      fill: var(--accent-teal-fill);
+    .sparrow-tail {
+      fill: #7B411E;
+      stroke: #2B180D;
+      stroke-width: 2.2;
+      stroke-linejoin: round;
     }
 
-    .kuyil-beak {
-      fill: var(--accent-brass-fill);
+    .sparrow-cap {
+      fill: #7B411E;
     }
 
-    .kuyil-belly {
-      fill: var(--bg-recessed);
+    .sparrow-tuft {
+      stroke: #2B180D;
+      stroke-width: 2.3;
+      stroke-linecap: round;
+    }
+
+    .sparrow-belly {
+      fill: #FFF4DF;
+    }
+
+    .sparrow-beak {
+      fill: #F4AA24;
+      stroke: #2B180D;
+      stroke-width: 2.1;
+      stroke-linejoin: round;
+    }
+
+    .sparrow-beak-lower {
+      fill: #E08C14;
+      transform-origin: 53px 38px;
+    }
+
+    .sparrow-cheek {
+      fill: #F48A6E;
+      opacity: 0.85;
+    }
+
+    .sparrow-wing-shape {
+      fill: #8E4D22;
+      stroke: #2B180D;
+      stroke-width: 2.2;
+      stroke-linejoin: round;
+    }
+
+    .sparrow-feet {
+      stroke: #DF7916;
+      stroke-width: 2.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transform-origin: 36px 55px;
+      transition: transform 0.14s ease;
+    }
+
+    .sparrow-eye {
+      transform-origin: 47px 31px;
+      animation: sparrowBlink 4.2s ease-in-out infinite;
+    }
+
+    .tut-mascot .sparrow-wing-front {
+      transform-origin: 35px 34px;
+    }
+
+    .tut-mascot .sparrow-wing-back {
+      transform-origin: 39px 33px;
       opacity: 0.92;
-    }
-
-    .kuyil-wing-shape {
-      fill: var(--accent-brass-fill);
-    }
-
-    .kuyil-wing {
-      transform-origin: 28px 34px;
     }
 
     .kuyil-waves {
       opacity: 0;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.22s ease;
     }
 
     .tut-mascot[data-mood="idle"] .tut-kuyil-svg {
-      animation: kuyilIdleBob 2.3s ease-in-out infinite;
+      animation: sparrowPerchHop 2.2s ease-in-out infinite;
     }
 
-    .tut-mascot[data-mood="travel"] .tut-kuyil-svg {
-      transform: rotate(-7deg);
+    .tut-mascot[data-mood="idle"] .sparrow-wing-front {
+      animation: sparrowPerchFlap 2.2s ease-in-out infinite;
     }
 
-    .tut-mascot[data-mood="travel"] .kuyil-wing {
-      animation: kuyilWingFlutter 0.22s ease-in-out infinite;
+    .tut-mascot[data-mood="idle"] .sparrow-wing-back {
+      animation: sparrowPerchFlapBack 2.2s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="travel"] .sparrow-wing-front {
+      animation: sparrowFlyFlap 0.14s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="travel"] .sparrow-wing-back {
+      animation: sparrowFlyFlapBack 0.14s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="travel"] .sparrow-feet {
+      transform: translate(-5px, -3px) rotate(32deg);
     }
 
     .tut-mascot[data-mood="tap"] .tut-kuyil-svg {
-      animation: kuyilTapDip 0.45s cubic-bezier(0.22, 1, 0.36, 1) 1;
+      animation: sparrowLandPeck 0.44s cubic-bezier(0.22, 1, 0.36, 1) 1;
+    }
+
+    .tut-mascot[data-mood="tap"] .sparrow-wing-front {
+      animation: sparrowFlyFlap 0.16s ease-in-out 2;
+    }
+
+    .tut-mascot[data-mood="tap"] .sparrow-wing-back {
+      animation: sparrowFlyFlapBack 0.16s ease-in-out 2;
     }
 
     .tut-mascot[data-mood="listen"] .tut-kuyil-svg {
-      animation: kuyilListenSway 1.9s ease-in-out infinite;
+      animation: kuyilListenSway 1.7s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="listen"] .sparrow-beak-lower {
+      animation: sparrowChirp 0.9s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="listen"] .sparrow-wing-front {
+      animation: sparrowPerchFlap 1.9s ease-in-out infinite;
     }
 
     .tut-mascot[data-mood="listen"] .kuyil-waves {
       opacity: 1;
-      animation: kuyilWavesPulse 1.3s ease-in-out infinite;
+      animation: kuyilWavesPulse 1.2s ease-in-out infinite;
     }
 
-    @keyframes kuyilIdleBob {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
+    @keyframes sparrowPerchFlap {
+      0%, 54%, 100% { transform: rotate(0deg); }
+      62% { transform: rotate(42deg) translateY(-2px); }
+      70% { transform: rotate(-8deg); }
+      78% { transform: rotate(38deg) translateY(-2px); }
+      86% { transform: rotate(-6deg); }
+      93% { transform: rotate(22deg); }
     }
 
-    @keyframes kuyilWingFlutter {
+    @keyframes sparrowPerchFlapBack {
+      0%, 54%, 100% { transform: rotate(0deg) scaleY(0.88); }
+      62% { transform: rotate(-34deg) translateY(-2px) scaleY(1.06); }
+      70% { transform: rotate(6deg) scaleY(0.92); }
+      78% { transform: rotate(-30deg) translateY(-2px) scaleY(1.04); }
+      86% { transform: rotate(4deg) scaleY(0.92); }
+      93% { transform: rotate(-18deg) scaleY(1); }
+    }
+
+    @keyframes sparrowPerchHop {
+      0%, 54%, 100% { transform: translateY(0) scale(1, 1); }
+      62% { transform: translateY(-2.6px) scale(0.97, 1.04); }
+      70% { transform: translateY(0.4px) scale(1.03, 0.96); }
+      78% { transform: translateY(-2.2px) scale(0.98, 1.03); }
+      86% { transform: translateY(0) scale(1, 1); }
+    }
+
+    @keyframes sparrowFlyFlap {
+      0%, 100% { transform: rotate(-22deg) scaleY(0.92); }
+      50% { transform: rotate(56deg) translateY(-4px) scaleY(1.12); }
+    }
+
+    @keyframes sparrowFlyFlapBack {
+      0%, 100% { transform: rotate(18deg) scaleY(0.88); }
+      50% { transform: rotate(-44deg) translateY(-4px) scaleY(1.12); }
+    }
+
+    @keyframes sparrowLandPeck {
+      0% { transform: translateY(-8px) rotate(-6deg) scale(0.95, 1.07); }
+      30% { transform: translateY(1px) rotate(2deg) scale(1.12, 0.86); }
+      60% { transform: translateY(2px) rotate(19deg) scale(1.02, 0.97); }
+      100% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+    }
+
+    @keyframes sparrowChirp {
       0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-18deg); }
+      40% { transform: rotate(18deg); }
+      70% { transform: rotate(6deg); }
     }
 
-    @keyframes kuyilTapDip {
-      0% { transform: translateY(0) rotate(0deg) scale(1); }
-      45% { transform: translateY(4px) rotate(11deg) scale(0.94); }
-      100% { transform: translateY(0) rotate(0deg) scale(1); }
+    @keyframes sparrowBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
     }
 
     @keyframes kuyilListenSway {
-      0%, 100% { transform: rotate(-2deg); }
-      50% { transform: rotate(3deg); }
+      0%, 100% { transform: rotate(-3deg); }
+      50% { transform: rotate(4deg); }
     }
 
     @keyframes kuyilWavesPulse {
       0%, 100% { opacity: 0.4; transform: scale(0.96); }
-      50% { opacity: 1; transform: scale(1.04); }
+      50% { opacity: 1; transform: scale(1.05); }
     }
 
     .tut-caption-dock {
@@ -3446,7 +3608,14 @@
       }
       .tut-mascot .tut-kuyil-svg,
       .tut-mascot .kuyil-wing,
+      .tut-mascot .sparrow-wing-back,
+      .tut-mascot .sparrow-beak-lower,
+      .tut-mascot .sparrow-eye,
       .tut-mascot .kuyil-waves,
+      .guide-perch-sparrow .sparrow-wing-front,
+      .guide-perch-sparrow .sparrow-wing-back,
+      .guide-perch-sparrow .sparrow-body-group,
+      .guide-perch-sparrow .sparrow-eye,
       .tut-click-ripple.is-pulsing {
         animation: none !important;
       }
@@ -3553,6 +3722,15 @@
       }
       .label-wide {
         display: none;
+      }
+      .ic.guide-perch-sparrow {
+        position: static;
+        margin-left: 0;
+        width: 24px;
+        height: 21px;
+      }
+      .btn-guide {
+        padding: 0 6px;
       }
       .label-compact {
         display: inline;

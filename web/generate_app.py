@@ -7584,6 +7584,8 @@ __RD_ENGINE_JS__
         elapsedMs: 0,
         lastTickMs: 0,
         rafId: null,
+        flightRafId: null,
+        mascotPos: null,
         stepTimers: [],
         paneBefore: 'ragas'
       };
@@ -7596,6 +7598,75 @@ __RD_ENGINE_JS__
           cancelAnimationFrame(tutState.rafId);
           tutState.rafId = null;
         }
+        if (tutState.flightRafId) {
+          cancelAnimationFrame(tutState.flightRafId);
+          tutState.flightRafId = null;
+        }
+      }
+
+      function tutSetMascotTransform(mascotEl, x, y, facing, bankDeg) {
+        mascotEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+        const flipEl = mascotEl.querySelector('.tut-kuyil-flip');
+        if (flipEl) {
+          flipEl.style.transform = `scaleX(${facing < 0 ? -1 : 1}) rotate(${(bankDeg || 0).toFixed(1)}deg)`;
+        }
+        tutState.mascotPos = { x, y, facing: facing < 0 ? -1 : 1 };
+      }
+
+      function tutGetGuidePerchPos(mascotEl) {
+        const mw = mascotEl.offsetWidth || 60;
+        const mh = mascotEl.offsetHeight || 56;
+        const guideBtn = document.getElementById('btnTutorialGuide');
+        if (!guideBtn) return { x: Math.max(8, window.innerWidth - mw - 24), y: 12, facing: -1 };
+        const gr = guideBtn.getBoundingClientRect();
+        return {
+          x: Math.max(4, Math.min(window.innerWidth - mw - 4, gr.left + gr.width * 0.5 - mw * 0.5)),
+          y: Math.max(2, gr.top - mh * 0.55),
+          facing: -1
+        };
+      }
+
+      function tutFlyMascotTo(mascotEl, dest, onArrive, animate) {
+        if (tutState.flightRafId) {
+          cancelAnimationFrame(tutState.flightRafId);
+          tutState.flightRafId = null;
+        }
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const start = tutState.mascotPos || tutGetGuidePerchPos(mascotEl);
+        const dx = dest.x - start.x;
+        const dy = dest.y - start.y;
+        const dist = Math.hypot(dx, dy);
+        if (!animate || reduced || dist < 12) {
+          tutSetMascotTransform(mascotEl, dest.x, dest.y, dest.facing, 0);
+          if (onArrive) onArrive();
+          return;
+        }
+        const flyFacing = dx < -6 ? -1 : (dx > 6 ? 1 : dest.facing);
+        const lift = Math.max(36, Math.min(130, dist * 0.28));
+        const ctrlX = (start.x + dest.x) * 0.5;
+        const ctrlY = Math.max(2, Math.min(start.y, dest.y) - lift);
+        const durMs = Math.max(460, Math.min(760, 400 + dist * 0.36));
+        const t0 = performance.now();
+        mascotEl.setAttribute('data-mood', 'travel');
+        const tick = (now) => {
+          if (!tutState.active) return;
+          const u = Math.min(1, (now - t0) / durMs);
+          // Smooth cubic ease in-out along a soaring parabolic arc
+          const t = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+          const inv = 1 - t;
+          const x = inv * inv * start.x + 2 * inv * t * ctrlX + t * t * dest.x;
+          const y = inv * inv * start.y + 2 * inv * t * ctrlY + t * t * dest.y;
+          const bankDeg = (1 - 2 * u) * -14;
+          tutSetMascotTransform(mascotEl, x, y, u > 0.9 ? dest.facing : flyFacing, bankDeg);
+          if (u < 1) {
+            tutState.flightRafId = requestAnimationFrame(tick);
+          } else {
+            tutState.flightRafId = null;
+            tutSetMascotTransform(mascotEl, dest.x, dest.y, dest.facing, 0);
+            if (onArrive) onArrive();
+          }
+        };
+        tutState.flightRafId = requestAnimationFrame(tick);
       }
 
       function markGuideSeen() {
@@ -7628,7 +7699,7 @@ __RD_ENGINE_JS__
         ripple.classList.add('is-pulsing');
       }
 
-      function tutPositionOverlay() {
+      function tutPositionOverlay(opts) {
         if (!tutState.active) return;
         const step = tutGetCurrentStep();
         if (!step) return;
@@ -7659,42 +7730,63 @@ __RD_ENGINE_JS__
         const overlapsBottom = (sy + sh) > dockBottomTop && (sx + sw) > (vw - 410);
         dockEl.classList.toggle('is-top', overlapsBottom && sy > (dockH + 80));
 
-        // Position Kuyil mascot adjacent to target while NEVER obscuring .swara-clock-wrap
-        const mw = mascotEl.offsetWidth || 52;
-        const mh = mascotEl.offsetHeight || 52;
+        // Compute landing perch directly ON the target button/menu (never covering Swara Chakram face)
+        const mw = mascotEl.offsetWidth || 60;
+        const mh = mascotEl.offsetHeight || 56;
+        const footFracY = 0.90;
         const clockEl = document.querySelector('.swara-clock-wrap');
         const cRect = clockEl ? clockEl.getBoundingClientRect() : null;
         const hasClock = !!(cRect && cRect.width > 0 && cRect.height > 0);
-        const hitsClock = (x, y) => {
-          if (!hasClock) return false;
-          return !(x + mw <= cRect.left - 2 || x >= cRect.right + 2 || y + mh <= cRect.top - 2 || y >= cRect.bottom + 2);
-        };
-        const clampX = (x) => Math.max(8, Math.min(vw - mw - 8, x));
-        const clampY = (y) => Math.max(8, Math.min(vh - mh - 8, y));
+        const clampX = (x) => Math.max(4, Math.min(vw - mw - 4, x));
+        const clampY = (y) => Math.max(2, Math.min(vh - mh - 4, y));
 
-        const anchors = [
-          { x: clampX(sx + sw + 6), y: clampY(sy + sh * 0.5 - mh * 0.5) },
-          { x: clampX(sx - mw - 6), y: clampY(sy + sh * 0.5 - mh * 0.5) },
-          { x: clampX(sx + sw - mw * 0.6), y: clampY(sy - mh - 6) },
-          { x: clampX(sx + sw - mw * 0.6), y: clampY(sy + sh + 6) }
-        ];
-        if (hasClock) {
-          anchors.push(
-            { x: clampX(cRect.right + 8), y: clampY(cRect.top + 8) },
-            { x: clampX(cRect.right - mw), y: clampY(cRect.bottom + 8) }
-          );
+        const targetCenterX = r.left + r.width * 0.5;
+        let landX = clampX(targetCenterX - mw * 0.5);
+        let landY = r.top - mh * footFracY;
+        let facing = targetCenterX >= vw * 0.5 ? -1 : 1;
+        let tapX = targetCenterX;
+        let tapY = r.top + Math.min(r.height * 0.5, 22);
+
+        if (step.target === '.clock-well' && hasClock) {
+          // Perch on the outer top-right rim corner so the Swara Chakram stays completely readable
+          landX = clampX(cRect.right - mw * 0.72);
+          landY = clampY(cRect.top - mh * 0.62);
+          facing = -1;
+          tapX = cRect.left + cRect.width * 0.5;
+          tapY = cRect.top + 16;
+        } else if (r.top < mh * 0.72) {
+          // Top header button/menu: land on the pill's outer right corner leaning inward so its icon and label stay legible
+          const fitsRight = (r.right + mw * 0.72) <= (vw - 4);
+          landX = fitsRight ? clampX(r.right - mw * 0.22) : clampX(r.left - mw * 0.78);
+          landY = clampY(r.bottom - mh * 0.90);
+          facing = fitsRight ? -1 : 1;
+        } else if (r.height > 110) {
+          // Tall panel/list: perch cleanly atop the left-center header rim
+          const perchX = r.left + Math.min(r.width * 0.45, 128);
+          landX = clampX(perchX - mw * 0.5);
+          landY = clampY(r.top - mh * footFracY);
+          facing = 1;
+          tapX = perchX;
+          tapY = r.top + 14;
+        } else {
+          // Compact buttons and horizontal bars: land feet squarely on the top border
+          landY = clampY(r.top - mh * footFracY);
         }
+
+        // Avoid parking the sparrow underneath the tutorial caption dock
         const dockNow = dockEl.getBoundingClientRect();
-        anchors.push({ x: clampX(dockNow.left + 8), y: clampY(dockNow.top - mh - 6) });
-
-        let chosen = anchors[anchors.length - 1];
-        for (let i = 0; i < anchors.length; i++) {
-          if (!hitsClock(anchors[i].x, anchors[i].y)) {
-            chosen = anchors[i];
-            break;
-          }
+        if (dockNow.width > 0 && dockNow.height > 0 &&
+            !(landX + mw <= dockNow.left || landX >= dockNow.right || landY + mh <= dockNow.top || landY >= dockNow.bottom)) {
+          landY = clampY(dockNow.top - mh - 4);
         }
-        mascotEl.style.transform = `translate3d(${Math.round(chosen.x)}px, ${Math.round(chosen.y)}px, 0)`;
+
+        const dest = { x: landX, y: landY, facing, tapX, tapY };
+        if (opts && opts.animate) {
+          tutFlyMascotTo(mascotEl, dest, opts.onArrive, true);
+        } else if (!tutState.flightRafId) {
+          tutSetMascotTransform(mascotEl, dest.x, dest.y, dest.facing, 0);
+        }
+        return dest;
       }
 
       function tutSyncDockText() {
@@ -7801,29 +7893,23 @@ __RD_ENGINE_JS__
         }
 
         const mascotEl = document.getElementById('tutMascot');
-        if (mascotEl) mascotEl.setAttribute('data-mood', 'travel');
-        tutPositionOverlay();
-
-        // Choreographed tap ripple + safe pane click (NEVER auto-clicks Mic/Tab/Audio!)
-        tutState.stepTimers.push(setTimeout(() => {
-          if (!tutState.active) return;
-          tutPositionOverlay();
-          if (mascotEl) mascotEl.setAttribute('data-mood', 'tap');
-          const elNow = document.querySelector(step.target);
-          if (elNow) {
-            const r = elNow.getBoundingClientRect();
-            tutTriggerClickRipple(r.left + r.width * 0.5, r.top + r.height * 0.5);
+        tutPositionOverlay({
+          animate: true,
+          onArrive: () => {
+            if (!tutState.active) return;
+            const destNow = tutPositionOverlay();
+            if (mascotEl) mascotEl.setAttribute('data-mood', 'tap');
+            if (destNow) tutTriggerClickRipple(destNow.tapX, destNow.tapY);
+            tutState.stepTimers.push(setTimeout(() => {
+              if (!tutState.active) return;
+              if (step.safeAutoPane && state.activePane !== step.safeAutoPane) {
+                setActivePane(step.safeAutoPane);
+                tutPositionOverlay();
+              }
+              if (mascotEl) mascotEl.setAttribute('data-mood', step.actionMood || 'idle');
+            }, 460));
           }
-        }, 560));
-
-        tutState.stepTimers.push(setTimeout(() => {
-          if (!tutState.active) return;
-          if (step.safeAutoPane && state.activePane !== step.safeAutoPane) {
-            setActivePane(step.safeAutoPane);
-            tutPositionOverlay();
-          }
-          if (mascotEl) mascotEl.setAttribute('data-mood', step.actionMood || 'idle');
-        }, 1020));
+        });
 
         tutState.rafId = requestAnimationFrame(tutTickProgress);
       }
@@ -7840,11 +7926,18 @@ __RD_ENGINE_JS__
         tutState.active = true;
         tutState.recipeId = recipeId;
         tutState.paused = false;
+        document.body.classList.add('tut-active');
 
         const layer = document.getElementById('tutOverlayLayer');
         if (layer) {
           layer.hidden = false;
           layer.setAttribute('aria-hidden', 'false');
+        }
+        // Start flight directly from the perched sparrow sitting on the Guide button
+        const mascotEl = document.getElementById('tutMascot');
+        if (mascotEl) {
+          const origin = tutGetGuidePerchPos(mascotEl);
+          tutSetMascotTransform(mascotEl, origin.x, origin.y, origin.facing, 0);
         }
         tutGoToStep(0);
       }
@@ -7855,6 +7948,8 @@ __RD_ENGINE_JS__
         tutState.active = false;
         tutState.recipeId = null;
         tutState.paused = false;
+        tutState.mascotPos = null;
+        document.body.classList.remove('tut-active');
         const layer = document.getElementById('tutOverlayLayer');
         if (layer) {
           layer.hidden = true;

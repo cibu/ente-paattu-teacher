@@ -411,11 +411,55 @@
 
     .btn-guide {
       position: relative;
+      overflow: visible;
       border-color: var(--accent-teal-border);
       background: var(--bg-card);
       color: var(--accent-teal);
-      padding: 0 10px;
+      padding: 0 11px;
       gap: 5px;
+    }
+
+    .ic.guide-perch-sparrow {
+      position: absolute;
+      bottom: calc(100% - 2px);
+      left: 50%;
+      width: 25px;
+      height: 22px;
+      margin-left: -12.5px;
+      overflow: visible;
+      pointer-events: none;
+      filter: drop-shadow(0 1.5px 2px rgba(24, 14, 8, 0.24));
+      transition: opacity 0.16s ease, transform 0.22s ease;
+    }
+
+    body.tut-active .guide-perch-sparrow {
+      opacity: 0;
+      transform: translateY(-7px) scale(0.72);
+    }
+
+    .guide-perch-sparrow .sparrow-wing-front {
+      transform-origin: 35px 34px;
+      animation: sparrowPerchFlap 2.6s ease-in-out infinite;
+    }
+
+    .guide-perch-sparrow .sparrow-wing-back {
+      transform-origin: 39px 33px;
+      animation: sparrowPerchFlapBack 2.6s ease-in-out infinite;
+    }
+
+    .guide-perch-sparrow .sparrow-body-group {
+      transform-origin: 36px 54px;
+      animation: sparrowPerchHop 2.6s ease-in-out infinite;
+    }
+
+    .btn-guide:hover .guide-perch-sparrow .sparrow-wing-front,
+    .btn-guide:focus-visible .guide-perch-sparrow .sparrow-wing-front {
+      animation: sparrowFlyFlap 0.18s ease-in-out infinite;
+    }
+
+    .btn-guide:hover .guide-perch-sparrow .sparrow-wing-back,
+    .btn-guide:focus-visible .guide-perch-sparrow .sparrow-wing-back {
+      animation: sparrowFlyFlapBack 0.18s ease-in-out infinite;
     }
 
     .guide-unseen-dot {
@@ -3207,13 +3251,19 @@
       position: fixed;
       top: 0;
       left: 0;
-      width: 52px;
-      height: 52px;
+      width: 60px;
+      height: 56px;
       pointer-events: none;
       z-index: 270;
-      filter: drop-shadow(0 4px 10px rgba(18, 12, 8, 0.26));
-      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      filter: drop-shadow(0 5px 10px rgba(18, 12, 8, 0.30));
       will-change: transform;
+    }
+
+    .tut-kuyil-flip {
+      width: 100%;
+      height: 100%;
+      transform-origin: 50% 60%;
+      transition: transform 0.14s ease;
     }
 
     .tut-kuyil-svg {
@@ -3221,91 +3271,203 @@
       height: 100%;
       display: block;
       overflow: visible;
+      transform-origin: 36px 61px;
     }
 
-    .kuyil-halo {
-      fill: var(--bg-card);
-      stroke: var(--accent-teal-border);
-      stroke-width: 1.5;
-      opacity: 0.96;
+    .sparrow-body {
+      fill: #B66B36;
+      stroke: #2B180D;
+      stroke-width: 2.3;
     }
 
-    .kuyil-body,
-    .kuyil-tail {
-      fill: var(--accent-teal-fill);
+    .sparrow-tail {
+      fill: #7B411E;
+      stroke: #2B180D;
+      stroke-width: 2.2;
+      stroke-linejoin: round;
     }
 
-    .kuyil-beak {
-      fill: var(--accent-brass-fill);
+    .sparrow-cap {
+      fill: #7B411E;
     }
 
-    .kuyil-belly {
-      fill: var(--bg-recessed);
+    .sparrow-tuft {
+      stroke: #2B180D;
+      stroke-width: 2.3;
+      stroke-linecap: round;
+    }
+
+    .sparrow-belly {
+      fill: #FFF4DF;
+    }
+
+    .sparrow-beak {
+      fill: #F4AA24;
+      stroke: #2B180D;
+      stroke-width: 2.1;
+      stroke-linejoin: round;
+    }
+
+    .sparrow-beak-lower {
+      fill: #E08C14;
+      transform-origin: 53px 38px;
+    }
+
+    .sparrow-cheek {
+      fill: #F48A6E;
+      opacity: 0.85;
+    }
+
+    .sparrow-wing-shape {
+      fill: #8E4D22;
+      stroke: #2B180D;
+      stroke-width: 2.2;
+      stroke-linejoin: round;
+    }
+
+    .sparrow-feet {
+      stroke: #DF7916;
+      stroke-width: 2.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transform-origin: 36px 55px;
+      transition: transform 0.14s ease;
+    }
+
+    .sparrow-eye {
+      transform-origin: 47px 31px;
+      animation: sparrowBlink 4.2s ease-in-out infinite;
+    }
+
+    .tut-mascot .sparrow-wing-front {
+      transform-origin: 35px 34px;
+    }
+
+    .tut-mascot .sparrow-wing-back {
+      transform-origin: 39px 33px;
       opacity: 0.92;
-    }
-
-    .kuyil-wing-shape {
-      fill: var(--accent-brass-fill);
-    }
-
-    .kuyil-wing {
-      transform-origin: 28px 34px;
     }
 
     .kuyil-waves {
       opacity: 0;
-      transition: opacity 0.25s ease;
+      transition: opacity 0.22s ease;
     }
 
     .tut-mascot[data-mood="idle"] .tut-kuyil-svg {
-      animation: kuyilIdleBob 2.3s ease-in-out infinite;
+      animation: sparrowPerchHop 2.2s ease-in-out infinite;
     }
 
-    .tut-mascot[data-mood="travel"] .tut-kuyil-svg {
-      transform: rotate(-7deg);
+    .tut-mascot[data-mood="idle"] .sparrow-wing-front {
+      animation: sparrowPerchFlap 2.2s ease-in-out infinite;
     }
 
-    .tut-mascot[data-mood="travel"] .kuyil-wing {
-      animation: kuyilWingFlutter 0.22s ease-in-out infinite;
+    .tut-mascot[data-mood="idle"] .sparrow-wing-back {
+      animation: sparrowPerchFlapBack 2.2s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="travel"] .sparrow-wing-front {
+      animation: sparrowFlyFlap 0.14s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="travel"] .sparrow-wing-back {
+      animation: sparrowFlyFlapBack 0.14s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="travel"] .sparrow-feet {
+      transform: translate(-5px, -3px) rotate(32deg);
     }
 
     .tut-mascot[data-mood="tap"] .tut-kuyil-svg {
-      animation: kuyilTapDip 0.45s cubic-bezier(0.22, 1, 0.36, 1) 1;
+      animation: sparrowLandPeck 0.44s cubic-bezier(0.22, 1, 0.36, 1) 1;
+    }
+
+    .tut-mascot[data-mood="tap"] .sparrow-wing-front {
+      animation: sparrowFlyFlap 0.16s ease-in-out 2;
+    }
+
+    .tut-mascot[data-mood="tap"] .sparrow-wing-back {
+      animation: sparrowFlyFlapBack 0.16s ease-in-out 2;
     }
 
     .tut-mascot[data-mood="listen"] .tut-kuyil-svg {
-      animation: kuyilListenSway 1.9s ease-in-out infinite;
+      animation: kuyilListenSway 1.7s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="listen"] .sparrow-beak-lower {
+      animation: sparrowChirp 0.9s ease-in-out infinite;
+    }
+
+    .tut-mascot[data-mood="listen"] .sparrow-wing-front {
+      animation: sparrowPerchFlap 1.9s ease-in-out infinite;
     }
 
     .tut-mascot[data-mood="listen"] .kuyil-waves {
       opacity: 1;
-      animation: kuyilWavesPulse 1.3s ease-in-out infinite;
+      animation: kuyilWavesPulse 1.2s ease-in-out infinite;
     }
 
-    @keyframes kuyilIdleBob {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-4px); }
+    @keyframes sparrowPerchFlap {
+      0%, 54%, 100% { transform: rotate(0deg); }
+      62% { transform: rotate(42deg) translateY(-2px); }
+      70% { transform: rotate(-8deg); }
+      78% { transform: rotate(38deg) translateY(-2px); }
+      86% { transform: rotate(-6deg); }
+      93% { transform: rotate(22deg); }
     }
 
-    @keyframes kuyilWingFlutter {
+    @keyframes sparrowPerchFlapBack {
+      0%, 54%, 100% { transform: rotate(0deg) scaleY(0.88); }
+      62% { transform: rotate(-34deg) translateY(-2px) scaleY(1.06); }
+      70% { transform: rotate(6deg) scaleY(0.92); }
+      78% { transform: rotate(-30deg) translateY(-2px) scaleY(1.04); }
+      86% { transform: rotate(4deg) scaleY(0.92); }
+      93% { transform: rotate(-18deg) scaleY(1); }
+    }
+
+    @keyframes sparrowPerchHop {
+      0%, 54%, 100% { transform: translateY(0) scale(1, 1); }
+      62% { transform: translateY(-2.6px) scale(0.97, 1.04); }
+      70% { transform: translateY(0.4px) scale(1.03, 0.96); }
+      78% { transform: translateY(-2.2px) scale(0.98, 1.03); }
+      86% { transform: translateY(0) scale(1, 1); }
+    }
+
+    @keyframes sparrowFlyFlap {
+      0%, 100% { transform: rotate(-22deg) scaleY(0.92); }
+      50% { transform: rotate(56deg) translateY(-4px) scaleY(1.12); }
+    }
+
+    @keyframes sparrowFlyFlapBack {
+      0%, 100% { transform: rotate(18deg) scaleY(0.88); }
+      50% { transform: rotate(-44deg) translateY(-4px) scaleY(1.12); }
+    }
+
+    @keyframes sparrowLandPeck {
+      0% { transform: translateY(-8px) rotate(-6deg) scale(0.95, 1.07); }
+      30% { transform: translateY(1px) rotate(2deg) scale(1.12, 0.86); }
+      60% { transform: translateY(2px) rotate(19deg) scale(1.02, 0.97); }
+      100% { transform: translateY(0) rotate(0deg) scale(1, 1); }
+    }
+
+    @keyframes sparrowChirp {
       0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-18deg); }
+      40% { transform: rotate(18deg); }
+      70% { transform: rotate(6deg); }
     }
 
-    @keyframes kuyilTapDip {
-      0% { transform: translateY(0) rotate(0deg) scale(1); }
-      45% { transform: translateY(4px) rotate(11deg) scale(0.94); }
-      100% { transform: translateY(0) rotate(0deg) scale(1); }
+    @keyframes sparrowBlink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
     }
 
     @keyframes kuyilListenSway {
-      0%, 100% { transform: rotate(-2deg); }
-      50% { transform: rotate(3deg); }
+      0%, 100% { transform: rotate(-3deg); }
+      50% { transform: rotate(4deg); }
     }
 
     @keyframes kuyilWavesPulse {
       0%, 100% { opacity: 0.4; transform: scale(0.96); }
-      50% { opacity: 1; transform: scale(1.04); }
+      50% { opacity: 1; transform: scale(1.05); }
     }
 
     .tut-caption-dock {
@@ -3461,7 +3623,14 @@
       }
       .tut-mascot .tut-kuyil-svg,
       .tut-mascot .kuyil-wing,
+      .tut-mascot .sparrow-wing-back,
+      .tut-mascot .sparrow-beak-lower,
+      .tut-mascot .sparrow-eye,
       .tut-mascot .kuyil-waves,
+      .guide-perch-sparrow .sparrow-wing-front,
+      .guide-perch-sparrow .sparrow-wing-back,
+      .guide-perch-sparrow .sparrow-body-group,
+      .guide-perch-sparrow .sparrow-eye,
       .tut-click-ripple.is-pulsing {
         animation: none !important;
       }
@@ -3568,6 +3737,15 @@
       }
       .label-wide {
         display: none;
+      }
+      .ic.guide-perch-sparrow {
+        position: static;
+        margin-left: 0;
+        width: 24px;
+        height: 21px;
+      }
+      .btn-guide {
+        padding: 0 6px;
       }
       .label-compact {
         display: inline;
@@ -3886,11 +4064,19 @@
       <symbol id="ic-stop" viewBox="0 0 24 24" fill="currentColor">
         <rect x="6" y="6" width="12" height="12" rx="2.5"/>
       </symbol>
-      <symbol id="ic-kuyil" viewBox="0 0 32 32" fill="none">
-        <path d="M7 22c2-7 7.2-11.5 13-11.5 2.7 0 4.6 1.5 5.4 3.5l3.1.9-2.8 1.9c-.8 5.2-5 8.7-11.3 8.7-2.6 0-5-.6-7.4-1.5l-3.4 1.6 1.8-3.6z" fill="currentColor" opacity="0.92"/>
-        <path d="M12.5 17.5c2.2-1.8 5.2-2.2 7.5-.7-1.4 2.4-4 3.7-6.9 3.4-.5-.9-.7-1.8-.6-2.7z" fill="var(--bg-card)"/>
-        <circle cx="21.2" cy="14" r="1.4" fill="var(--bg-card)"/>
-        <path d="M18 9.8c1-1.9 2.6-2.8 4.2-2.6-.7 1.3-1.2 2.2-1.6 3.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <symbol id="ic-kuyil" viewBox="0 0 72 68" fill="none">
+        <path d="M18 40L5 34L9 43L4 48L19 47Z" fill="#7B411E" stroke="#2B180D" stroke-width="2.6" stroke-linejoin="round"/>
+        <ellipse cx="36" cy="39" rx="19" ry="17" fill="#B66B36" stroke="#2B180D" stroke-width="2.6"/>
+        <path d="M22 31C25 22 33 18 42 20C48 21 52 25 54 30C47 28 32 28 22 31Z" fill="#7B411E"/>
+        <path d="M35 20C34 13 38 10 42 12C39 14 39 17 39 20M40 20C41 14 46 12 49 15C45 16 44 18 43 21" stroke="#2B180D" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="40" cy="45" rx="12.5" ry="9.5" fill="#FFF4DF"/>
+        <path d="M22 37C27 30 37 30 41 36C38 44 28 47 21 43C20 41 20.5 39 22 37Z" fill="#8E4D22" stroke="#2B180D" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M53 33L66 36.5L53 41.5Z" fill="#F4AA24" stroke="#2B180D" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="46.5" cy="31.5" r="5.6" fill="#FFFFFF" stroke="#2B180D" stroke-width="2"/>
+        <circle cx="48" cy="31.3" r="3" fill="#1C120B"/>
+        <circle cx="49.2" cy="29.9" r="1.2" fill="#FFFFFF"/>
+        <ellipse cx="49.5" cy="38.5" rx="3.4" ry="2" fill="#F48A6E" opacity="0.85"/>
+        <path d="M32 55V62M28 62H36M41 55V62M37 62H45" stroke="#DF7916" stroke-width="2.6" stroke-linecap="round"/>
       </symbol>
       <symbol id="ic-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="7"/>
@@ -4113,7 +4299,32 @@
             data-i18n-aria="tut_btn_aria"
             data-bubble-key="tip_tut"
           >
-            <svg class="ic ic-kuyil" aria-hidden="true"><use href="#ic-kuyil"/></svg>
+            <svg class="ic ic-kuyil guide-perch-sparrow" viewBox="0 0 72 68" fill="none" aria-hidden="true">
+              <g class="sparrow-wing-back">
+                <path d="M36 33C42 20 52 17 57 22C54 30 46 35 38 36Z" fill="#8B4B20" stroke="#2B180D" stroke-width="2.4" stroke-linejoin="round"/>
+              </g>
+              <g class="sparrow-body-group">
+                <path d="M18 40L5 34L9 43L4 48L19 47Z" class="sparrow-tail"/>
+                <ellipse cx="36" cy="39" rx="19" ry="17" class="sparrow-body"/>
+                <path d="M21 31C24.5 22 33 18.5 42.5 20.5C48 21.6 52 25.2 54 30.2C47 28 31.5 28 21 31Z" class="sparrow-cap"/>
+                <path d="M35 20C34 13 38.5 10 42 12.2C39.2 14.2 39 17 39 20M40 20C41.2 14 46.2 12 49 15C45.2 16 44 18 43 21" class="sparrow-tuft"/>
+                <ellipse cx="40" cy="45.2" rx="12.5" ry="9.4" class="sparrow-belly"/>
+                <path d="M53 33.2L66 36.6L53 41.2Z" class="sparrow-beak"/>
+                <g class="sparrow-eye">
+                  <circle cx="46.5" cy="31.5" r="5.6" fill="#FFFFFF" stroke="#2B180D" stroke-width="2.1"/>
+                  <circle cx="48" cy="31.4" r="3" fill="#1C120B"/>
+                  <circle cx="49.2" cy="29.9" r="1.2" fill="#FFFFFF"/>
+                </g>
+                <ellipse cx="49.4" cy="38.6" rx="3.4" ry="2" class="sparrow-cheek"/>
+                <g class="kuyil-wing sparrow-wing-front">
+                  <path d="M21.5 36.5C27 28.8 37.5 29.2 41.5 36C38 44.2 28 47.4 20.8 43.2C19.6 41 20 38.5 21.5 36.5Z" class="sparrow-wing-shape"/>
+                  <path d="M25.5 38.2C29.5 35.6 34.2 35.6 37.5 37.6" stroke="#FFE9C7" stroke-width="1.8" stroke-linecap="round" opacity="0.72"/>
+                </g>
+              </g>
+              <g class="sparrow-feet">
+                <path d="M31.5 55V62.5M27.5 63L31.5 61.5L35.5 63M41 55V62.5M37 63L41 61.5L45 63"/>
+              </g>
+            </svg>
             <span class="guide-btn-label label-wide" data-i18n="tut_btn_label">വഴികാട്ടി</span>
             <span id="guideUnseenDot" class="guide-unseen-dot" aria-hidden="true" hidden></span>
           </button>
@@ -4633,27 +4844,41 @@
     <div id="tutSpotlight" class="tut-spotlight"></div>
     <div id="tutClickRipple" class="tut-click-ripple"></div>
     <div id="tutMascot" class="tut-mascot" data-mood="idle" aria-hidden="true">
-      <svg class="tut-kuyil-svg" viewBox="0 0 64 64" fill="none">
-        <circle cx="32" cy="34" r="26" class="kuyil-halo"/>
-        <g class="kuyil-waves">
-          <path d="M51 22c2.5 2 3.8 4.8 3.8 8s-1.3 6-3.8 8" stroke="var(--accent-brass)" stroke-width="2.2" stroke-linecap="round"/>
-          <path d="M55.5 18.5c3.5 3 5.3 7 5.3 11.5s-1.8 8.5-5.3 11.5" stroke="var(--accent-teal)" stroke-width="1.9" stroke-linecap="round" opacity="0.8"/>
-        </g>
-        <path d="M18 41l-11 7 4-9.5-5.5-1.5 10.5-3.5z" class="kuyil-tail"/>
-        <path d="M15 41c2.5-12.5 11.5-21 22.5-21 6.5 0 11.2 3.6 12.8 8.6l6.7 1.8-6.2 4.2c-1.5 9.8-9.5 16.4-21.3 16.4-5.4 0-10.3-1.4-14.5-3.8z" class="kuyil-body"/>
-        <path d="M34 20.5c1.8-4.5 5.2-6.8 8.5-6.2-1.5 2.5-2.5 4.4-3.2 6.5" stroke="var(--accent-teal-fill)" stroke-width="2.8" stroke-linecap="round"/>
-        <path d="M49.5 28.2l7.8 2.1-6.9 4.5z" class="kuyil-beak"/>
-        <path d="M27 36c4.5-1.5 11.5-.8 15.8 3-2.6 5.2-8.2 8.2-15.2 7.8-2.4-.2-4.4-.9-6-2 1.2-4.2 3-7.3 5.4-8.8z" class="kuyil-belly"/>
-        <g class="kuyil-wing">
-          <path d="M21 35c5.5-5.8 13.5-6.5 19.2-2.6-3.4 6.2-10.2 9.4-17.8 8.2-1.4-1.8-1.9-3.7-1.4-5.6z" class="kuyil-wing-shape"/>
-          <path d="M24.5 36.2c4-2.5 8.8-2.8 12.6-1" stroke="var(--bg-card)" stroke-width="1.3" stroke-linecap="round" opacity="0.65"/>
-        </g>
-        <g class="kuyil-eye">
-          <circle cx="43.2" cy="28.2" r="3.4" fill="var(--bg-card)"/>
-          <circle cx="44" cy="28.1" r="1.9" fill="#18120E"/>
-          <circle cx="44.8" cy="27.2" r="0.75" fill="#FFFFFF"/>
-        </g>
-      </svg>
+      <div class="tut-kuyil-flip">
+        <svg class="tut-kuyil-svg" viewBox="0 0 72 68" fill="none">
+          <g class="kuyil-waves">
+            <path d="M62 23c2.8 2 4.3 5 4.3 8.4s-1.5 6.4-4.3 8.4" stroke="var(--accent-brass)" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M66.8 19c3.6 3.1 5.4 7.2 5.4 12.2s-1.8 9.1-5.4 12.2" stroke="var(--accent-teal)" stroke-width="2" stroke-linecap="round" opacity="0.82"/>
+          </g>
+          <g class="sparrow-wing-back">
+            <path d="M36 32C42 18.5 52.5 15 58 20.5C54.5 29.2 46.5 34.8 38 35.8Z" fill="#8B4B20" stroke="#2B180D" stroke-width="2.3" stroke-linejoin="round"/>
+          </g>
+          <g class="sparrow-body-group">
+            <path d="M18 40L4 32.5L9 42L3.5 47.5L19 46.8Z" class="sparrow-tail"/>
+            <ellipse cx="36" cy="39" rx="19" ry="17" class="sparrow-body"/>
+            <path d="M21 31C24.5 22 33 18.2 42.5 20.4C48.2 21.6 52 25.2 54 30.2C46.8 27.8 31.5 27.8 21 31Z" class="sparrow-cap"/>
+            <path d="M35 20C34 12.8 38.6 9.6 42.2 12C39.2 14.2 39 17 39 20M40.2 20C41.4 13.8 46.5 11.8 49.4 14.8C45.4 15.9 44.1 18 43.2 21" class="sparrow-tuft"/>
+            <ellipse cx="40" cy="45.2" rx="12.6" ry="9.5" class="sparrow-belly"/>
+            <path d="M52.8 33.2L66.4 36.2L52.8 38.6Z" class="sparrow-beak"/>
+            <path d="M52.8 37.8L63 39.2L52.8 41.8Z" class="sparrow-beak sparrow-beak-lower"/>
+            <g class="sparrow-eye">
+              <circle cx="46.6" cy="31.2" r="5.8" fill="#FFFFFF" stroke="#2B180D" stroke-width="2.1"/>
+              <circle cx="48.2" cy="31.1" r="3.1" fill="#1C120B"/>
+              <circle cx="49.5" cy="29.6" r="1.3" fill="#FFFFFF"/>
+              <circle cx="46.8" cy="32.6" r="0.65" fill="#FFFFFF" opacity="0.85"/>
+            </g>
+            <ellipse cx="49.4" cy="38.8" rx="3.5" ry="2.1" class="sparrow-cheek"/>
+            <g class="kuyil-wing sparrow-wing-front">
+              <path d="M21.2 36.4C26.8 28.4 37.6 28.8 41.8 35.8C38.2 44.4 27.8 47.6 20.4 43.2C19.2 41 19.6 38.4 21.2 36.4Z" class="sparrow-wing-shape"/>
+              <path d="M25.2 38.1C29.4 35.4 34.4 35.4 37.8 37.5" stroke="#FFE9C7" stroke-width="1.7" stroke-linecap="round" opacity="0.78"/>
+              <path d="M24.2 41.2C27.8 39.6 31.8 39.8 34.8 41.3" stroke="#FFE9C7" stroke-width="1.3" stroke-linecap="round" opacity="0.58"/>
+            </g>
+          </g>
+          <g class="sparrow-feet">
+            <path d="M31.2 54.8V62.5M26.8 63.6L31.2 61.5L35.2 63.6M41.2 54.8V62.5M37 63.6L41.2 61.5L45.4 63.6"/>
+          </g>
+        </svg>
+      </div>
     </div>
 
     <aside id="tutCaptionDock" class="tut-caption-dock" role="dialog" aria-modal="false" aria-labelledby="tutStepTitle">
@@ -15552,6 +15777,8 @@
         elapsedMs: 0,
         lastTickMs: 0,
         rafId: null,
+        flightRafId: null,
+        mascotPos: null,
         stepTimers: [],
         paneBefore: 'ragas'
       };
@@ -15564,6 +15791,75 @@
           cancelAnimationFrame(tutState.rafId);
           tutState.rafId = null;
         }
+        if (tutState.flightRafId) {
+          cancelAnimationFrame(tutState.flightRafId);
+          tutState.flightRafId = null;
+        }
+      }
+
+      function tutSetMascotTransform(mascotEl, x, y, facing, bankDeg) {
+        mascotEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+        const flipEl = mascotEl.querySelector('.tut-kuyil-flip');
+        if (flipEl) {
+          flipEl.style.transform = `scaleX(${facing < 0 ? -1 : 1}) rotate(${(bankDeg || 0).toFixed(1)}deg)`;
+        }
+        tutState.mascotPos = { x, y, facing: facing < 0 ? -1 : 1 };
+      }
+
+      function tutGetGuidePerchPos(mascotEl) {
+        const mw = mascotEl.offsetWidth || 60;
+        const mh = mascotEl.offsetHeight || 56;
+        const guideBtn = document.getElementById('btnTutorialGuide');
+        if (!guideBtn) return { x: Math.max(8, window.innerWidth - mw - 24), y: 12, facing: -1 };
+        const gr = guideBtn.getBoundingClientRect();
+        return {
+          x: Math.max(4, Math.min(window.innerWidth - mw - 4, gr.left + gr.width * 0.5 - mw * 0.5)),
+          y: Math.max(2, gr.top - mh * 0.55),
+          facing: -1
+        };
+      }
+
+      function tutFlyMascotTo(mascotEl, dest, onArrive, animate) {
+        if (tutState.flightRafId) {
+          cancelAnimationFrame(tutState.flightRafId);
+          tutState.flightRafId = null;
+        }
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const start = tutState.mascotPos || tutGetGuidePerchPos(mascotEl);
+        const dx = dest.x - start.x;
+        const dy = dest.y - start.y;
+        const dist = Math.hypot(dx, dy);
+        if (!animate || reduced || dist < 12) {
+          tutSetMascotTransform(mascotEl, dest.x, dest.y, dest.facing, 0);
+          if (onArrive) onArrive();
+          return;
+        }
+        const flyFacing = dx < -6 ? -1 : (dx > 6 ? 1 : dest.facing);
+        const lift = Math.max(36, Math.min(130, dist * 0.28));
+        const ctrlX = (start.x + dest.x) * 0.5;
+        const ctrlY = Math.max(2, Math.min(start.y, dest.y) - lift);
+        const durMs = Math.max(460, Math.min(760, 400 + dist * 0.36));
+        const t0 = performance.now();
+        mascotEl.setAttribute('data-mood', 'travel');
+        const tick = (now) => {
+          if (!tutState.active) return;
+          const u = Math.min(1, (now - t0) / durMs);
+          // Smooth cubic ease in-out along a soaring parabolic arc
+          const t = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+          const inv = 1 - t;
+          const x = inv * inv * start.x + 2 * inv * t * ctrlX + t * t * dest.x;
+          const y = inv * inv * start.y + 2 * inv * t * ctrlY + t * t * dest.y;
+          const bankDeg = (1 - 2 * u) * -14;
+          tutSetMascotTransform(mascotEl, x, y, u > 0.9 ? dest.facing : flyFacing, bankDeg);
+          if (u < 1) {
+            tutState.flightRafId = requestAnimationFrame(tick);
+          } else {
+            tutState.flightRafId = null;
+            tutSetMascotTransform(mascotEl, dest.x, dest.y, dest.facing, 0);
+            if (onArrive) onArrive();
+          }
+        };
+        tutState.flightRafId = requestAnimationFrame(tick);
       }
 
       function markGuideSeen() {
@@ -15596,7 +15892,7 @@
         ripple.classList.add('is-pulsing');
       }
 
-      function tutPositionOverlay() {
+      function tutPositionOverlay(opts) {
         if (!tutState.active) return;
         const step = tutGetCurrentStep();
         if (!step) return;
@@ -15627,42 +15923,63 @@
         const overlapsBottom = (sy + sh) > dockBottomTop && (sx + sw) > (vw - 410);
         dockEl.classList.toggle('is-top', overlapsBottom && sy > (dockH + 80));
 
-        // Position Kuyil mascot adjacent to target while NEVER obscuring .swara-clock-wrap
-        const mw = mascotEl.offsetWidth || 52;
-        const mh = mascotEl.offsetHeight || 52;
+        // Compute landing perch directly ON the target button/menu (never covering Swara Chakram face)
+        const mw = mascotEl.offsetWidth || 60;
+        const mh = mascotEl.offsetHeight || 56;
+        const footFracY = 0.90;
         const clockEl = document.querySelector('.swara-clock-wrap');
         const cRect = clockEl ? clockEl.getBoundingClientRect() : null;
         const hasClock = !!(cRect && cRect.width > 0 && cRect.height > 0);
-        const hitsClock = (x, y) => {
-          if (!hasClock) return false;
-          return !(x + mw <= cRect.left - 2 || x >= cRect.right + 2 || y + mh <= cRect.top - 2 || y >= cRect.bottom + 2);
-        };
-        const clampX = (x) => Math.max(8, Math.min(vw - mw - 8, x));
-        const clampY = (y) => Math.max(8, Math.min(vh - mh - 8, y));
+        const clampX = (x) => Math.max(4, Math.min(vw - mw - 4, x));
+        const clampY = (y) => Math.max(2, Math.min(vh - mh - 4, y));
 
-        const anchors = [
-          { x: clampX(sx + sw + 6), y: clampY(sy + sh * 0.5 - mh * 0.5) },
-          { x: clampX(sx - mw - 6), y: clampY(sy + sh * 0.5 - mh * 0.5) },
-          { x: clampX(sx + sw - mw * 0.6), y: clampY(sy - mh - 6) },
-          { x: clampX(sx + sw - mw * 0.6), y: clampY(sy + sh + 6) }
-        ];
-        if (hasClock) {
-          anchors.push(
-            { x: clampX(cRect.right + 8), y: clampY(cRect.top + 8) },
-            { x: clampX(cRect.right - mw), y: clampY(cRect.bottom + 8) }
-          );
+        const targetCenterX = r.left + r.width * 0.5;
+        let landX = clampX(targetCenterX - mw * 0.5);
+        let landY = r.top - mh * footFracY;
+        let facing = targetCenterX >= vw * 0.5 ? -1 : 1;
+        let tapX = targetCenterX;
+        let tapY = r.top + Math.min(r.height * 0.5, 22);
+
+        if (step.target === '.clock-well' && hasClock) {
+          // Perch on the outer top-right rim corner so the Swara Chakram stays completely readable
+          landX = clampX(cRect.right - mw * 0.72);
+          landY = clampY(cRect.top - mh * 0.62);
+          facing = -1;
+          tapX = cRect.left + cRect.width * 0.5;
+          tapY = cRect.top + 16;
+        } else if (r.top < mh * 0.72) {
+          // Top header button/menu: land on the pill's outer right corner leaning inward so its icon and label stay legible
+          const fitsRight = (r.right + mw * 0.72) <= (vw - 4);
+          landX = fitsRight ? clampX(r.right - mw * 0.22) : clampX(r.left - mw * 0.78);
+          landY = clampY(r.bottom - mh * 0.90);
+          facing = fitsRight ? -1 : 1;
+        } else if (r.height > 110) {
+          // Tall panel/list: perch cleanly atop the left-center header rim
+          const perchX = r.left + Math.min(r.width * 0.45, 128);
+          landX = clampX(perchX - mw * 0.5);
+          landY = clampY(r.top - mh * footFracY);
+          facing = 1;
+          tapX = perchX;
+          tapY = r.top + 14;
+        } else {
+          // Compact buttons and horizontal bars: land feet squarely on the top border
+          landY = clampY(r.top - mh * footFracY);
         }
+
+        // Avoid parking the sparrow underneath the tutorial caption dock
         const dockNow = dockEl.getBoundingClientRect();
-        anchors.push({ x: clampX(dockNow.left + 8), y: clampY(dockNow.top - mh - 6) });
-
-        let chosen = anchors[anchors.length - 1];
-        for (let i = 0; i < anchors.length; i++) {
-          if (!hitsClock(anchors[i].x, anchors[i].y)) {
-            chosen = anchors[i];
-            break;
-          }
+        if (dockNow.width > 0 && dockNow.height > 0 &&
+            !(landX + mw <= dockNow.left || landX >= dockNow.right || landY + mh <= dockNow.top || landY >= dockNow.bottom)) {
+          landY = clampY(dockNow.top - mh - 4);
         }
-        mascotEl.style.transform = `translate3d(${Math.round(chosen.x)}px, ${Math.round(chosen.y)}px, 0)`;
+
+        const dest = { x: landX, y: landY, facing, tapX, tapY };
+        if (opts && opts.animate) {
+          tutFlyMascotTo(mascotEl, dest, opts.onArrive, true);
+        } else if (!tutState.flightRafId) {
+          tutSetMascotTransform(mascotEl, dest.x, dest.y, dest.facing, 0);
+        }
+        return dest;
       }
 
       function tutSyncDockText() {
@@ -15769,29 +16086,23 @@
         }
 
         const mascotEl = document.getElementById('tutMascot');
-        if (mascotEl) mascotEl.setAttribute('data-mood', 'travel');
-        tutPositionOverlay();
-
-        // Choreographed tap ripple + safe pane click (NEVER auto-clicks Mic/Tab/Audio!)
-        tutState.stepTimers.push(setTimeout(() => {
-          if (!tutState.active) return;
-          tutPositionOverlay();
-          if (mascotEl) mascotEl.setAttribute('data-mood', 'tap');
-          const elNow = document.querySelector(step.target);
-          if (elNow) {
-            const r = elNow.getBoundingClientRect();
-            tutTriggerClickRipple(r.left + r.width * 0.5, r.top + r.height * 0.5);
+        tutPositionOverlay({
+          animate: true,
+          onArrive: () => {
+            if (!tutState.active) return;
+            const destNow = tutPositionOverlay();
+            if (mascotEl) mascotEl.setAttribute('data-mood', 'tap');
+            if (destNow) tutTriggerClickRipple(destNow.tapX, destNow.tapY);
+            tutState.stepTimers.push(setTimeout(() => {
+              if (!tutState.active) return;
+              if (step.safeAutoPane && state.activePane !== step.safeAutoPane) {
+                setActivePane(step.safeAutoPane);
+                tutPositionOverlay();
+              }
+              if (mascotEl) mascotEl.setAttribute('data-mood', step.actionMood || 'idle');
+            }, 460));
           }
-        }, 560));
-
-        tutState.stepTimers.push(setTimeout(() => {
-          if (!tutState.active) return;
-          if (step.safeAutoPane && state.activePane !== step.safeAutoPane) {
-            setActivePane(step.safeAutoPane);
-            tutPositionOverlay();
-          }
-          if (mascotEl) mascotEl.setAttribute('data-mood', step.actionMood || 'idle');
-        }, 1020));
+        });
 
         tutState.rafId = requestAnimationFrame(tutTickProgress);
       }
@@ -15808,11 +16119,18 @@
         tutState.active = true;
         tutState.recipeId = recipeId;
         tutState.paused = false;
+        document.body.classList.add('tut-active');
 
         const layer = document.getElementById('tutOverlayLayer');
         if (layer) {
           layer.hidden = false;
           layer.setAttribute('aria-hidden', 'false');
+        }
+        // Start flight directly from the perched sparrow sitting on the Guide button
+        const mascotEl = document.getElementById('tutMascot');
+        if (mascotEl) {
+          const origin = tutGetGuidePerchPos(mascotEl);
+          tutSetMascotTransform(mascotEl, origin.x, origin.y, origin.facing, 0);
         }
         tutGoToStep(0);
       }
@@ -15823,6 +16141,8 @@
         tutState.active = false;
         tutState.recipeId = null;
         tutState.paused = false;
+        tutState.mascotPos = null;
+        document.body.classList.remove('tut-active');
         const layer = document.getElementById('tutOverlayLayer');
         if (layer) {
           layer.hidden = true;
