@@ -1,10 +1,18 @@
   <!-- Offline-Safe Inline SVG Icon Sprite -->
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;">
     <defs>
-      <symbol id="ic-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="9"/>
-        <circle cx="12" cy="12" r="3"/>
-        <path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>
+      <!-- Brand mark: a miniature Swara Chakram (Mohanam's pentagon on the 12-point circle, Sa on top) -->
+      <symbol id="ic-logo" viewBox="0 0 36 36" fill="none">
+        <circle cx="18" cy="18" r="14.5" stroke="currentColor" stroke-width="1.3" opacity="0.5"/>
+        <path d="M18 3.5L30.56 10.75L30.56 25.25L10.75 30.56L3.5 18Z" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="30.56" cy="10.75" r="1.9" fill="currentColor"/>
+        <circle cx="30.56" cy="25.25" r="1.9" fill="currentColor"/>
+        <circle cx="10.75" cy="30.56" r="1.9" fill="currentColor"/>
+        <circle cx="3.5" cy="18" r="1.9" fill="currentColor"/>
+        <circle cx="18" cy="3.5" r="3.3" fill="currentColor"/>
+      </symbol>
+      <symbol id="ic-sort" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M17 20V4M13.5 7.5L17 4l3.5 3.5"/>
       </symbol>
       <symbol id="ic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M6 9l6 6 6-6"/>
@@ -565,19 +573,14 @@
               </div>
               <div class="raga-cat-controls">
                 <div class="raga-cat-scope" role="group" data-i18n-aria="aria_raga_scope" aria-label="രാഗ പരിധി">
-                  <button type="button" class="raga-scope-btn active" aria-pressed="true" data-raga-scope="all" data-i18n="raga_cat_scope_all">എല്ലാം (234)</button>
+                  <button type="button" class="raga-scope-btn active" aria-pressed="true" data-raga-scope="all" data-i18n="raga_cat_scope_all">എല്ലാം</button>
                   <button type="button" class="raga-scope-btn" aria-pressed="false" data-raga-scope="popular" data-i18n="raga_cat_scope_popular">ജനപ്രിയം</button>
-                  <button type="button" class="raga-scope-btn" aria-pressed="false" data-raga-scope="melakarta" data-i18n="raga_cat_scope_melakarta">മേളകർത്താ (72)</button>
+                  <button type="button" class="raga-scope-btn" aria-pressed="false" data-raga-scope="melakarta" data-i18n="raga_cat_scope_melakarta">മേളകർത്താ</button>
                 </div>
-                <select id="ragaCatSort" class="compact-select raga-cat-sort" data-i18n-aria="raga_cat_sort_aria">
-                  <option value="popular" data-i18n="raga_cat_sort_popular">ജനപ്രിയം</option>
-                  <option value="mela" data-i18n="raga_cat_sort_mela">മേളകർത്താ #</option>
-                  <option value="notes" data-i18n="raga_cat_sort_notes">സ്വരങ്ങളുടെ എണ്ണം</option>
-                  <option value="name" data-i18n="raga_cat_sort_name">പേര് (അ–ഹ)</option>
-                </select>
-                <button id="btnRagaFacetToggle" class="rd-mini-btn raga-facet-toggle" type="button" aria-expanded="false">
+                <button id="btnRagaFacetToggle" class="rd-mini-btn raga-facet-toggle" type="button" aria-expanded="false" data-i18n-aria="raga_cat_filters_show" aria-label="ഫിൽട്ടർ">
                   <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-filter"/></svg>
-                  <span id="ragaFacetToggleLabel" data-i18n="raga_cat_filters_show">ഫിൽട്ടർ കാണിക്കുക</span>
+                  <span id="ragaFacetToggleLabel" class="raga-facet-toggle-lbl" data-i18n="raga_cat_filters_show">ഫിൽട്ടർ</span>
+                  <span id="ragaFacetCount" class="raga-facet-count" aria-hidden="true" hidden></span>
                 </button>
               </div>
             </div>
@@ -601,6 +604,15 @@
               <span id="ragaCatCount" class="raga-cat-count">234 / 234</span>
               <div id="ragaCatChips" class="raga-cat-chips"></div>
               <button id="btnRagaCatClearAll" class="raga-cat-clear-btn" type="button" data-i18n="raga_cat_clear_all" hidden>എല്ലാം മായ്ക്കുക</button>
+              <label class="raga-sort-wrap">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-sort"/></svg>
+                <select id="ragaCatSort" class="compact-select raga-cat-sort" data-i18n-aria="raga_cat_sort_aria">
+                  <option value="popular" data-i18n="raga_cat_sort_popular">ജനപ്രിയം</option>
+                  <option value="mela" data-i18n="raga_cat_sort_mela">മേളകർത്താ #</option>
+                  <option value="notes" data-i18n="raga_cat_sort_notes">സ്വരങ്ങളുടെ എണ്ണം</option>
+                  <option value="name" data-i18n="raga_cat_sort_name">പേര് (അ–ഹ)</option>
+                </select>
+              </label>
             </div>
 
             <!-- Scrollable Classified Raga Listing -->
@@ -702,6 +714,7 @@
                 </div>
                 <div id="rdCandidatesList" class="rd-candidates-list" aria-live="polite">
                   <div id="rdAbstainCard" class="rd-abstain-card">
+                    <span class="rd-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
                     <div>
                       <span id="rdAbstainTitle" class="rd-abstain-title" data-i18n="rd_abstain_ready_title">കേൾക്കാൻ തയ്യാറാണ്</span>
                       <span id="rdAbstainDesc" data-i18n="rd_abstain_ready_desc">പാട്ടിന്റെ പല്ലവി മുതൽ 30 മുതൽ 60 സെക്കൻഡ് വരെ കേൾപ്പിക്കുക. സ്വരങ്ങൾ വ്യക്തമാകുമ്പോൾ യോജിക്കുന്ന രാഗ സാധ്യതകളും സഞ്ചാരങ്ങളും ഇവിടെ തെളിയും.</span>
@@ -717,7 +730,9 @@
                     <span data-i18n="rd_col_recent">മുമ്പ് തിരഞ്ഞെടുത്തവ</span>
                     <span id="rdRecentCount" class="rd-col-count" aria-live="polite"></span>
                   </span>
-                  <button id="btnRdClearRecent" type="button" class="rd-recent-clear-btn" data-i18n="rd_clear_recent">മായ്ക്കുക</button>
+                  <button id="btnRdClearRecent" type="button" class="rd-recent-clear-btn" data-i18n-aria="rd_clear_recent" aria-label="മായ്ക്കുക">
+                    <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-trash"/></svg>
+                  </button>
                 </div>
                 <div id="rdRecentList" class="rd-candidates-list" aria-live="polite">
                   <div id="rdRecentEmptyCard" class="rd-abstain-card">

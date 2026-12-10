@@ -1,45 +1,48 @@
 # എൻ്റെ പാട്ടുടീച്ചർ (Ente Paattu Teacher)
 
-Interactive Carnatic music practice studio and live Raga, Sruthi, and Thala detector in Malayalam and English. Runs completely offline as a single-file web app or as a standalone Android APK.
+Carnatic music practice studio and live raga, sruthi and thala detector, in Malayalam and English. It runs entirely in your browser (no audio leaves your device) or as a standalone offline Android app.
 
-* **Web App:** https://cibu.github.io/ente-paattu-teacher/
-* **Android App (APK, Android 8.0+):** [Download EntePaattuTeacher.apk](downloads/EntePaattuTeacher.apk)
+* **Web app:** https://cibu.github.io/ente-paattu-teacher/
+* **Android app (APK, Android 8.0+):** [Download EntePaattuTeacher.apk](downloads/EntePaattuTeacher.apk)
 
-## Features
+## What it does
 
-* **234 Carnatic Ragas & Unified 4-Way Explorer:** Single Ragas workspace with all 72 Melakartas plus 162 popular Janya ragas, bilingual search (Malayalam, English, and Melakarta numbers `#1` to `#72`), inline Melakarta / sibling Janya chips, and 3-state faceted filters by note count (`4` to `8+`), same vs. different Arohanam/Avarohanam notes, monotonic vs. Vakra contour, and Swara Clock symmetry.
-* **16-Swara Clock (സ്വര ചക്രം):** Single-ring circular pitch dial showing all 16 swara positions, clean straight shared segments with curved arrows for asymmetric Arohanam/Avarohanam paths, mirror axis of symmetry inside the dial when present, interactive touch/click note playback, and instant-jump live pitch tracking with cent accuracy.
-* **Transport Controls & Varisai Practice:** Familiar Record, Play, Pause, and Stop controls paired with a Mic / Tab (or App) audio switcher. Stop opens the Ragas explorer by default, Play plays the selected Varisai (Arohanam and Avarohanam, Sarali 1 to 14, Janta 1 to 6, Vakra 1 to 6) across 8 synthesized instruments and voices with adjustable tempo (`0.1×` to `2.5×`), Pause freezes either recording or playback, and Record automatically opens live Raga & Thala detection.
-* **Tambura Drone:** One-click Tambura with `Sa only`, `Pa · Sa`, and `Ma · Sa` tuning, automatic fade-out while singing into the microphone, and comb-notch bleed cancellation.
-* **Live Song Detective (Raga, Sruthi & Thala):** Identifies scrollable shortlists of probable ragas, top characteristic signature phrases (സഞ്ചാരങ്ങൾ) relative to the active scale with tap-to-audition, tonic sruthi, and Carnatic thala (Adi, Roopaka, Misra Chapu, Khanda Chapu, Free) from Microphone, browser Tab Audio, or Android 10+ internal App Audio, with Swara Clock rotation controls (`Sa ↑` / `Sa ↓`) that filter matches to ragas matching the top frequent notes (up to 7) relative to `Sa`.
-* **Interactive Guided Walkthroughs:** Built-in Kuyil mascot guide demonstrating step by step how to identify ragas while singing, identify ragas from YouTube or music apps, check vocal pitch accuracy against a chosen sruthi, and explore ragas and varisais.
-* **Bilingual & Themeable:** Malayalam (default) and English switcher, plus Light and Dark themes.
+* **Swara Chakram (സ്വര ചക്രം).** One ring with all 16 swara positions. The selected raga is drawn as its own shape, with straight shared segments, curved arrows where arohanam and avarohanam differ, and the mirror axis when the raga has one. Tap a swara to hear it. When you sing, a bead outside the ring tracks your pitch.
+* **Listen with Mic or Tab.** Press **Mic** to sing, or **Tab** to capture a song playing in another browser tab (in the Android app: a song playing in any other app, on Android 10+). The app lists the probable ragas with their sruthi, the signature phrases (സഞ്ചാരങ്ങൾ) it heard, and the thala. While a song is being identified, the dial follows the top possibility until you pick one. Rotate Sa left or right to test another tonic.
+* **234 ragas.** All 72 melakartas and 162 popular janyas, each listed with its own chakram shape. Search in Malayalam or English or by melakarta number, and filter by number of notes, same or different arohanam and avarohanam, straight or vakra order, and symmetry.
+* **Varisai practice.** Arohanam and avarohanam, Sarali 1 to 14, Janta 1 to 6 and Vakra 1 to 6 for the selected raga, in 8 synthesized instruments and voices, at `0.1×` to `2.5×` speed.
+* **Tambura.** One-press drone in `Sa`, `Pa · Sa` or `Ma · Sa`, which steps back while you sing into the microphone.
+* **Guide.** A sparrow walks you through the four common tasks, step by step.
+* **Malayalam and English, light and dark.**
 
-## Android App
+Heavily orchestrated film songs are handled by a neural vocal front end (vocal separation and pitch tracking with ONNX Runtime Web, models bundled in `models/`). A lighter classic engine is used where that is not available. See [models/THIRD_PARTY_LICENSES.txt](models/THIRD_PARTY_LICENSES.txt).
 
-The standalone APK bundles the web app offline with zero `INTERNET` permission and adds native Android 10+ `AudioPlaybackCapture` so you can identify ragas from songs playing in other apps on your phone.
+## Android app
+
+The standalone APK bundles the web app offline with zero `INTERNET` permission and adds native Android 10+ `AudioPlaybackCapture`, so you can identify ragas from songs playing in other apps on your phone.
 
 1. Download [EntePaattuTeacher.apk](downloads/EntePaattuTeacher.apk) on your Android device (Android 8.0+; App Audio capture requires Android 10+).
 2. Tap the downloaded APK and allow installation from your browser if prompted.
 
-## Repository Structure
+## Repository structure
 
 | Path | Description |
 | --- | --- |
-| `index.html` | Self-contained single-file web app served via GitHub Pages |
+| `index.html`, `styles/`, `js/` | The web app served by GitHub Pages (generated from `web/`) |
+| `models/`, `vendor/ort/` | Bundled neural models and ONNX Runtime Web |
 | `downloads/EntePaattuTeacher.apk` | Prebuilt signed offline Android APK |
-| `web/` | Modular HTML, CSS, i18n catalog, raga catalog, DSP/raga-detection engine, and build script |
+| `web/` | Sources: HTML body, stylesheet, i18n catalog, raga catalog, detection engine and the build script |
 | `android/` | Zero-dependency Android WebView + `AudioPlaybackCapture` source and SDK build script |
 
-## Building from Source
+## Building from source
 
-### Rebuild the Web App
+### Rebuild the web app
 
 ```bash
 python3 web/generate_app.py
 ```
 
-This generates `index.html` from the modular sources in `web/`.
+This regenerates `index.html`, `styles/app.css` and `js/*.js` from the sources in `web/`. To write one self-contained HTML file instead (classic engine only), run `PAATTU_OUT=ente_paattu_teacher.html python3 web/generate_app.py`.
 
 ### Rebuild the Android APK
 

@@ -572,6 +572,40 @@ __APP_BODY_HTML__
 
       CARNATIC_RAGAS.forEach(r => { r.meta = computeRagaMeta(r); });
 
+      /**
+       * Mini chakram glyph of a raga: its pitch classes as a polygon on the 12-point circle
+       * (Sa on top), so every raga has its own recognisable shape in the lists.
+       */
+      function buildRagaGlyphPoints(raga) {
+        const slots = (raga && raga.meta && raga.meta.swaraBySlot) || [];
+        const pts = [];
+        for (let pc = 0; pc < 12; pc++) {
+          if (!slots[pc]) continue;
+          const ang = -Math.PI / 2 + (pc / 12) * Math.PI * 2;
+          pts.push(`${(19 + Math.cos(ang) * 14).toFixed(1)},${(19 + Math.sin(ang) * 14).toFixed(1)}`);
+        }
+        return pts.join(' ');
+      }
+
+      function getRagaGlyphHtml(raga) {
+        if (!raga) return '';
+        if (!raga.glyphHtml) {
+          raga.glyphHtml = `<svg class="raga-glyph" viewBox="0 0 38 38" aria-hidden="true" data-raga-id="${raga.id}">`
+            + '<circle class="rg-ring" cx="19" cy="19" r="14"/>'
+            + `<polygon class="rg-shape" points="${buildRagaGlyphPoints(raga)}"/>`
+            + '<circle class="rg-sa" cx="19" cy="5" r="2.6"/></svg>';
+        }
+        return raga.glyphHtml;
+      }
+
+      /** Points an existing glyph element (a reused list row) at another raga. */
+      function setRagaGlyph(svgEl, raga) {
+        if (!svgEl || !raga || svgEl.getAttribute('data-raga-id') === raga.id) return;
+        svgEl.setAttribute('data-raga-id', raga.id);
+        const poly = svgEl.querySelector('.rg-shape');
+        if (poly) poly.setAttribute('points', buildRagaGlyphPoints(raga));
+      }
+
       function getLocalizedSlotLabelForRaga(raga, slot) {
         const s = ((slot % 12) + 12) % 12;
         const key = raga && raga.meta && raga.meta.swaraBySlot && raga.meta.swaraBySlot[s];
@@ -818,7 +852,6 @@ __APP_BODY_HTML__
       function positionSpeechBubble(targetEl) {
         if (!targetEl || !bubbleEl.classList.contains('visible')) return;
         const rect = targetEl.getBoundingClientRect();
-        const bRect = bubbleEl.getBoundingClientRect();
         const margin = 10;
         const vw = window.innerWidth;
         const vh = window.innerHeight;
@@ -829,74 +862,87 @@ __APP_BODY_HTML__
         const overlapsRect = (l, t, w, h, r, pad = 4) => (
           !(l + w <= r.left - pad || l >= r.right + pad || t + h <= r.top - pad || t >= r.bottom + pad)
         );
-        // Test against the rendered dial ring and 12 node discs so header tooltips stay anchored
-        // beneath their trigger (with tail aligned) without covering any swara label or the ring.
+        // Tested against the dial as drawn (the disc, the 8 round nodes and the 4 split pills), so a
+        // tooltip may use the free corners around the dial but never covers a swara or the ring.
         const overlapsClock = (l, t, w, h) => {
           if (!hasClock) return false;
           const g = state.lastClockCircle;
-          if (g && g.r > 0) {
-            const hitsCircle = (x, y, rad) => {
-              const nearX = Math.max(l, Math.min(x, l + w));
-              const nearY = Math.max(t, Math.min(y, t + h));
-              const dx = nearX - x;
-              const dy = nearY - y;
-              return (dx * dx + dy * dy) < rad * rad;
-            };
-            const cx = cRect.left + g.cx;
-            const cy = cRect.top + g.cy;
-            if (hitsCircle(cx, cy, g.r + 4)) return true;
-            for (let i = 0; i < 12; i++) {
-              const ang = -Math.PI / 2 + (i * Math.PI) / 6;
-              const nr = (i === 0 ? g.saR : g.nodeR) + 4;
-              if (hitsCircle(cx + g.ringR * Math.cos(ang), cy + g.ringR * Math.sin(ang), nr)) {
-                return true;
-              }
+          if (!(g && g.r > 0)) return overlapsRect(l, t, w, h, cRect, 4);
+          const hitsCircle = (x, y, rad) => {
+            const dx = Math.max(l, Math.min(x, l + w)) - x;
+            const dy = Math.max(t, Math.min(y, t + h)) - y;
+            return (dx * dx + dy * dy) < rad * rad;
+          };
+          const cx = cRect.left + g.cx;
+          const cy = cRect.top + g.cy;
+          if (hitsCircle(cx, cy, g.r + 4)) return true;
+          for (let i = 0; i < 12; i++) {
+            const ang = -Math.PI / 2 + (i * Math.PI) / 6;
+            const nx = cx + g.ringR * Math.cos(ang);
+            const ny = cy + g.ringR * Math.sin(ang);
+            if (CLOCK_12_SLOTS[i].keys.length > 1) {
+              const hw = g.pillW * 0.5 + 4;
+              const hh = g.pillH * 0.5 + 4;
+              if (!(l + w <= nx - hw || l >= nx + hw || t + h <= ny - hh || t >= ny + hh)) return true;
+            } else if (hitsCircle(nx, ny, (i === 0 ? g.saR : g.nodeR) + 4)) {
+              return true;
             }
-            return false;
           }
-          return overlapsRect(l, t, w, h, cRect, 4);
+          return false;
         };
-        const overlapsTarget = (l, t, w, h) => overlapsRect(l, t, w, h, rect, 4);
-        const fitsViewport = (l, t, w, h) => (
-          l >= margin && t >= margin && (l + w) <= (vw - margin) && (t + h) <= (vh - margin)
-        );
 
         const targetCenterX = rect.left + rect.width / 2;
-        const clampX = (x) => Math.max(margin, Math.min(vw - bRect.width - margin, x));
-        const centeredLeft = clampX(targetCenterX - bRect.width / 2);
         const inTopHeader = !!targetEl.closest('.top-header');
+        const TAIL_INSET = 20;
+        // Help for the top bar always uses the compact one-paragraph form, which fits the band
+        // between the bar and the dial. Elsewhere the compact form is the fallback for tight spots.
+        const forms = inTopHeader
+          ? [{ compact: true, width: 380 }, { compact: true, width: 470 }, { compact: true, width: 580 }]
+          : [{ compact: false, width: 296 }, { compact: false, width: 380 }, { compact: true, width: 420 }, { compact: true, width: 540 }];
 
-        const candidates = inTopHeader
-          ? [
-              { placement: 'bottom', left: centeredLeft, top: rect.bottom + 8 },
-              { placement: 'bottom', left: clampX(targetCenterX - 24), top: rect.bottom + 8 },
-              { placement: 'bottom', left: clampX(targetCenterX - bRect.width + 24), top: rect.bottom + 8 }
-            ]
-          : [
-              { placement: 'top',    left: centeredLeft, top: rect.top - bRect.height - 10 },
-              { placement: 'bottom', left: centeredLeft, top: rect.bottom + 10 }
-            ];
-        if (hasClock && !inTopHeader) {
-          candidates.push(
-            { placement: 'top',    left: centeredLeft, top: cRect.top - bRect.height - 10 },
-            { placement: 'bottom', left: centeredLeft, top: cRect.bottom + 10 }
+        // Tries one form of the bubble: first with its tail on the control (above or below it), then,
+        // if allowed, on the same rows but slid sideways until it is clear of the dial.
+        const tryPlace = (form, allowDetached) => {
+          bubbleEl.classList.toggle('is-compact', form.compact);
+          bubbleEl.style.width = `${Math.min(form.width, vw - 24)}px`;
+          const bRect = bubbleEl.getBoundingClientRect();
+          const bw = bRect.width;
+          const bh = bRect.height;
+          const isClear = (l, t) => (
+            l >= margin && t >= margin && (l + bw) <= (vw - margin) && (t + bh) <= (vh - margin) &&
+            !overlapsClock(l, t, bw, bh) && !overlapsRect(l, t, bw, bh, rect, 4)
           );
-        }
+          const minLeft = Math.max(margin, targetCenterX - bw + TAIL_INSET);
+          const maxLeft = Math.min(vw - bw - margin, targetCenterX - TAIL_INSET);
+          const centered = Math.max(margin, Math.min(vw - bw - margin, targetCenterX - bw / 2));
+          const rows = inTopHeader
+            ? [{ placement: 'bottom', top: rect.bottom + 8 }]
+            : [{ placement: 'top', top: rect.top - bh - 10 }, { placement: 'bottom', top: rect.bottom + 10 }];
+          for (let r = 0; r < rows.length; r++) {
+            const top = rows[r].top;
+            if (isClear(centered, top)) return { placement: rows[r].placement, left: centered, top, width: bw };
+            for (let d = 8; d < vw; d += 8) {
+              const right = centered + d;
+              const left = centered - d;
+              if ((allowDetached || right <= maxLeft) && isClear(right, top)) return { placement: rows[r].placement, left: right, top, width: bw };
+              if ((allowDetached || left >= minLeft) && isClear(left, top)) return { placement: rows[r].placement, left, top, width: bw };
+            }
+          }
+          if (hasClock && !inTopHeader) {
+            const aboveClock = cRect.top - bh - 10;
+            const belowClock = cRect.bottom + 10;
+            if (isClear(centered, aboveClock)) return { placement: 'top', left: centered, top: aboveClock, width: bw };
+            if (isClear(centered, belowClock)) return { placement: 'bottom', left: centered, top: belowClock, width: bw };
+          }
+          return null;
+        };
 
         let chosen = null;
-        for (let i = 0; i < candidates.length; i++) {
-          const c = candidates[i];
-          if (
-            fitsViewport(c.left, c.top, bRect.width, bRect.height) &&
-            !overlapsClock(c.left, c.top, bRect.width, bRect.height) &&
-            !overlapsTarget(c.left, c.top, bRect.width, bRect.height)
-          ) {
-            chosen = c;
-            break;
-          }
-        }
+        for (let i = 0; i < forms.length && !chosen; i++) chosen = tryPlace(forms[i], false);
+        if (!chosen) chosen = tryPlace(forms[forms.length - 1], true);
+        if (!chosen && !inTopHeader) chosen = tryPlace(forms[0], true);
 
-        // Strict invariant: never obscure either the hovered control or the Swara Chakram disc.
+        // Strict invariant: never obscure either the hovered control or the Swara Chakram.
         if (!chosen) {
           bubbleEl.classList.remove('visible');
           bubbleEl.setAttribute('aria-hidden', 'true');
@@ -907,10 +953,10 @@ __APP_BODY_HTML__
         bubbleEl.style.top = `${Math.round(chosen.top)}px`;
         bubbleEl.style.left = `${Math.round(chosen.left)}px`;
 
-        const tailAligned = targetCenterX >= chosen.left + 8 && targetCenterX <= chosen.left + bRect.width - 8;
+        const tailAligned = targetCenterX >= chosen.left + 8 && targetCenterX <= chosen.left + chosen.width - 8;
         bubbleTailEl.style.display = tailAligned ? '' : 'none';
         if (tailAligned) {
-          const tailX = Math.max(16, Math.min(bRect.width - 24, targetCenterX - chosen.left - 6));
+          const tailX = Math.max(16, Math.min(chosen.width - 24, targetCenterX - chosen.left - 6));
           bubbleTailEl.style.left = `${Math.round(tailX)}px`;
         }
       }
@@ -3322,10 +3368,11 @@ __APP_BODY_HTML__
         const paneRagasEl = document.getElementById('paneRagas');
         if (paneRagasEl) paneRagasEl.classList.toggle('facets-open', !!ex.facetsOpen);
         if (toggleBtn) toggleBtn.setAttribute('aria-expanded', ex.facetsOpen ? 'true' : 'false');
-        if (toggleLbl) {
-          toggleLbl.textContent = ex.facetsOpen
-            ? t('raga_cat_filters_hide')
-            : (activeFilterCount > 0 ? t('raga_cat_filters_active', { n: activeFilterCount }) : t('raga_cat_filters_show'));
+        if (toggleLbl) toggleLbl.textContent = t('raga_cat_filters_show');
+        const facetCountEl = document.getElementById('ragaFacetCount');
+        if (facetCountEl) {
+          facetCountEl.textContent = activeFilterCount > 0 ? String(activeFilterCount) : '';
+          facetCountEl.hidden = activeFilterCount === 0;
         }
 
         renderRagaCatLineage();
@@ -3485,7 +3532,11 @@ __APP_BODY_HTML__
           return (a.rank || 9999) - (b.rank || 9999);
         });
 
-        if (countEl) countEl.textContent = t('raga_cat_count', { shown: matched.length, total: scopeTotal });
+        if (countEl) {
+          countEl.textContent = matched.length === scopeTotal
+            ? t('raga_cat_count_all', { total: scopeTotal })
+            : t('raga_cat_count', { shown: matched.length, total: scopeTotal });
+        }
         if (clearBtn) clearBtn.hidden = activeFilterCount === 0;
 
         // 3. Render active filter chips (or 3-state hint when unfiltered)
@@ -3518,10 +3569,16 @@ __APP_BODY_HTML__
           }
         }
 
-        // 4. Render classified raga rows (clicking updates Swara Clock live on the left)
-        listEl.innerHTML = '';
+        // 4. Show the matching rows (clicking one puts that raga on the Swara Chakram). The row
+        //    elements are built once per raga and language and then reused, so searching and
+        //    filtering only re-order rows that already exist.
+        if (ragaRowCacheLang !== currentLang) {
+          ragaRowCache.clear();
+          ragaRowCacheLang = currentLang;
+        }
         if (matched.length === 0) {
           ex.focusIdx = -1;
+          listEl.textContent = '';
           const empty = document.createElement('div');
           empty.className = 'raga-pop-empty';
           empty.textContent = t('raga_cat_empty');
@@ -3530,68 +3587,95 @@ __APP_BODY_HTML__
         }
         if (ex.focusIdx >= matched.length) ex.focusIdx = 0;
 
+        const rowsFrag = document.createDocumentFragment();
         matched.forEach((r, idx) => {
-          const row = document.createElement('button');
-          row.type = 'button';
-          row.className = 'raga-cat-row'
-            + (r.id === state.ragaId ? ' active' : '')
-            + (idx === ex.focusIdx ? ' focused' : '');
-          row.setAttribute('role', 'option');
-          row.setAttribute('aria-selected', r.id === state.ragaId ? 'true' : 'false');
-          row.dataset.ragaId = r.id;
-
-          const topLine = document.createElement('div');
-          topLine.className = 'raga-cat-row-top';
-
-          const titleWrap = document.createElement('span');
-          titleWrap.className = 'raga-cat-row-title';
-          const nameEl = document.createElement('span');
-          nameEl.className = 'raga-cat-row-name';
-          nameEl.textContent = getRagaName(r);
-          const melaEl = document.createElement('span');
-          melaEl.className = 'raga-cat-row-mela';
-          melaEl.textContent = r.isMelakarta ? `#${r.melaNum}` : (r.parentMelaNum ? `↳ #${r.parentMelaNum}` : '');
-          titleWrap.appendChild(nameEl);
-          if (melaEl.textContent) titleWrap.appendChild(melaEl);
-
-          const badgesWrap = document.createElement('span');
-          badgesWrap.className = 'raga-cat-row-badges';
-          if (r.meta) {
-            const nBadge = document.createElement('span');
-            nBadge.className = 'raga-mini-tag';
-            nBadge.textContent = t('raga_tag_notes', { n: r.meta.noteCount });
-            badgesWrap.appendChild(nBadge);
-            if (r.meta.diffAroAva) {
-              const dBadge = document.createElement('span');
-              dBadge.className = 'raga-mini-tag tag-diff';
-              dBadge.textContent = t('raga_tag_diff');
-              badgesWrap.appendChild(dBadge);
-            }
-            if (r.meta.isVakra) {
-              const vBadge = document.createElement('span');
-              vBadge.className = 'raga-mini-tag tag-vakra';
-              vBadge.textContent = t('raga_tag_vakra');
-              badgesWrap.appendChild(vBadge);
-            }
+          let row = ragaRowCache.get(r.id);
+          if (!row) {
+            row = buildRagaCatRow(r);
+            ragaRowCache.set(r.id, row);
           }
-
-          topLine.appendChild(titleWrap);
-          topLine.appendChild(badgesWrap);
-
-          const swarasLine = document.createElement('div');
-          swarasLine.className = 'raga-cat-row-swaras';
-          const aroTxt = formatSwaraSequenceText(r.arohanam);
-          swarasLine.textContent = (r.meta && (r.meta.diffAroAva || r.meta.isVakra))
-            ? `${aroTxt}  |  ${formatSwaraSequenceText(r.avarohanam)}`
-            : aroTxt;
-
-          row.appendChild(topLine);
-          row.appendChild(swarasLine);
-          row.addEventListener('click', () => {
-            selectRagaById(r.id, true, true);
-          });
-          listEl.appendChild(row);
+          const isActive = r.id === state.ragaId;
+          row.className = 'raga-cat-row' + (isActive ? ' active' : '') + (idx === ex.focusIdx ? ' focused' : '');
+          row.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          rowsFrag.appendChild(row);
         });
+        listEl.textContent = '';
+        listEl.appendChild(rowsFrag);
+      }
+
+      const ragaRowCache = new Map();
+      let ragaRowCacheLang = '';
+
+      /** Builds the list row of one raga: its chakram glyph, name, lineage, tags and scale. */
+      function buildRagaCatRow(r) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'raga-cat-row';
+        row.setAttribute('role', 'option');
+        row.dataset.ragaId = r.id;
+        row.insertAdjacentHTML('afterbegin', getRagaGlyphHtml(r));
+        const bodyEl = document.createElement('span');
+        bodyEl.className = 'raga-cat-row-body';
+
+        const topLine = document.createElement('span');
+        topLine.className = 'raga-cat-row-top';
+
+        const titleWrap = document.createElement('span');
+        titleWrap.className = 'raga-cat-row-title';
+        const nameEl = document.createElement('span');
+        nameEl.className = 'raga-cat-row-name';
+        nameEl.textContent = getRagaName(r);
+        const melaEl = document.createElement('span');
+        melaEl.className = 'raga-cat-row-mela';
+        melaEl.textContent = r.isMelakarta ? `#${r.melaNum}` : (r.parentMelaNum ? `↳ #${r.parentMelaNum}` : '');
+        titleWrap.appendChild(nameEl);
+        if (melaEl.textContent) titleWrap.appendChild(melaEl);
+
+        const badgesWrap = document.createElement('span');
+        badgesWrap.className = 'raga-cat-row-badges';
+        if (r.meta) {
+          const nBadge = document.createElement('span');
+          nBadge.className = 'raga-mini-tag tag-count';
+          nBadge.textContent = t('raga_tag_notes', { n: r.meta.noteCount });
+          badgesWrap.appendChild(nBadge);
+          if (r.meta.diffAroAva) {
+            const dBadge = document.createElement('span');
+            dBadge.className = 'raga-mini-tag tag-diff';
+            const diffParts = t('raga_tag_diff').split(' ');
+            dBadge.textContent = diffParts[0];
+            if (diffParts.length > 1) {
+              const diffWord = document.createElement('span');
+              diffWord.className = 'raga-tag-word';
+              diffWord.textContent = diffParts.slice(1).join(' ');
+              dBadge.appendChild(diffWord);
+            }
+            badgesWrap.appendChild(dBadge);
+          }
+          if (r.meta.isVakra) {
+            const vBadge = document.createElement('span');
+            vBadge.className = 'raga-mini-tag tag-vakra';
+            vBadge.textContent = t('raga_tag_vakra');
+            badgesWrap.appendChild(vBadge);
+          }
+        }
+
+        topLine.appendChild(titleWrap);
+        topLine.appendChild(badgesWrap);
+
+        const swarasLine = document.createElement('span');
+        swarasLine.className = 'raga-cat-row-swaras';
+        const aroTxt = formatSwaraSequenceText(r.arohanam);
+        swarasLine.textContent = (r.meta && (r.meta.diffAroAva || r.meta.isVakra))
+          ? `${aroTxt}  |  ${formatSwaraSequenceText(r.avarohanam)}`
+          : aroTxt;
+
+        bodyEl.appendChild(topLine);
+        bodyEl.appendChild(swarasLine);
+        row.appendChild(bodyEl);
+        row.addEventListener('click', () => {
+          selectRagaById(r.id, true, true);
+        });
+        return row;
       }
 
       /** True on phones and tablets, where focusing a text field opens the on-screen keyboard. */
@@ -3685,15 +3769,22 @@ __APP_BODY_HTML__
         updateDroneButtonUI();
       }
 
-      function updateRagaMetadataUI() {
-        const raga = getActiveRaga();
+      /** Arohanam / avarohanam text under the dial (blank while the dial is neutral). */
+      function syncClockScaleSeq(raga) {
         const scaleSeqEl = document.getElementById('clockScaleSeq');
         const aroEl = document.getElementById('clockAroNotes');
         const avaEl = document.getElementById('clockAvaNotes');
-        if (aroEl) aroEl.textContent = formatSwaraSequenceText(raga.arohanam);
-        if (avaEl) avaEl.textContent = formatSwaraSequenceText(raga.avarohanam);
-        if (scaleSeqEl) scaleSeqEl.classList.toggle('is-diff', hasDifferingAroAva(raga));
+        if (aroEl) aroEl.textContent = raga ? formatSwaraSequenceText(raga.arohanam) : '';
+        if (avaEl) avaEl.textContent = raga ? formatSwaraSequenceText(raga.avarohanam) : '';
+        if (scaleSeqEl) {
+          scaleSeqEl.classList.toggle('is-diff', !!raga && hasDifferingAroAva(raga));
+          scaleSeqEl.classList.toggle('is-pending', !raga);
+        }
+      }
 
+      function updateRagaMetadataUI() {
+        const raga = getClockDisplayRaga();
+        syncClockScaleSeq(raga);
         updateClockCaption(raga, getClockDialScale());
         renderRagaCatLineage();
       }
@@ -3776,10 +3867,19 @@ __APP_BODY_HTML__
         rd.chosenRagaLocked = false;
         rd.liveSmooth = null;
         rd.liveWinnerKey = null;
+        rd.followRagaId = null;
         if (rd.notes && rd.notes.length >= 6) {
           computeRagaDetectorResults();
         }
         renderRagaDetectorUI();
+      }
+
+      /** The sruthi key to mark on the rail: none while Tab / App listening has not found the tonic yet. */
+      function getSruthiRailActiveId() {
+        if (!isRecordSessionActive()) return state.scaleId;
+        const rd = state.ragaDetect;
+        const tonicPending = !!rd && rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && !Number.isInteger(rd.detectedTonicPc);
+        return tonicPending ? '' : getClockDialScale().id;
       }
 
       function renderScalePills() {
@@ -3787,7 +3887,7 @@ __APP_BODY_HTML__
         if (!grid) return;
         grid.innerHTML = '';
 
-        const activeScaleId = isRecordSessionActive() ? getClockDialScale().id : state.scaleId;
+        const activeScaleId = getSruthiRailActiveId();
         SCALES.forEach(sc => {
           const isSharp = sc.id.includes('#');
           const isActive = sc.id === activeScaleId;
@@ -3811,7 +3911,7 @@ __APP_BODY_HTML__
 
           btn.innerHTML = `
             <span class="scale-note-name">${sc.name}</span>
-            <span class="scale-kattai-name">${getScaleKattaiShort(sc)}</span>
+            <span class="scale-kattai-name"><span class="scale-kattai-num">${sc.shortKattai}</span><span class="scale-kattai-unit"> ${t('kattai_short')}</span></span>
           `;
 
           btn.addEventListener('click', () => {
@@ -4060,9 +4160,9 @@ __APP_BODY_HTML__
       }
 
       function getActiveClockSlots() {
-        const raga = getActiveRaga();
-        const aroSet = new Set((raga.arohanam || []).map(normalizeClockSwaraKey));
-        const avaSet = new Set((raga.avarohanam || []).map(normalizeClockSwaraKey));
+        const raga = getClockDisplayRaga();
+        const aroSet = new Set(((raga && raga.arohanam) || []).map(normalizeClockSwaraKey));
+        const avaSet = new Set(((raga && raga.avarohanam) || []).map(normalizeClockSwaraKey));
         aroSet.add('S');
         avaSet.add('S');
         const sustainedKey = state.sustainedNote ? normalizeClockSwaraKey(state.sustainedNote.swaraKey) : null;
@@ -4150,7 +4250,7 @@ __APP_BODY_HTML__
           aro: readVar('--aro-accent', isLight ? '#B34700' : '#F59E3D'),
           ava: readVar('--ava-accent', isLight ? '#0E5E73' : '#56C6DF'),
           plum: readVar('--accent-plum', isLight ? '#6E2D7D' : '#E1B8F4'),
-          wellFill: readVar('--bg-recessed', isLight ? '#EFE9DD' : '#15110E')
+          wellFill: readVar('--bg-deep', isLight ? '#F4F1EA' : '#100E0D')
         };
         return cachedClockTokens;
       }
@@ -4493,7 +4593,7 @@ __APP_BODY_HTML__
         };
 
         // Z-order inside Layer 2: neutral slate Common first, then vibrant Saffron Aro, then Teal Ava
-        renderGroup(commonEdges, pal.commonStroke, pal.commonArrow, 1.55 * sf);
+        renderGroup(commonEdges, pal.commonStroke, pal.commonArrow, 1.4 * sf);
         renderGroup(aroEdges, pal.aroEdge, pal.aroStroke, 2.25 * sf);
         renderGroup(avaEdges, pal.avaEdge, pal.avaStroke, 2.25 * sf);
 
@@ -4788,6 +4888,112 @@ __APP_BODY_HTML__
         return clockFillLayout.matches ? Math.max(1, Math.min(boxW, boxH) / CLOCK_DESIGN_PX) : 1;
       }
 
+      const CLOCK_FOLLOW_HOLD_MS = 1600;
+      const CLOCK_BLOOM_MS = 380;
+      // The dial is repainted only when something it shows has changed, and this often regardless
+      // (a safety net; the test suites also pass with it switched off)
+      const CLOCK_IDLE_REDRAW_MS = 500;
+      let clockBackdropCanvas = null;
+      let clockBackdropKey = '';
+
+      /** True while something on the dial is moving, so that it needs a repaint on every frame. */
+      function isClockInMotion(nowMs) {
+        const rd = state.ragaDetect;
+        const lp = state.livePitchPoint;
+        const pa = state.phraseAudition;
+        return !!(
+          (lp && lp.active && (nowMs - lp.time) < 180) ||
+          state.clockBloomStartMs ||
+          Math.abs(state.clockPetalSpinRad || 0) > 0 ||
+          (pa && pa.active) ||
+          state.isCalibrating ||
+          state.isPlayingSequence ||
+          (rd && rd.isRunning && !rd.isPaused && state.transportState === 'recording')
+        );
+      }
+
+      /** Everything the resting dial depends on, as one string: when it changes the dial is repainted. */
+      function getClockDrawSignature(rect, dpr, raga, isLight, nowMs) {
+        const rd = state.ragaDetect;
+        const pa = state.phraseAudition;
+        const lp = state.livePitchPoint;
+        const chroma = rd && (rd.chroma12Absolute || rd.chroma12Relative);
+        let chromaSum = 0;
+        if (chroma) {
+          for (let i = 0; i < 12; i++) chromaSum += (chroma[i] || 0) * (i + 1);
+        }
+        return [
+          Math.round(rect.width), Math.round(rect.height), dpr, isLight ? 'L' : 'D', currentLang,
+          raga ? raga.id : '', getClockDialScale().id, state.temperament, state.toleranceCents,
+          state.transportState, state.activePane,
+          rd ? `${rd.isOpen ? 1 : 0}${rd.isRunning ? 1 : 0}${rd.isPaused ? 1 : 0}${rd.viewSyncedToSelection ? 1 : 0}${rd.rotationFilterActive ? 1 : 0}` : '',
+          rd ? `${rd.rotationTopMask}|${rd.sourceMode}|${rd.detectedTonicPc}` : '',
+          chromaSum.toFixed(4),
+          state.hoveredSancharaKey || '',
+          (pa && pa.active) ? `${pa.phraseKey}:${pa.activeStepIdx}` : '',
+          (lp && lp.active && (nowMs - lp.time) < 180) ? 1 : 0,
+          state.sustainedNote ? state.sustainedNote.swaraKey : ''
+        ].join('|');
+      }
+
+      /**
+       * True while the dial shows what is being identified from Tab / App audio instead of the
+       * selected raga: from the start of listening until the user picks a raga.
+       */
+      function isClockFollowingDetection() {
+        const rd = state.ragaDetect;
+        if (!rd || rd.sourceMode !== 'tab' || rd.chosenRagaLocked) return false;
+        const live = rd.isRunning || isRecordSessionActive();
+        const hasData = !!(rd.chroma12Absolute || rd.chroma12Relative);
+        return live || (rd.isOpen && hasData);
+      }
+
+      /**
+       * The raga the dial shows. Normally this is the selected raga. While Tab / App audio is being
+       * identified and the user has not picked a raga, the dial follows the top deduced possibility
+       * instead, held for CLOCK_FOLLOW_HOLD_MS so that it does not flip on every analysis pass.
+       * Returns null while there is no possibility to show: the dial is then drawn neutral.
+       * The selected raga (state.ragaId) itself only ever changes when the user picks one.
+       */
+      function getClockDisplayRaga(nowMs) {
+        const rd = state.ragaDetect;
+        const selected = getActiveRaga();
+        if (!rd) return selected;
+        if (!isClockFollowingDetection()) {
+          rd.followRagaId = null;
+          rd.followPendingId = null;
+          return selected;
+        }
+
+        const v = rd.verdict;
+        const top = (v && v.state !== 'cannot_tell' && rd.candidates && rd.candidates.length > 0) ? rd.candidates[0] : null;
+        const dialPc = SCALES.findIndex(s => s.id === getClockDialScale().id);
+        const targetId = (top && top.raga && top.tonicPc === dialPc) ? top.raga.id : '';
+        const now = typeof nowMs === 'number' ? nowMs : performance.now();
+        // The hold only matters while audio is being analysed; a paused or stopped view switches at once
+        const holdMs = (rd.isRunning && !rd.isPaused) ? CLOCK_FOLLOW_HOLD_MS : 0;
+        if (!rd.followRagaId) {
+          rd.followRagaId = targetId;
+          rd.followPendingId = null;
+        } else if (targetId === rd.followRagaId) {
+          rd.followPendingId = null;
+        } else {
+          if (rd.followPendingId !== targetId) {
+            rd.followPendingId = targetId;
+            rd.followPendingSinceMs = now;
+          }
+          if (now - rd.followPendingSinceMs >= holdMs) {
+            rd.followRagaId = targetId;
+            rd.followPendingId = null;
+          }
+        }
+        if (!rd.followRagaId) return null;
+        if (!rd.followRagaObj || rd.followRagaObj.id !== rd.followRagaId) {
+          rd.followRagaObj = CARNATIC_RAGAS.find(r => r.id === rd.followRagaId) || null;
+        }
+        return rd.followRagaObj;
+      }
+
       /**
        * The sruthi the dial is drawn in: the tonic detected from live Tab / App audio until the
        * user picks a sruthi, otherwise the selected sruthi.
@@ -4798,20 +5004,49 @@ __APP_BODY_HTML__
         return followsDetectedTonic ? SCALES[rd.detectedTonicPc] : getSelectedScale();
       }
 
-      /** Shows the dial's raga and sruthi cleanly in its top corners (no symmetry badge outside canvas). */
+      /**
+       * Shows the dial's raga and sruthi in its top corners (no symmetry badge outside the canvas).
+       * A null raga is the neutral dial: the caption then says that the app is listening.
+       */
       function updateClockCaption(raga, scale) {
+        const rd = state.ragaDetect;
+        const pending = !raga;
+        const sruthiKnown = !pending || !!(rd && (rd.viewSyncedToSelection || Number.isInteger(rd.detectedTonicPc)));
+        // Called on every frame: only touch the DOM when what is shown changes
+        const capturing = !!(rd && rd.isRunning && !rd.isPaused && state.transportState === 'recording');
+        const captionKey = `${pending ? (capturing ? '?' : '') : raga.id}|${sruthiKnown ? scale.id : ''}|${currentLang}`;
+        if (state.clockCaptionKey === captionKey) return;
         const ragaEl = document.getElementById('clockCaptionRaga');
         const melaEl = document.getElementById('clockCaptionMela');
         const sruthiEl = document.getElementById('clockCaptionSruthi');
         if (!ragaEl || !sruthiEl) return;
-        const ragaText = getRagaName(raga);
-        const melaText = raga.isMelakarta
-          ? `#${raga.melaNum}`
-          : (raga.parentMelaNum ? `↳ #${raga.parentMelaNum}` : '');
-        const sruthiText = `${scale.name} · ${t('clock_kattai_fmt', { k: scale.shortKattai })}`;
+        state.clockCaptionKey = captionKey;
+        const ragaText = pending ? (capturing ? t('clock_listening') : '') : getRagaName(raga);
+        const melaText = pending
+          ? ''
+          : (raga.isMelakarta
+              ? t('raga_lineage_mela', { num: raga.melaNum })
+              : (raga.parentMelaNum ? t('rd_sub_janya', { parent: getParentMelaName(raga), num: raga.parentMelaNum }) : ''));
+        const sruthiText = sruthiKnown ? `${scale.name} · ${t('clock_kattai_fmt', { k: scale.shortKattai })}` : '';
         if (ragaEl.textContent !== ragaText) ragaEl.textContent = ragaText;
+        if (ragaEl.classList.contains('is-pending') !== pending) ragaEl.classList.toggle('is-pending', pending);
         if (melaEl && melaEl.textContent !== melaText) melaEl.textContent = melaText;
         if (sruthiEl.textContent !== sruthiText) sruthiEl.textContent = sruthiText;
+      }
+
+      /**
+       * Lets the raga name use the dial's full top band when the dial leaves room above Sa, and
+       * steps a long name down one size when it would not fit beside the Sa node.
+       */
+      function fitClockCaption(wrapEl, hasClearBand, boxW) {
+        const ragaEl = document.getElementById('clockCaptionRaga');
+        if (!wrapEl || !ragaEl) return;
+        const key = `${hasClearBand ? 1 : 0}|${Math.round(boxW)}|${state.clockCaptionKey}`;
+        if (state.clockCaptionFitKey === key) return;
+        state.clockCaptionFitKey = key;
+        wrapEl.classList.toggle('has-caption-band', hasClearBand);
+        ragaEl.classList.remove('is-long');
+        if (ragaEl.scrollWidth > ragaEl.clientWidth + 1) ragaEl.classList.add('is-long');
       }
 
       /**
@@ -4828,6 +5063,19 @@ __APP_BODY_HTML__
         if (rect.width <= 0 || rect.height <= 0) return;
 
         const dpr = window.devicePixelRatio || 1;
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        // The raga on the dial (null = neutral dial: a Tab / App recording with no possibility yet)
+        const raga = getClockDisplayRaga(nowMs);
+
+        // Most of the time nothing on the dial moves: skip the repaint unless something it shows
+        // has changed (with a slow refresh as a safety net).
+        const drawSig = getClockDrawSignature(rect, dpr, raga, isLight, nowMs);
+        if (drawSig === state.clockDrawSig && !isClockInMotion(nowMs) && (nowMs - state.clockLastDrawMs) < CLOCK_IDLE_REDRAW_MS) {
+          return;
+        }
+        state.clockDrawSig = drawSig;
+        state.clockLastDrawMs = nowMs;
+
         if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
           canvas.width = Math.floor(rect.width * dpr);
           canvas.height = Math.floor(rect.height * dpr);
@@ -4841,14 +5089,20 @@ __APP_BODY_HTML__
 
         const W = rect.width / zoom;
         const H = rect.height / zoom;
-        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
         const isEn = currentLang === 'en';
         const uiFont = isEn ? '"Plus Jakarta Sans", sans-serif' : '"Noto Sans Malayalam", sans-serif';
         const monoFont = '"JetBrains Mono", ui-monospace, monospace';
         ctx.clearRect(0, 0, W, H);
 
-        const raga = getActiveRaga();
-        const diffSeq = hasDifferingAroAva(raga);
+        const neutralDial = !raga;
+        const diffSeq = !!raga && hasDifferingAroAva(raga);
+        const shownRagaId = raga ? raga.id : '';
+        if (state.clockShownRagaId !== shownRagaId || state.clockShownLang !== currentLang) {
+          if (raga && state.clockShownRagaId !== shownRagaId) state.clockBloomStartMs = nowMs;
+          state.clockShownRagaId = shownRagaId;
+          state.clockShownLang = currentLang;
+          syncClockScaleSeq(raga);
+        }
         updateClockCaption(raga, getClockDialScale());
 
         // AA+ Ivory Manuscript / Tanjore Rosewood 3-Role Scale Palette synced with CSS custom properties
@@ -4856,23 +5110,23 @@ __APP_BODY_HTML__
         const commonStroke = isLight ? 'rgba(82, 74, 68, 0.62)' : 'rgba(198, 187, 176, 0.56)';
         const commonArrow = isLight ? '#524A44' : '#C6BBB0';
         const commonRim = isLight ? '#5C534C' : '#A69B90';
-        const commonPolyWash = isLight ? 'rgba(92, 83, 76, 0.045)' : 'rgba(181, 168, 157, 0.065)';
+        const commonPolyWash = isLight ? 'rgba(200, 151, 58, 0.105)' : 'rgba(219, 168, 78, 0.095)';
         const aroStroke = themeTok.aro;
         const aroEdge = isLight ? 'rgba(179, 71, 0, 0.86)' : 'rgba(245, 158, 61, 0.88)';
         const aroFill = isLight ? 'rgba(179, 71, 0, 0.11)' : 'rgba(245, 158, 61, 0.17)';
         const avaStroke = themeTok.ava;
         const avaEdge = isLight ? 'rgba(14, 94, 115, 0.86)' : 'rgba(86, 198, 223, 0.88)';
         const avaFill = isLight ? 'rgba(14, 94, 115, 0.11)' : 'rgba(86, 198, 223, 0.17)';
-        const brassFill = isLight ? '#965206' : '#D99534';
+        const brassFill = isLight ? '#965206' : '#DBA443';
         const brassFillText = isLight ? '#FFFDF9' : '#16100A';
         const jadeColor = isLight ? '#156F4B' : '#4DD49A';
         const jadeFillText = isLight ? '#FFFFFF' : '#0F1814';
         const ochreColor = isLight ? '#8A4F04' : '#F2B957';
         const terraColor = isLight ? '#B43025' : '#F27C6E';
-        const cardSurface = isLight ? '#FFFFFF' : '#27201C';
+        const cardSurface = isLight ? '#FFFFFF' : '#2A2521';
         const wellFill = themeTok.wellFill;
-        const inactiveFill = isLight ? '#F2EBE0' : '#171310';
-        const interiorFill = isLight ? '#FAF6EE' : '#1E1814';
+        const inactiveFill = isLight ? '#F1EDE5' : '#15120F';
+        const interiorFill = isLight ? '#FCFAF6' : '#1C1816';
 
         // Ease visual chroma-bar rotation (snap immediately when reduced motion is enabled)
         const reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -4916,9 +5170,8 @@ __APP_BODY_HTML__
         const botPad = 10;
         const cx = W * 0.5;
         const availH = Math.max(120, H - topPad - botPad);
-        const cy = topPad + availH * 0.5;
         const minDim = Math.min(W, availH);
-        const sf = Math.max(0.76, Math.min(1.16, minDim / 238));
+        const sf = Math.max(0.76, Math.min(1.8, minDim / 238));
 
         const nodeShrink = 1 - 0.035 * reserveHalo;
         const nodeR = Math.round(13.8 * sf * nodeShrink * 10) / 10;
@@ -4934,6 +5187,12 @@ __APP_BODY_HTML__
         const targetR = minDim * (0.405 - 0.024 * reserveHalo);
         const R = Math.max(54, Math.min(targetR, maxRHoriz, maxRVert));
 
+        // When the dial is limited by width, about a third of the spare height moves from below the
+        // dial to above it, where the raga caption sits (never so far that the pitch orbit is cut).
+        const spareAbove = availH * 0.5 - R - (reserveHalo ? envDelta + sancharaExtra : saNodeR) - 4;
+        const orbitRoom = availH * 0.5 - R - envDelta - 16.4 * sf - 3;
+        const cy = topPad + availH * 0.5 + Math.max(0, Math.min(spareAbove * 0.36, orbitRoom));
+
         const rEnv = R + envDelta;
         const rMaxSafe = Math.min(cx, cy - 3, H - botPad - cy) - 2.2;
         const pitchBeadR = 4.2 * sf;
@@ -4947,8 +5206,11 @@ __APP_BODY_HTML__
           ringR: R * zoomNow,
           nodeR: nodeR * zoomNow,
           saR: saNodeR * zoomNow,
+          pillW: pillW * zoomNow,
+          pillH: pillH * zoomNow,
           r: (R + (reserveHalo ? 6 * sf : 0)) * zoomNow
         };
+        fitClockCaption(canvas.parentElement, (cy - R - saNodeR) * zoomNow >= 34, rect.width);
 
         const geom = { cx, cy, R, sf, nodeR, saNodeR, inactiveR, pillW, pillH, rEnv, rMaxSafe, hubClearR };
         const pal = {
@@ -4974,17 +5236,46 @@ __APP_BODY_HTML__
         const lp = state.livePitchPoint;
         const isLiveActive = !!(lp && lp.active && (nowMs - lp.time) < 180);
 
-        // Layer 0: Matte Radial-Sheen Interior Disc + ONE Unified Neutral Circle Stroke at R
-        const discGrad = ctx.createRadialGradient(cx, cy - R * 0.18, R * 0.06, cx, cy, R);
-        discGrad.addColorStop(0, isLight ? '#FCF9F3' : '#221C18');
-        discGrad.addColorStop(1, isLight ? '#F6F0E4' : '#1A1411');
-        ctx.beginPath();
-        ctx.arc(cx, cy, R, 0, Math.PI * 2);
-        ctx.fillStyle = discGrad;
-        ctx.fill();
-        ctx.strokeStyle = isLight ? 'rgba(92, 83, 76, 0.22)' : 'rgba(198, 187, 176, 0.22)';
-        ctx.lineWidth = 1.2;
-        ctx.stroke();
+        // Layer 0: Soft contact shadow + matte interior disc + ONE unified neutral circle stroke at R.
+        // This backdrop changes only with the dial's size or the theme, so it is painted once into
+        // an offscreen canvas and copied in on every repaint.
+        const backdropKey = `${canvas.width}x${canvas.height}|${dpr}|${zoom.toFixed(4)}|${isLight ? 'L' : 'D'}|${cx.toFixed(2)}|${cy.toFixed(2)}|${R.toFixed(2)}|${sf.toFixed(3)}`;
+        if (!clockBackdropCanvas || clockBackdropKey !== backdropKey) {
+          if (!clockBackdropCanvas) clockBackdropCanvas = document.createElement('canvas');
+          clockBackdropCanvas.width = canvas.width;
+          clockBackdropCanvas.height = canvas.height;
+          clockBackdropKey = backdropKey;
+          const bctx = clockBackdropCanvas.getContext('2d');
+          bctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
+          bctx.clearRect(0, 0, W, H);
+
+          const shadowDrop = 9 * sf;
+          const shadowReach = R + 30 * sf;
+          const shadowRgb = isLight ? '60, 42, 18' : '0, 0, 0';
+          const shadowGrad = bctx.createRadialGradient(cx, cy + shadowDrop, R * 0.86, cx, cy + shadowDrop, shadowReach);
+          shadowGrad.addColorStop(0, `rgba(${shadowRgb}, ${isLight ? 0.15 : 0.5})`);
+          shadowGrad.addColorStop(0.5, `rgba(${shadowRgb}, ${isLight ? 0.05 : 0.2})`);
+          shadowGrad.addColorStop(1, `rgba(${shadowRgb}, 0)`);
+          bctx.beginPath();
+          bctx.arc(cx, cy + shadowDrop, shadowReach, 0, Math.PI * 2);
+          bctx.fillStyle = shadowGrad;
+          bctx.fill();
+
+          const discGrad = bctx.createRadialGradient(cx, cy - R * 0.22, R * 0.05, cx, cy, R);
+          discGrad.addColorStop(0, isLight ? '#FFFFFF' : '#231F1C');
+          discGrad.addColorStop(1, isLight ? '#FAF7F0' : '#1A1715');
+          bctx.beginPath();
+          bctx.arc(cx, cy, R, 0, Math.PI * 2);
+          bctx.fillStyle = discGrad;
+          bctx.fill();
+          bctx.strokeStyle = isLight ? 'rgba(70, 52, 28, 0.20)' : 'rgba(255, 238, 214, 0.20)';
+          bctx.lineWidth = 1.2;
+          bctx.stroke();
+        }
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(clockBackdropCanvas, 0, 0);
+        ctx.restore();
 
         // Layer 1: Conical Radial Chroma Wedges (annular sectors tapering inward from R toward center)
         if (inDetectiveCtx && (rd.chroma12Absolute || rd.chroma12Relative)) {
@@ -5009,13 +5300,13 @@ __APP_BODY_HTML__
               const ang = -Math.PI / 2 + (sem / 12) * Math.PI * 2 + spinRad;
               const petalLen = Math.max(4, norm * (R - rFloor - 4));
               const rInner = Math.max(rFloor, R - petalLen);
-              const inSelRaga = ragaMask[sem] === 1;
+              const inSelRaga = neutralDial || ragaMask[sem] === 1;
 
               // Radial inward fade using neutral warm-slate for in-raga swaras (keeps teal solely for Avarohanam)
               const wRgb = sem === 0
                 ? (isLight ? '21, 111, 75' : '77, 212, 154')
                 : (inSelRaga
-                    ? (isLight ? '96, 84, 72' : '194, 180, 164')
+                    ? (isLight ? '146, 108, 44' : '214, 176, 110')
                     : (isLight ? '180, 48, 37' : '242, 124, 110'));
               const wAlpha = sem === 0
                 ? Math.min(0.82, (0.24 + norm * 0.38) * alphaScale)
@@ -5052,6 +5343,21 @@ __APP_BODY_HTML__
         });
 
         // Layer 2: Raga Scale Geometry (soft active-slot hull wash + neutral Common, saffron Aro-only, teal Ava-only)
+        // The raga's shape blooms in whenever the dial switches to another raga
+        const bloomT = (!reducedMotion && state.clockBloomStartMs)
+          ? Math.min(1, Math.max(0, (nowMs - state.clockBloomStartMs) / CLOCK_BLOOM_MS))
+          : 1;
+        if (bloomT >= 1) state.clockBloomStartMs = 0;
+        const bloomEase = 1 - Math.pow(1 - bloomT, 3);
+        ctx.save();
+        if (bloomEase < 1) {
+          const bloomScale = 0.88 + 0.12 * bloomEase;
+          ctx.globalAlpha = bloomEase;
+          ctx.translate(cx, cy);
+          ctx.scale(bloomScale, bloomScale);
+          ctx.translate(-cx, -cy);
+        }
+
         const ragaSlotsAll = clockSlots.filter(s => s.inRaga);
         if (ragaSlotsAll.length >= 3) {
           ctx.beginPath();
@@ -5069,7 +5375,7 @@ __APP_BODY_HTML__
         if (!diffSeq) {
           if (ragaSlotsAll.length >= 3) {
             ctx.strokeStyle = commonStroke;
-            ctx.lineWidth = 1.55 * sf;
+            ctx.lineWidth = 1.4 * sf;
             ctx.stroke();
           }
           pathStats = { diffSeq: false, sharedCount: ragaSlotsAll.length, commonDirectedCount: 0, exclusiveAroCount: 0, exclusiveAvaCount: 0 };
@@ -5112,6 +5418,8 @@ __APP_BODY_HTML__
             }
           });
         }
+
+        ctx.restore();
 
         // Layer 4: Outer Sanchara ribbon shown strictly while hovering, focusing, or auditioning a listed chip
         const outerSancharaInfo = showingSanchara
@@ -5163,7 +5471,7 @@ __APP_BODY_HTML__
             ctx.lineWidth = 2.2 * sf;
           } else {
             ctx.strokeStyle = commonRim;
-            ctx.lineWidth = 1.5 * sf;
+            ctx.lineWidth = 1.3 * sf;
           }
           ctx.stroke();
           ctx.restore();
@@ -6602,8 +6910,8 @@ __RD_ENGINE_JS__
         row._selection = null;
         row._candidate = null;
         row.title = '';
-        row.classList.remove('is-applied', 'is-sure');
-        ['.rd-cand-name', '.rd-cand-sub', '.rd-cand-sruti', '.rd-cand-swaras'].forEach(sel => {
+        row.classList.remove('is-applied', 'is-sure', 'is-top');
+        ['.rd-cand-name', '.rd-sub-match', '.rd-sub-lineage', '.rd-cand-sruti', '.rd-cand-swaras'].forEach(sel => {
           const el = row.querySelector(sel);
           if (el) { el.textContent = ''; el.title = ''; }
         });
@@ -6615,15 +6923,22 @@ __RD_ENGINE_JS__
         row.setAttribute('role', 'button');
         row.setAttribute('tabindex', '0');
 
-        const line1 = document.createElement('div');
-        line1.className = 'rd-cand-line1';
         const rank = document.createElement('span');
         rank.className = 'rd-cand-rank';
+        row.appendChild(rank);
+        row.insertAdjacentHTML('beforeend',
+          '<svg class="raga-glyph" viewBox="0 0 38 38" aria-hidden="true">'
+          + '<circle class="rg-ring" cx="19" cy="19" r="14"/><polygon class="rg-shape" points=""/>'
+          + '<circle class="rg-sa" cx="19" cy="5" r="2.6"/></svg>');
+        const body = document.createElement('div');
+        body.className = 'rd-cand-body';
+
+        const line1 = document.createElement('div');
+        line1.className = 'rd-cand-line1';
         const name = document.createElement('span');
         name.className = 'rd-cand-name';
         const sruti = document.createElement('span');
         sruti.className = 'rd-cand-sruti';
-        line1.appendChild(rank);
         line1.appendChild(name);
         line1.appendChild(sruti);
 
@@ -6641,13 +6956,16 @@ __RD_ENGINE_JS__
         line2.className = 'rd-cand-line2';
         const sub = document.createElement('span');
         sub.className = 'rd-cand-sub';
+        sub.innerHTML = '<span class="rd-sub-match"></span><span class="rd-sub-lineage"></span>';
         const swaras = document.createElement('span');
         swaras.className = 'rd-cand-swaras';
+        if (isRecent) line2.appendChild(sruti);
         line2.appendChild(sub);
         line2.appendChild(swaras);
 
-        row.appendChild(line1);
-        row.appendChild(line2);
+        body.appendChild(line1);
+        body.appendChild(line2);
+        row.appendChild(body);
         return row;
       }
 
@@ -6697,19 +7015,21 @@ __RD_ENGINE_JS__
           row.title = rowTitle;
           const delBtn = row.querySelector('.rd-recent-del-btn');
           if (delBtn) delBtn.setAttribute('aria-label', delAria);
-          const isApplied = raga.id === state.ragaId && scaleObj.id === state.scaleId;
+          const isApplied = !isClockFollowingDetection() && raga.id === state.ragaId && scaleObj.id === state.scaleId;
           row.classList.toggle('is-applied', isApplied);
+          setRagaGlyph(row.querySelector('.raga-glyph'), raga);
 
           const subBase = raga.isMelakarta
             ? t('rd_sub_mela', { num: raga.melaNum })
             : (raga.parentMelaNum ? t('rd_sub_janya', { parent: getParentMelaName(raga), num: raga.parentMelaNum }) : t('rd_sub_janya_plain'));
           const matchInfo = rdCountRagaMatchForAbsolute(raga, scaleIdx);
-          const matchTxt = matchInfo ? ` · ${t('rd_sub_swaras', { matched: matchInfo.matched, total: matchInfo.total })}` : '';
+          const matchTxt = matchInfo ? t('rd_sub_swaras', { matched: matchInfo.matched, total: matchInfo.total }) : '';
           const aroText = formatSwaraSequenceText(raga.arohanam);
 
           row.querySelector('.rd-cand-rank').textContent = `${idx + 1}`;
           row.querySelector('.rd-cand-name').textContent = getRagaName(raga);
-          row.querySelector('.rd-cand-sub').textContent = `${subBase}${matchTxt}`;
+          row.querySelector('.rd-sub-match').textContent = matchTxt;
+          row.querySelector('.rd-sub-lineage').textContent = subBase;
           row.querySelector('.rd-cand-sruti').textContent = `${scaleObj.name} · ${getScaleKattaiShort(scaleObj)}`;
           const swEl = row.querySelector('.rd-cand-swaras');
           swEl.textContent = aroText;
@@ -6996,7 +7316,7 @@ __RD_ENGINE_JS__
         if (!railEl) return;
         const rd = state.ragaDetect;
 
-        const activeRaga = getActiveRaga();
+        const activeRaga = getClockDisplayRaga();
         const activeModel = activeRaga ? rdFindModelForRagaId(activeRaga.id) : null;
         const knownPhrases = activeModel ? rdGetRagaKnownSignaturePhrases(rd, viewTonicPc, activeModel) : [];
         if (rd) rd.knownSignaturePhrases = knownPhrases;
@@ -7326,9 +7646,11 @@ __RD_ENGINE_JS__
           row.hidden = false;
           row._candidate = c;
           row.title = rowTitle;
-          const isApplied = c.raga.id === state.ragaId && c.scaleObj.id === state.scaleId;
+          const isApplied = !isClockFollowingDetection() && c.raga.id === state.ragaId && c.scaleObj.id === state.scaleId;
           row.classList.toggle('is-sure', idx === 0 && v.state === 'sure');
           row.classList.toggle('is-applied', isApplied);
+          row.classList.toggle('is-top', idx === 0);
+          setRagaGlyph(row.querySelector('.raga-glyph'), c.raga);
 
           const localizedAliases = (c.aliases && c.aliases.length > 0)
             ? c.aliases.slice(0, 2).map(a => getRagaName(a))
@@ -7347,7 +7669,8 @@ __RD_ENGINE_JS__
 
           row.querySelector('.rd-cand-rank').textContent = `#${idx + 1}`;
           row.querySelector('.rd-cand-name').textContent = `${getRagaName(c.raga)}${aliasText}`;
-          row.querySelector('.rd-cand-sub').textContent = `${subBase} · ${t('rd_sub_swaras', { matched: c.matchedCount, total: c.scaleSize })}${rotTag}`;
+          row.querySelector('.rd-sub-match').textContent = t('rd_sub_swaras', { matched: c.matchedCount, total: c.scaleSize });
+          row.querySelector('.rd-sub-lineage').textContent = `${subBase}${rotTag}`;
           row.querySelector('.rd-cand-sruti').textContent = `${c.scaleObj.name} · ${getScaleKattaiShort(c.scaleObj)}`;
           const swEl = row.querySelector('.rd-cand-swaras');
           swEl.textContent = `${aroText}${extraText}`;
@@ -7415,11 +7738,12 @@ __RD_ENGINE_JS__
         rd.chosenRagaLocked = false;
         rd.liveSmooth = null;
         rd.liveWinnerKey = null;
+        rd.followRagaId = null;
 
         renderScalePills();
         renderSwaraRibbon();
         updateExpectedNoteDisplay();
-        updateClockCaption(getActiveRaga(), getClockDialScale());
+        updateClockCaption(getClockDisplayRaga(), getClockDialScale());
         if (state.isDroneOn) startTamburaDrone();
 
         if (rd.notes && rd.notes.length >= 6) {
@@ -7434,7 +7758,7 @@ __RD_ENGINE_JS__
         const isAutoPitch = !!(rd && isRecordSessionActive() && !isLocked && !rd.rotationFilterActive);
         const sruthiRailEl = document.querySelector('.sruthi-rail');
         if (sruthiRailEl) sruthiRailEl.classList.toggle('is-auto-pitch', isAutoPitch);
-        const activeScaleId = isRecordSessionActive() ? getClockDialScale().id : state.scaleId;
+        const activeScaleId = getSruthiRailActiveId();
         document.querySelectorAll('#scalePillsGrid .scale-btn').forEach(btn => {
           const isActive = btn.dataset.scaleId === activeScaleId;
           btn.classList.toggle('active', isActive);
@@ -7474,6 +7798,7 @@ __RD_ENGINE_JS__
         rd.chosenRagaLocked = false;
         rd.liveSmooth = null;
         rd.liveWinnerKey = null;
+        rd.followRagaId = null;
         if (rd.notes && rd.notes.length >= 6) {
           computeRagaDetectorResults();
         }
@@ -7679,11 +8004,13 @@ __RD_ENGINE_JS__
         rd.streamEnded = false;
         rd.lastRenderedAutoPause = null;
         rd.lastUiUpdateMs = 0;
+        rd.androidStopRequested = false;
         rd.pcmTap = {
           kind: 'android-playback',
           disconnect() {
             try {
               if (isAndroidApp() && window.AndroidBridge.stopAppAudioCapture) {
+                rd.androidStopRequested = true;
                 window.AndroidBridge.stopAppAudioCapture();
               }
             } catch (_) {}
@@ -7722,6 +8049,11 @@ __RD_ENGINE_JS__
 
       window.__paattuAndroidCaptureStopped = function (errCode) {
         const rd = state.ragaDetect;
+        // The native side also confirms a stop that the page itself asked for (Stop pressed, or a
+        // switch to Mic). The page has already moved on by then, so that confirmation changes nothing.
+        const askedByPage = !!rd.androidStopRequested;
+        rd.androidStopRequested = false;
+        if (askedByPage && !errCode) return;
         if (rd.pcmTap && rd.pcmTap.kind === 'android-playback') {
           rd.pcmTap = null; // Avoid re-entrancy calling stopAppAudioCapture again
         }
@@ -8659,6 +8991,7 @@ __RD_ENGINE_JS__
             rd.chosenRagaLocked = false;
             rd.liveSmooth = null;
             rd.liveWinnerKey = null;
+            rd.followRagaId = null;
             computeRagaDetectorResults();
             renderRagaDetectorUI();
           });
@@ -8877,6 +9210,13 @@ __RD_ENGINE_JS__
       setActivePane('ragas');
       applyLanguage(currentLang);
       requestAnimationFrame(tickLoop);
+      // Web fonts can arrive after the first paint: fit the dial caption again once they are ready
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          state.clockCaptionFitKey = null;
+          state.clockDrawSig = null;
+        });
+      }
       // Build the raga language models while the page is idle, so the first detection starts at once
       setTimeout(() => {
         try {

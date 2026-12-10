@@ -214,6 +214,8 @@
         rd.selfToneMuteUntilMs = 0;
         rd.isPaused = false;
         rd.chosenRagaLocked = false;
+        rd.followRagaId = null;
+        rd.followPendingId = null;
         rd.streamEnded = false;
         rd.signatureSubsequences = [];
         rd.verdict = rdEmptyVerdict('listening');
