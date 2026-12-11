@@ -92,6 +92,8 @@
         let mode = rdNeuralWorkerState === 'ready' ? 'neural' : 'pending';
         let disposed = false;
         let pendingDsp = [];
+        let dspHopSec = 0.010;
+        let neuralCommittedEnd = 0;
         rd.activeFrontEnd = 'neural';
         rd.neuralStatus = mode === 'neural' ? 'ready' : 'loading';
 
@@ -100,6 +102,9 @@
           mode = 'fallback';
           rd.activeFrontEnd = 'dsp';
           rd.neuralStatus = 'fallback';
+          rd.liveTailContour = [];
+          rd.liveTailStartFrame = 0;
+          rd.liveTailSeq++;
           for (let i = 0; i < pendingDsp.length; i++) {
             const ev = pendingDsp[i];
             if (ev[0] === 0) sink.onMelodyFrame(ev[1], ev[2], ev[3], ev[4]);
@@ -118,11 +123,22 @@
             if (!disposed && sink.onSpectrum) sink.onSpectrum(mag, rate, fftSize, dtSec, timeSec);
           },
           onMelodyFrame(f, bin, sal, q) {
-            if (disposed || mode === 'neural') return;
+            if (disposed) return;
             if (mode === 'fallback') {
               sink.onMelodyFrame(f, bin, sal, q);
-            } else if (pendingDsp.length < RD_NEURAL_FALLBACK_CAP) {
+              return;
+            }
+            if (mode === 'pending' && pendingDsp.length < RD_NEURAL_FALLBACK_CAP) {
               pendingDsp.push([0, f, bin, sal, q]);
+            }
+            // Stream provisional live DSP frames ahead of the delayed neural chunks so the replay
+            // strip fills immediately without waiting for model load or the next 4.5 s stride.
+            if (rd.sourceMode === 'file' || !rd.autoPauseReason) {
+              const f10 = Math.round(f * dspHopSec * 100);
+              if (f10 >= neuralCommittedEnd) {
+                rd.liveTailStartFrame = rdAppendContourFrame(rd.liveTailContour, rd.liveTailStartFrame, f10, bin);
+                rd.liveTailSeq++;
+              }
             }
           },
           onBass(pc, sec, f) {
@@ -136,6 +152,7 @@
         };
 
         const dsp = createRdFrontEnd(inputRate, stereo, shadowSink);
+        dspHopSec = dsp.hopSec;
 
         const myHandler = (msg) => {
           if (disposed) return;
@@ -157,13 +174,24 @@
             const frames = msg.frames;
             const bass = msg.bass;
             let bi = 0;
+            let lastChunkFrame = -1;
             for (let fi = 0; fi < frames.length; fi += 4) {
               const f10 = frames[fi];
+              if (f10 > lastChunkFrame) lastChunkFrame = f10;
               while (bi < bass.length && bass[bi + 2] <= f10) {
                 sink.onBass(bass[bi], bass[bi + 1], bass[bi + 2]);
                 bi += 3;
               }
               sink.onMelodyFrame(f10, frames[fi + 1], 0, frames[fi + 2], frames[fi + 3] >= 0.5);
+            }
+            const contourEnd = rd.pitchContour.length > 0 ? (rd.contourStartFrame + rd.pitchContour.length) : 0;
+            const committedEnd = Math.max(contourEnd, lastChunkFrame + 1);
+            if (committedEnd > neuralCommittedEnd) neuralCommittedEnd = committedEnd;
+            if (rd.liveTailContour.length > 0 && rd.liveTailStartFrame < neuralCommittedEnd) {
+              const drop = Math.min(rd.liveTailContour.length, neuralCommittedEnd - rd.liveTailStartFrame);
+              rd.liveTailContour.splice(0, drop);
+              rd.liveTailStartFrame = rd.liveTailContour.length > 0 ? (rd.liveTailStartFrame + drop) : 0;
+              rd.liveTailSeq++;
             }
             while (bi < bass.length) {
               sink.onBass(bass[bi], bass[bi + 1], bass[bi + 2]);

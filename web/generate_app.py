@@ -797,6 +797,9 @@ __APP_BODY_HTML__
           bassEvents: [],             // Windowed bass / drone events { f, pc, sec }
           pitchContour: [],           // Compact 10 ms pitch contour (1-cent resolution, -1 when unvoiced)
           contourStartFrame: 0,
+          liveTailContour: [],        // Provisional live DSP contour ahead of committed neural frames
+          liveTailStartFrame: 0,
+          liveTailSeq: 0,
           // Multi-band onset flux history + temporal hysteresis state for Carnatic Thala & Tempo detection
           prevLogLow: null,
           prevLogHigh: null,
@@ -5401,7 +5404,7 @@ __APP_BODY_HTML__
       function updateClockCaption(raga, scale) {
         const rd = state.ragaDetect;
         const pending = !raga;
-        const sruthiKnown = !pending || !!(rd && (rd.viewSyncedToSelection || Number.isInteger(rd.detectedTonicPc)));
+        const sruthiKnown = !pending || !!(rd && (rd.viewSyncedToSelection || Number.isInteger(rd.detectedTonicPc) || state.tape.items.length > 0));
         // Called on every frame: only touch the DOM when what is shown changes
         const capturing = !!(rd && rd.isRunning && !rd.isPaused && state.transportState === 'recording');
         const captionKey = `${pending ? (capturing ? '?' : '') : raga.id}|${sruthiKnown ? scale.id : ''}|${currentLang}`;
@@ -8505,7 +8508,10 @@ __RD_ENGINE_JS__
           rd.lastUiUpdateMs = nowMs;
           computeRagaDetectorResults();
           if (rd.isOpen) renderRagaDetectorUI();
-          else renderHeardTape();
+          else {
+            renderHeardTape();
+            updateClockCaption(getClockDisplayRaga(), getClockDialScale());
+          }
         }
         return didPlotLead;
       }
@@ -8516,6 +8522,12 @@ __RD_ENGINE_JS__
 
       const TAPE_LOW = -7;              // lowest note kept: mandra Ma (7 semitones below the home Sa)
       const TAPE_HIGH = 19;             // highest: tara Pa
+      const TAPE_CLUSTER_CENTS = 60;    // max distance from a cluster's running mean when tracing sung notes
+      const TAPE_SEG_MAX_GAP = 4;       // frames: bridge brief unvoiced dips up to 40 ms inside one note
+      const TAPE_MIN_TURN_FRAMES = 4;   // frames: keep notes and gamakam turning points of at least 40 ms
+      const TAPE_MIN_PASS_FRAMES = 8;   // frames: intermediate semitones on a monotonic slide must hold 80 ms
+      const TAPE_PASS_ADJ_GAP = 8;      // frames: neighbor window used to recognize monotonic pass-through slides
+      const TAPE_PASS_GLIDE_CENTS = 60; // cents: skip a pass-through whose first and last third drift further
       const TAPE_MERGE_GAP = 6;         // frames: the same swara again within 60 ms is one longer note
       const TAPE_PHRASE_GAP = 25;       // frames: a silence of 250 ms ends a phrase
       const TAPE_WIDE_LEAP = 9;         // semitones: a leap this wide inside a phrase is suspicious
@@ -8656,16 +8668,146 @@ __RD_ENGINE_JS__
         return ans;
       }
 
-      /** The notes heard in this session (rebuilt when the notes, the dial's Sa or the tuning change). */
+      /**
+       * Segments the 10 ms 1-cent pitch contour (optionally extended by a provisional live DSP tail
+       * ahead of committed neural frames) into replay note spans `{ b, d, f }`.
+       *
+       * Unlike `rd.notes` (which stays strictly gated so glides do not skew raga scoring), this
+       * keeps shorter sung notes and gamakam turning points (>= 40 ms) without dropping frames to
+       * settle/deviation buffers, while still suppressing isolated 1-frame pitch spikes and fast
+       * intermediate semitones passed through during a monotonic slide.
+       */
+      function segmentTapeFromContour(contour, contourStart, tuningCents, tail = null, tailStart = 0) {
+        const cLen = contour ? contour.length : 0;
+        const tLen = tail ? tail.length : 0;
+        if (cLen === 0 && tLen === 0) return [];
+
+        let base = contourStart || 0;
+        let totalLen = cLen;
+        let tClip = 0;
+        let tailOff = cLen;
+        if (cLen === 0) {
+          base = tailStart || 0;
+          totalLen = tLen;
+          tailOff = 0;
+        } else if (tLen > 0) {
+          const cEnd = base + cLen;
+          tClip = Math.max(0, cEnd - tailStart);
+          const tRem = Math.max(0, tLen - tClip);
+          tailOff = (tailStart + tClip) - base;
+          if (tRem > 0) totalLen = tailOff + tRem;
+        }
+        const rawAt = (i) => {
+          if (cLen > 0 && i < cLen) return contour[i];
+          if (i >= tailOff) return tail[tClip + (i - tailOff)];
+          return -1;
+        };
+        const at = (i) => {
+          const v = rawAt(i);
+          if (v < 0) return -1;
+          const a = i > 0 ? rawAt(i - 1) : -1;
+          const b = i + 1 < totalLen ? rawAt(i + 1) : -1;
+          if (a < 0 || b < 0) return v;
+          return a <= v ? (v <= b ? v : (a <= b ? b : a)) : (a <= b ? a : (v <= b ? b : v));
+        };
+        const medianOf = (arr) => {
+          const sorted = arr.slice().sort((a, b) => a - b);
+          return sorted[sorted.length >> 1];
+        };
+
+        const raw = [];
+        let vals = [];
+        let sum = 0;
+        let start = 0;
+        let end = 0;
+        let gap = 0;
+        const flush = () => {
+          if (vals.length === 0) return;
+          raw.push({ med: medianOf(vals), vals, start: base + start, end: base + end });
+          vals = [];
+          sum = 0;
+        };
+        for (let i = 0; i < totalLen; i++) {
+          const v = at(i);
+          if (v < 0) {
+            gap++;
+            if (vals.length > 0 && gap > TAPE_SEG_MAX_GAP) flush();
+            continue;
+          }
+          if (vals.length === 0 || Math.abs(v - sum / vals.length) <= TAPE_CLUSTER_CENTS) {
+            if (vals.length === 0) start = i;
+            vals.push(v);
+            sum += v;
+            end = i + 1;
+            gap = 0;
+          } else {
+            flush();
+            vals = [v];
+            sum = v;
+            start = i;
+            end = i + 1;
+            gap = 0;
+          }
+        }
+        flush();
+
+        const runs = [];
+        for (let i = 0; i < raw.length; i++) {
+          const r = raw[i];
+          const semi = Math.round((r.med - tuningCents) / 100);
+          const prev = runs.length > 0 ? runs[runs.length - 1] : null;
+          if (prev && prev.semi === semi && r.start - prev.end <= TAPE_MERGE_GAP) {
+            for (let j = 0; j < r.vals.length; j++) prev.vals.push(r.vals[j]);
+            prev.end = r.end;
+          } else {
+            runs.push({ semi, vals: r.vals, start: r.start, end: r.end });
+          }
+        }
+
+        const out = [];
+        for (let i = 0; i < runs.length; i++) {
+          const r = runs[i];
+          const voiced = r.vals.length;
+          if (voiced < TAPE_MIN_TURN_FRAMES) continue;
+          const prev = (i > 0 && r.start - runs[i - 1].end <= TAPE_PASS_ADJ_GAP) ? runs[i - 1] : null;
+          const next = (i + 1 < runs.length && runs[i + 1].start - r.end <= TAPE_PASS_ADJ_GAP) ? runs[i + 1] : null;
+          const isPass = !!(prev && next && ((prev.semi < r.semi && r.semi < next.semi) || (prev.semi > r.semi && r.semi > next.semi)));
+          if (isPass) {
+            if (voiced < TAPE_MIN_PASS_FRAMES) continue;
+            const third = Math.max(1, Math.floor(voiced / 3));
+            let head = 0;
+            let tailSum = 0;
+            for (let j = 0; j < third; j++) {
+              head += r.vals[j];
+              tailSum += r.vals[voiced - 1 - j];
+            }
+            if (Math.abs(tailSum - head) / third > TAPE_PASS_GLIDE_CENTS) continue;
+          }
+          const last = out.length > 0 ? out[out.length - 1] : null;
+          if (last && last.semi === r.semi && r.start - last.end <= TAPE_MERGE_GAP) {
+            for (let j = 0; j < r.vals.length; j++) last.vals.push(r.vals[j]);
+            last.end = r.end;
+          } else {
+            out.push({ semi: r.semi, vals: r.vals.slice(), start: r.start, end: r.end });
+          }
+        }
+        return out.map(r => ({ b: medianOf(r.vals) / 10, d: r.end - r.start, f: r.start }));
+      }
+
+      /** The notes heard in this session (rebuilt when the contour, the dial's Sa or the tuning change). */
       function getHeardTape() {
         const rd = state.ragaDetect;
         const tape = state.tape;
-        const notes = (rd && rd.notes) || [];
+        const contour = (rd && rd.pitchContour) || [];
+        const cStart = (rd && rd.contourStartFrame) || 0;
+        const tail = (rd && rd.liveTailContour) || [];
+        const tStart = (rd && rd.liveTailStartFrame) || 0;
+        const tSeq = (rd && rd.liveTailSeq) || 0;
         const tonicPc = Math.max(0, SCALES.findIndex(sc => sc.id === getClockDialScale().id));
         const tuneCents = (rd && rd.tuningOffsetCents) || 0;
-        const last = notes.length > 0 ? notes[notes.length - 1] : null;
-        const key = `${notes.length}|${last ? last.f + last.d : 0}|${tonicPc}|${tuneCents}`;
+        const key = `${cStart}|${contour.length}|${tStart}|${tail.length}|${tSeq}|${tonicPc}|${tuneCents}`;
         if (tape.key !== key) {
+          const notes = segmentTapeFromContour(contour, cStart, tuneCents, tail, tStart);
           const built = buildHeardTape(notes, tuneCents / 10, tonicPc);
           tape.key = key;
           tape.items = built.items;

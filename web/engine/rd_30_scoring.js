@@ -168,6 +168,32 @@
         };
       }
 
+      /**
+       * Appends one 10 ms melody frame (10-cent bin, or < 0 if unvoiced) to a 1-cent contour array
+       * anchored at `startFrame`, padding skipped gaps (for example after an auto-pause) with -1
+       * and bounding the array to RD_MAX_CONTOUR_FRAMES. Returns the updated `startFrame`.
+       */
+      function rdAppendContourFrame(contour, startFrame, f, bin) {
+        let start = contour.length === 0 ? f : startFrame;
+        let idx = f - start;
+        if (idx < 0) return start;
+        const overflow = idx + 1 - RD_MAX_CONTOUR_FRAMES;
+        if (overflow > 0 && overflow >= contour.length) {
+          contour.length = 0;
+          start = f;
+          idx = 0;
+        } else if (overflow > 0) {
+          contour.splice(0, overflow);
+          start += overflow;
+          idx -= overflow;
+        }
+        while (contour.length < idx) contour.push(-1);
+        const val = bin >= 0 ? Math.round(bin * 10) : -1;
+        if (idx === contour.length) contour.push(val);
+        else contour[idx] = val;
+        return start;
+      }
+
       function resetRagaDetectorAccumulators() {
         const rd = state.ragaDetect;
         rd.totalFrames = 0;
@@ -179,6 +205,9 @@
         rd.bassEvents = [];
         rd.pitchContour = [];
         rd.contourStartFrame = 0;
+        rd.liveTailContour = [];
+        rd.liveTailStartFrame = 0;
+        rd.liveTailSeq = 0;
         rd.frontEnd = null;
         rd.liveLead = null;
         rd.thalaWindow = null;
@@ -463,17 +492,7 @@
               rd.elapsedSec = rd.totalFrames * hopSec;
 
               // Record compact 10 ms pitch contour (1-cent resolution, -1 when unvoiced)
-              if (rd.pitchContour.length === 0) rd.contourStartFrame = f;
-              const expectedIdx = f - rd.contourStartFrame;
-              if (expectedIdx >= 0 && expectedIdx <= rd.pitchContour.length + 4) {
-                while (rd.pitchContour.length < expectedIdx) rd.pitchContour.push(-1);
-                rd.pitchContour.push(bin >= 0 ? Math.round(bin * 10) : -1);
-                if (rd.pitchContour.length > RD_MAX_CONTOUR_FRAMES) {
-                  const drop = rd.pitchContour.length - RD_MAX_CONTOUR_FRAMES;
-                  rd.pitchContour.splice(0, drop);
-                  rd.contourStartFrame += drop;
-                }
-              }
+              rd.contourStartFrame = rdAppendContourFrame(rd.pitchContour, rd.contourStartFrame, f, bin);
 
               while (bassPending.length > 0 && bassPending[0].f + bassAfter <= f) {
                 const ev = bassPending.shift();
