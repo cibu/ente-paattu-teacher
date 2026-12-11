@@ -30,6 +30,14 @@
       <symbol id="ic-stop" viewBox="0 0 24 24" fill="currentColor">
         <rect x="6" y="6" width="12" height="12" rx="2.5"/>
       </symbol>
+      <symbol id="ic-step-back" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="5.5" y="5.5" width="3.2" height="13" rx="1.2"/>
+        <path d="M18.5 6.3v11.4a.9.9 0 0 1-1.42.74L9.2 12.74a.9.9 0 0 1 0-1.48l7.88-5.7a.9.9 0 0 1 1.42.74z"/>
+      </symbol>
+      <symbol id="ic-step-fwd" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M5.5 6.3v11.4a.9.9 0 0 0 1.42.74l7.88-5.7a.9.9 0 0 0 0-1.48l-7.88-5.7a.9.9 0 0 0-1.42.74z"/>
+        <rect x="15.3" y="5.5" width="3.2" height="13" rx="1.2"/>
+      </symbol>
       <symbol id="ic-return-live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M9 14L4 9l5-5"/>
         <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
@@ -325,6 +333,13 @@
                   <span class="tut-recipe-desc" data-i18n="tut_r_explore_desc">രാഗങ്ങൾ തിരഞ്ഞ് ഫിൽട്ടർ ചെയ്ത് വരിശകൾ പ്ലേ ചെയ്തു പഠിക്കാം</span>
                 </span>
               </button>
+              <button type="button" class="tut-recipe-item" role="menuitem" data-tut-recipe="learn">
+                <span class="tut-recipe-icon"><svg class="ic" aria-hidden="true"><use href="#ic-practice"/></svg></span>
+                <span class="tut-recipe-txt">
+                  <span class="tut-recipe-name" data-i18n="tut_r_learn_title">5. കേട്ട പാട്ട് വാദ്യത്തിൽ പഠിക്കാം</span>
+                  <span class="tut-recipe-desc" data-i18n="tut_r_learn_desc">കേട്ട സ്വരങ്ങൾ ഓരോന്നായി വീണ്ടും കേട്ട് വായിച്ചു പഠിക്കാം</span>
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -488,6 +503,27 @@
                 <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-reset"/></svg>
                 <span data-i18n="rd_reset_btn">റീസെറ്റ്</span>
               </button>
+            </div>
+          </div>
+
+          <!-- Heard notes (listening only): every note since the last Reset, replayed note by note. The
+               replay buttons sit left of the strip on a wide dial and under it on a phone. -->
+          <div id="tapeBar" class="tape-bar">
+            <div id="tapeControls" class="tape-controls" role="group" data-i18n-aria="tape_controls_aria" data-bubble-key="tip_tape">
+              <button id="btnTapePrev" class="tape-btn" type="button" data-i18n-aria="tape_prev_aria" disabled>
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-step-back"/></svg>
+              </button>
+              <button id="btnTapePlay" class="tape-btn tape-btn-play" type="button" aria-pressed="false" data-i18n-aria="tape_play_aria" data-icon="ic-play" disabled>
+                <svg id="tapePlayIcon" class="ic ic-sm" aria-hidden="true"><use href="#ic-play"/></svg>
+              </button>
+              <button id="btnTapeNext" class="tape-btn" type="button" data-i18n-aria="tape_next_aria" disabled>
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-step-fwd"/></svg>
+              </button>
+              <button id="btnTapeSpeed" class="tape-btn tape-btn-speed" type="button">1×</button>
+            </div>
+            <div id="heardTape" class="heard-tape" role="group" tabindex="0" data-i18n-aria="tape_aria">
+              <div id="heardTapeTrack" class="heard-tape-track"></div>
+              <span id="heardTapeEmpty" class="heard-tape-empty" data-i18n="tape_empty">കേട്ട സ്വരങ്ങൾ ഇവിടെ വരും</span>
             </div>
           </div>
 

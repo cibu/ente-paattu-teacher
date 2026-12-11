@@ -365,6 +365,13 @@
         nextSequenceStepFn: null,     // Callback for next sequence step
         sequenceTimers: [],           // Legacy timer list
         phraseAudition: { active: false, timers: [], chipEl: null, phraseKey: null, pcs: null, activeStepIdx: -1 },
+        // Heard notes (see buildHeardTape): cursor = index of the selected note, -1 at the live end;
+        // held = a pointer is down on the strip (it must not move or be redrawn under the finger)
+        tape: {
+          key: '', items: [], homeSemi: 12, cursor: -1, cursorFrame: -1, shownCursor: -1, playing: false,
+          repeatFrame: -1,   // where the last replay started (Play at the end plays that stretch again)
+          speedIdx: 0, timer: null, holdTimer: null, followLive: true, held: false, trackW: -1, renderKey: ''
+        },
         hoveredSancharaKey: null,       // Highlighted phrase key on hover/focus in #rdPhrasesRail
         hoverLeaveTimer: null,        // Grace timer to bridge the 8px gap between note cards on mouse hover
 
@@ -1049,8 +1056,11 @@
         // If user is hovering/pressing a specific note card, evaluate against that exact note
         if (state.sustainedNote && state.sustainedNote.swaraKey) {
           const targetCents = getSwaraCentsFromSa(state.sustainedNote.swaraKey);
+          let deviationCents = trueCentsFromSa - targetCents;
+          // A tone played on its own Sa may sit an octave above or below the swara's own entry
+          if (state.sustainedNote.saHz) deviationCents -= 1200 * Math.round(deviationCents / 1200);
           return {
-            deviationCents: trueCentsFromSa - targetCents,
+            deviationCents,
             centsFromSa: trueCentsFromSa,
             nearestSwaraKey: state.sustainedNote.swaraKey
           };
@@ -2167,8 +2177,12 @@
       /**
        * Smoothly glides an already-active voice to a new swara/frequency with ZERO silence gap,
        * or starts a new voice if none is currently active.
+       *
+       * `saHz` is the Sa the tone is played on when that is not the selected sruthi as it is: a
+       * tone on the dial's Sa while a song is identified, a phrase of that song, a replayed note.
+       * The dial then judges the tone against that Sa (in whichever octave it sounds).
        */
-      function startSustainedSwaraTone(swaraKey, freqHz, cardEl, forceRearticulate = false) {
+      function startSustainedSwaraTone(swaraKey, freqHz, cardEl, forceRearticulate = false, saHz = null) {
         clearHoverLeaveTimer();
 
         const inst = state.instrument || 'harmonium';
@@ -2223,6 +2237,7 @@
           prev.swaraKey = swaraKey;
           prev.freqHz = freqHz;
           prev.cardEl = cardEl;
+          prev.saHz = saHz;
           return;
         }
 
@@ -2247,7 +2262,8 @@
           trackingMax: voice.trackingMax,
           updateVowel: voice.updateVowel,
           rearticulate: voice.rearticulate,
-          cardEl
+          cardEl,
+          saHz
         };
       }
 
@@ -2256,7 +2272,7 @@
         // 95ms grace window bridges the 8px gap between note cards so sliding the mouse across notes glides smoothly
         state.hoverLeaveTimer = setTimeout(() => {
           state.hoverLeaveTimer = null;
-          if (!state.isPlayingSequence) {
+          if (!state.isPlayingSequence && !isTapeSounding()) {
             stopSustainedSwaraTone();
           }
         }, 95);
@@ -2519,6 +2535,7 @@
             rdResetMusicMonitor(rd);
             rd.lastRenderedAutoPause = null;
             state.transportState = 'recording';
+            tapeBackToLive();
             setActivePane('detective');
             updateTransportUI();
             renderRagaDetectorUI();
@@ -2589,6 +2606,7 @@
       }
 
       function transportStop() {
+        tapeStopPlayback();
         stopPhraseAudition();
         stopSustainedSwaraTone();
         const ts = state.transportState;
@@ -2630,6 +2648,7 @@
         state.livePitchPoint = null;
         state.clockSmoothedAngleRad = null;
         resetClockTrail();
+        tapeBackToLive();
         if (renderAfter) {
           updateTransportUI();
           renderRagaDetectorUI();
@@ -3512,6 +3531,8 @@
       function setActivePane(paneName) {
         const next = (paneName === 'detective' || paneName === 'practice') ? paneName : 'ragas';
         state.activePane = next;
+        // Outside a listening session the heard notes belong to the Listen pane: leaving it ends a replay
+        if (next !== 'detective' && !isRecordSessionActive()) tapeStopPlayback();
         const rd = state.ragaDetect;
         rd.isOpen = (next === 'detective');
         document.body.setAttribute('data-pane', next);
@@ -5892,16 +5913,23 @@
       }
 
       /** Returns target Hz for tapping a Swara Clock node, preserving detected song tuning for Sa in Detective mode. */
-      function getClockNodeTargetHz(swaraKey) {
+      /**
+       * The Sa (Hz) that tones of the dial are played on while a song is being identified: the
+       * dial's Sa at the tuning of the song. Null otherwise (the selected sruthi as it is).
+       */
+      function getClockToneSaHz() {
         const rd = state.ragaDetect;
         if (rd && (rd.isOpen || rd.isRunning || isRecordSessionActive()) && (rd.chroma12Absolute || rd.isRunning)) {
-          const dialScale = getClockDialScale();
-          const tuneRatio = Math.pow(2, (rd.tuningOffsetCents || 0) / 1200);
-          const tunedSa = dialScale.freq3 * tuneRatio;
-          if (swaraKey === 'S') return tunedSa;
-          return tunedSa * Math.pow(2, getSwaraCentsFromSa(swaraKey) / 1200);
+          return getClockDialScale().freq3 * Math.pow(2, (rd.tuningOffsetCents || 0) / 1200);
         }
-        return getSwaraTargetHz(swaraKey);
+        return null;
+      }
+
+      function getClockNodeTargetHz(swaraKey) {
+        const tunedSa = getClockToneSaHz();
+        if (!tunedSa) return getSwaraTargetHz(swaraKey);
+        if (swaraKey === 'S') return tunedSa;
+        return tunedSa * Math.pow(2, getSwaraCentsFromSa(swaraKey) / 1200);
       }
 
       function clientToClockPoint(clientX, clientY) {
@@ -5953,6 +5981,7 @@
         swaraClockCanvasEl.addEventListener('pointermove', (e) => {
           const isActivelyListeningMic = state.transportState === 'recording' && state.ragaDetect.sourceMode === 'mic';
           if (isActivelyListeningMic) return;
+          if (isTapeSounding() && !state.clockActiveTouch) return;
           const isHoverPointer = e.pointerType === 'mouse' || e.pointerType === 'pen';
           const hit = (isHoverPointer || state.clockActiveTouch)
             ? findClockNodeAtClientPoint(e.clientX, e.clientY)
@@ -5961,7 +5990,7 @@
             if (hit) {
               stopPhraseAudition();
               stopSequencePreview(true);
-              startSustainedSwaraTone(hit.swaraKey, getClockNodeTargetHz(hit.swaraKey), null);
+              startSustainedSwaraTone(hit.swaraKey, getClockNodeTargetHz(hit.swaraKey), null, false, getClockToneSaHz());
             } else if (!state.isPlayingSequence && !state.phraseAudition.active) {
               scheduleStopSustainedSwaraToneOnHoverLeave();
             }
@@ -5984,18 +6013,19 @@
             state.clockActiveTouch = true;
             stopPhraseAudition();
             stopSequencePreview(true);
-            startSustainedSwaraTone(hit.swaraKey, getClockNodeTargetHz(hit.swaraKey), null);
+            tapeStopPlayback();
+            startSustainedSwaraTone(hit.swaraKey, getClockNodeTargetHz(hit.swaraKey), null, false, getClockToneSaHz());
           }
         });
 
         swaraClockCanvasEl.addEventListener('pointerup', () => {
           state.clockActiveTouch = false;
-          if (!state.isPlayingSequence && !state.phraseAudition.active) stopSustainedSwaraTone();
+          if (!state.isPlayingSequence && !state.phraseAudition.active && !isTapeSounding()) stopSustainedSwaraTone();
         });
 
         swaraClockCanvasEl.addEventListener('pointercancel', () => {
           state.clockActiveTouch = false;
-          if (!state.isPlayingSequence && !state.phraseAudition.active) stopSustainedSwaraTone();
+          if (!state.isPlayingSequence && !state.phraseAudition.active && !isTapeSounding()) stopSustainedSwaraTone();
         });
       }
 
@@ -11157,6 +11187,7 @@
         }
         stopPhraseAudition();
         stopSequencePreview(true);
+        tapeStopPlayback();
         if (state.transportState === 'recording' && state.ragaDetect.sourceMode === 'mic') {
           transportPause();
         }
@@ -11196,7 +11227,7 @@
             const activeVar = slot && slot.variants ? slot.variants.find(v => v.inRaga) : null;
             const swKey = activeVar ? activeVar.key : (slot ? slot.swaraKey : 'S');
             const freqHz = baseSaHz * Math.pow(2, semi / 12);
-            startSustainedSwaraTone(swKey, freqHz, null, idx > 0);
+            startSustainedSwaraTone(swKey, freqHz, null, idx > 0, baseSaHz);
           }, idx * stepMs);
           pa.timers.push(tm);
         });
@@ -11383,6 +11414,7 @@
 
       function renderRagaDetectorUI() {
         rdBindCandidateRowSlots();
+        renderHeardTape();
         const rd = state.ragaDetect;
         const v = rd.verdict || { state: 'cannot_tell', reason: 'listening', candidates: [], rotationPeers: [] };
         const thalaValEl = document.getElementById('rdThalaValue');
@@ -11998,8 +12030,478 @@
           rd.lastUiUpdateMs = nowMs;
           computeRagaDetectorResults();
           if (rd.isOpen) renderRagaDetectorUI();
+          else renderHeardTape();
         }
         return didPlotLead;
+      }
+
+      // =========================================================================
+      // 11F. HEARD NOTES: what was heard since the last Reset, replayed note by note
+      // =========================================================================
+
+      const TAPE_LOW = -7;              // lowest note kept: mandra Ma (7 semitones below the home Sa)
+      const TAPE_HIGH = 19;             // highest: tara Pa
+      const TAPE_MERGE_GAP = 6;         // frames: the same swara again within 60 ms is one longer note
+      const TAPE_PHRASE_GAP = 25;       // frames: a silence of 250 ms ends a phrase
+      const TAPE_WIDE_LEAP = 9;         // semitones: a leap this wide inside a phrase is suspicious
+      const TAPE_MAX_GAP_FRAMES = 60;   // a longer silence is replayed as 0.6 s
+      const TAPE_SHORT_FRAMES = 12;     // notes under 120 ms are drawn smaller
+      const TAPE_SPEEDS = [1, 0.75, 0.5, 0.25];
+      const TAPE_SPEED_LABELS = ['1×', '¾×', '½×', '¼×'];
+      const TAPE_TOKEN_W = 36;          // px per note on the strip (keep in step with .tape-note)
+      const TAPE_PAD = 10;              // px of empty track before the first and after the last note (the strip's edge fade)
+      const TAPE_STEP_MIN_MS = 380;     // a stepped note sounds at least this long...
+      const TAPE_STEP_MAX_MS = 1500;    // ...and at most this long
+      const TAPE_REPEAT_MIN_NOTES = 4;  // Play from the live end goes back at least this many notes...
+      const TAPE_REPEAT_MAX_NOTES = 24; // ...and at most this many when the phrase has no break
+      const TAPE_NOTE_MAX_MS = 2500;    // in a replay a note sounds at most this long (a long held note is not stretched further)
+      const TAPE_GAP_MAX_MS = 1000;     // ...and the silence after it lasts at most this long
+
+      /**
+       * Turns the held notes heard so far into the line to replay.
+       *
+       * Each note becomes a swara relative to `tonicPc` (0 = C ... 11 = B) on the tuning grid
+       * (`tuningBins`, in 10-cent bins). The octave reported by the pitch tracker cannot be taken
+       * at face value: in a full film mix the classic engine often lands an octave off for a note
+       * or for a whole phrase. So every note may sit in any octave of the singable register
+       * (mandra Ma to tara Pa around the octave that holds most of the singing), and the
+       * smoothest line through them is chosen: the sum of the steps between successive notes,
+       * plus a penalty for leaving the tracker's octave. The penalty is high when the tracker's
+       * own line is smooth (few leaps of a sixth or more inside phrases) and low when it is not.
+       *
+       * For example the tracker's S, N2 an octave down, S, R2 two octaves up comes out as
+       * S N2(mandra) S R2: the two wild leaps are folded back, the true step below Sa stays.
+       *
+       * Returns { items, homeSemi }: homeSemi is the home Sa in semitones above C2; each item is
+       * { rel, pos, oct, start, end, d, gap, brk } with rel = semitones above the home Sa,
+       * pos = 0..11 on the dial, oct = -1 / 0 / 1, start, end, d in frames, gap = frames of
+       * silence before the next note, brk = a phrase ends here.
+       */
+      function buildHeardTape(notes, tuningBins, tonicPc) {
+        const n = notes ? notes.length : 0;
+        if (n === 0) return { items: [], homeSemi: tonicPc + 12 };
+        const rel = new Array(n);
+        const octTime = new Map();
+        for (let i = 0; i < n; i++) {
+          rel[i] = Math.round((notes[i].b - tuningBins) / 10) - tonicPc;
+          const o = Math.floor(rel[i] / 12);
+          octTime.set(o, (octTime.get(o) || 0) + notes[i].d);
+        }
+        let home = 0;
+        let homeTime = -1;
+        octTime.forEach((t, o) => {
+          if (t > homeTime) { homeTime = t; home = o; }
+        });
+        const base = 12 * home;
+        const gapBefore = (i) => notes[i].f - (notes[i - 1].f + notes[i - 1].d);
+
+        // How far the tracker's octaves can be trusted: the share of wide leaps inside phrases
+        let pairs = 0;
+        let wide = 0;
+        for (let i = 1; i < n; i++) {
+          if (gapBefore(i) >= TAPE_PHRASE_GAP) continue;
+          pairs++;
+          if (Math.abs(rel[i] - rel[i - 1]) >= TAPE_WIDE_LEAP) wide++;
+        }
+        const octavePenalty = (pairs > 0 && wide / pairs > 0.04) ? 1.0 : 5.0;
+
+        // The smoothest line through the octaves each note may take (Viterbi)
+        const cand = new Array(n);
+        const cost = new Array(n);
+        const back = new Array(n);
+        for (let i = 0; i < n; i++) {
+          const r = rel[i] - base;
+          const pc = ((r % 12) + 12) % 12;
+          const cs = [];
+          for (let c = pc - 24; c <= pc + 24; c += 12) {
+            if (c >= TAPE_LOW && c <= TAPE_HIGH) cs.push(c);
+          }
+          cand[i] = cs;
+          cost[i] = new Array(cs.length);
+          back[i] = new Array(cs.length).fill(-1);
+          const stepWeight = (i > 0 && gapBefore(i) >= TAPE_PHRASE_GAP) ? 0.35 : 1;
+          for (let k = 0; k < cs.length; k++) {
+            const stay = (cs[k] === r ? 0 : octavePenalty) + 0.02 * Math.abs(cs[k] - 6);
+            if (i === 0) {
+              cost[i][k] = stay;
+              continue;
+            }
+            let bestCost = Infinity;
+            let bestFrom = -1;
+            for (let j = 0; j < cand[i - 1].length; j++) {
+              const c = cost[i - 1][j] + stepWeight * Math.abs(cs[k] - cand[i - 1][j]);
+              if (c < bestCost) { bestCost = c; bestFrom = j; }
+            }
+            cost[i][k] = bestCost + stay;
+            back[i][k] = bestFrom;
+          }
+        }
+        const line = new Array(n);
+        let k = 0;
+        for (let j = 1; j < cand[n - 1].length; j++) {
+          if (cost[n - 1][j] < cost[n - 1][k]) k = j;
+        }
+        for (let i = n - 1; i >= 0; i--) {
+          line[i] = cand[i][k];
+          k = back[i][k];
+        }
+
+        // The same swara again after a tiny gap is one longer note
+        const items = [];
+        for (let i = 0; i < n; i++) {
+          const last = items.length > 0 ? items[items.length - 1] : null;
+          const start = notes[i].f;
+          const end = notes[i].f + notes[i].d;
+          if (last && last.rel === line[i] && start - last.end <= TAPE_MERGE_GAP) {
+            last.end = end;
+            continue;
+          }
+          items.push({ rel: line[i], start, end });
+        }
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          it.pos = ((it.rel % 12) + 12) % 12;
+          it.oct = Math.floor(it.rel / 12);
+          it.d = it.end - it.start;
+          it.gap = i + 1 < items.length ? Math.max(0, items[i + 1].start - it.end) : 0;
+          it.brk = i + 1 < items.length && it.gap >= TAPE_PHRASE_GAP;
+        }
+        return { items, homeSemi: tonicPc + base };
+      }
+
+      /** Index of the heard note that starts at, or last before, a frame of the session. */
+      function tapeIndexAtFrame(items, frame) {
+        let lo = 0;
+        let hi = items.length - 1;
+        let ans = 0;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          if (items[mid].start <= frame) { ans = mid; lo = mid + 1; } else { hi = mid - 1; }
+        }
+        return ans;
+      }
+
+      /** The notes heard in this session (rebuilt when the notes, the dial's Sa or the tuning change). */
+      function getHeardTape() {
+        const rd = state.ragaDetect;
+        const tape = state.tape;
+        const notes = (rd && rd.notes) || [];
+        const tonicPc = Math.max(0, SCALES.findIndex(sc => sc.id === getClockDialScale().id));
+        const tuneCents = (rd && rd.tuningOffsetCents) || 0;
+        const last = notes.length > 0 ? notes[notes.length - 1] : null;
+        const key = `${notes.length}|${last ? last.f + last.d : 0}|${tonicPc}|${tuneCents}`;
+        if (tape.key !== key) {
+          const built = buildHeardTape(notes, tuneCents / 10, tonicPc);
+          tape.key = key;
+          tape.items = built.items;
+          tape.homeSemi = built.homeSemi;
+          // The cursor stays on the same moment of the song
+          if (tape.cursor >= 0) {
+            if (tape.items.length === 0) {
+              tape.cursor = -1;
+              tape.cursorFrame = -1;
+            } else {
+              tape.cursor = tapeIndexAtFrame(tape.items, tape.cursorFrame);
+            }
+          }
+        }
+        return tape;
+      }
+
+      /** The swara that the raga on the dial uses at a dial position (the plain name when it uses none). */
+      function tapeSwaraAt(pos, clockSlots) {
+        const used = clockSlots[pos].variants.find(v => v.inRaga);
+        return { key: used ? used.key : CLOCK_NEUTRAL_SWARA_KEYS[pos], inRaga: !!used };
+      }
+
+      /** The home Sa of the heard notes in Hz: the dial's Sa, in the octave that was sung, at the tuning of the song. */
+      function tapeHomeSaHz() {
+        const rd = state.ragaDetect;
+        return RD_C2_HZ * Math.pow(2, state.tape.homeSemi / 12 + ((rd && rd.tuningOffsetCents) || 0) / 1200);
+      }
+
+      /** True while the heard notes are on screen: during a listening session, or in the Listen pane after one. */
+      function isTapeInReach() {
+        return isRecordSessionActive() || state.activePane === 'detective';
+      }
+
+      function isTapeSounding() {
+        return state.tape.playing || state.tape.holdTimer !== null;
+      }
+
+      function tapeClearTimers() {
+        const tape = state.tape;
+        if (tape.timer !== null) { clearTimeout(tape.timer); tape.timer = null; }
+        if (tape.holdTimer !== null) { clearTimeout(tape.holdTimer); tape.holdTimer = null; }
+      }
+
+      /** Stops the replay where it is; the cursor stays on its note. */
+      function tapeStopPlayback() {
+        const tape = state.tape;
+        const wasSounding = isTapeSounding();
+        tapeClearTimers();
+        tape.playing = false;
+        if (wasSounding) {
+          stopSustainedSwaraTone();
+          tapeSyncControls();
+        }
+      }
+
+      /** Back to the live end: no note selected, the strip follows the newest note. */
+      function tapeBackToLive() {
+        tapeStopPlayback();
+        state.tape.cursor = -1;
+        state.tape.cursorFrame = -1;
+        state.tape.repeatFrame = -1;
+        state.tape.followLive = true;
+        renderHeardTape();
+      }
+
+      /** Sounds one heard note on the Varisai instrument; the dial shows it like any played note. */
+      function tapeSoundItem(idx) {
+        const item = state.tape.items[idx];
+        if (!item) return;
+        const key = tapeSwaraAt(item.pos, getActiveClockSlots()).key;
+        const saHz = tapeHomeSaHz();
+        const hz = saHz * Math.pow(2, item.oct + getSwaraCentsFromSa(key) / 1200);
+        startSustainedSwaraTone(key, hz, null, true);
+        // The dial judges this note against the Sa it was played on, not the selected sruthi
+        if (state.sustainedNote) state.sustainedNote.saHz = saHz;
+      }
+
+      function tapeFrameMs() {
+        const rd = state.ragaDetect;
+        return ((rd && rd.frameSec) || 0.01) * 1000;
+      }
+
+      /**
+       * A replay takes over from everything else that sounds or listens: the listening pauses
+       * (what was heard must not change under the cursor, and the microphone must not hear the
+       * replay), and a phrase audition or a Varisai that is playing stops.
+       */
+      function tapeTakeOver() {
+        if (state.transportState === 'recording') transportPause();
+        stopPhraseAudition();
+        if (state.isPlayingSequence || state.transportState === 'play_paused') stopSequencePreview(true);
+      }
+
+      /** Moves the cursor to a note and sounds it once. */
+      function tapeGoTo(idx) {
+        const tape = getHeardTape();
+        const n = tape.items.length;
+        if (n === 0 || !isTapeInReach()) return;
+        tapeTakeOver();
+        tapeClearTimers();
+        tape.playing = false;
+        tape.repeatFrame = -1;
+        const i = Math.max(0, Math.min(n - 1, idx));
+        const item = tape.items[i];
+        tape.cursor = i;
+        tape.cursorFrame = item.start;
+        tapeSoundItem(i);
+        const holdMs = Math.max(TAPE_STEP_MIN_MS, Math.min(TAPE_STEP_MAX_MS, (item.d * tapeFrameMs()) / TAPE_SPEEDS[tape.speedIdx]));
+        tape.holdTimer = setTimeout(() => {
+          tape.holdTimer = null;
+          stopSustainedSwaraTone();
+        }, holdMs);
+        renderHeardTape();
+      }
+
+      /** One note back (dir = -1) or forward (dir = 1). From the live end, back is the last note heard. */
+      function tapeStep(dir) {
+        const tape = getHeardTape();
+        const n = tape.items.length;
+        if (n === 0) return;
+        if (tape.cursor < 0) {
+          if (dir < 0) tapeGoTo(n - 1);
+          return;
+        }
+        const next = tape.cursor + dir;
+        if (next >= 0 && next < n) tapeGoTo(next);
+      }
+
+      /** Where Play starts when no earlier note is selected: the beginning of the last phrase. */
+      function tapeLastPhraseStart(items) {
+        let i = items.length - 1;
+        while (i > 0) {
+          const count = items.length - i;
+          if (count >= TAPE_REPEAT_MAX_NOTES) break;
+          if (count >= TAPE_REPEAT_MIN_NOTES && items[i - 1].brk) break;
+          i--;
+        }
+        return i;
+      }
+
+      /** Plays from a note to the last one heard, each note as long as it was heard (at the chosen speed). */
+      function tapePlayFrom(idx) {
+        const tape = state.tape;
+        const items = tape.items;
+        tapeClearTimers();
+        if (idx < 0 || idx >= items.length) {
+          tape.playing = false;
+          tapeSyncControls();
+          return;
+        }
+        const speed = TAPE_SPEEDS[tape.speedIdx];
+        const item = items[idx];
+        const isLast = idx === items.length - 1;
+        tape.playing = true;
+        tape.cursor = idx;
+        tape.cursorFrame = item.start;
+        tapeSoundItem(idx);
+        const durMs = Math.min(TAPE_NOTE_MAX_MS, Math.max(isLast ? TAPE_STEP_MIN_MS : 70, (item.d * tapeFrameMs()) / speed));
+        const gapFrames = Math.min(item.gap, TAPE_MAX_GAP_FRAMES);
+        const gapMs = Math.min(TAPE_GAP_MAX_MS, (gapFrames * tapeFrameMs()) / speed);
+        // A silence follows (or this is the last note): the note stops. Otherwise it glides into the next one.
+        if (isLast || gapFrames > 4) {
+          tape.holdTimer = setTimeout(() => {
+            tape.holdTimer = null;
+            stopSustainedSwaraTone();
+          }, durMs);
+        }
+        tape.timer = setTimeout(() => {
+          tape.timer = null;
+          if (isLast) {
+            tape.playing = false;
+            tapeSyncControls();
+          } else {
+            tapePlayFrom(idx + 1);
+          }
+        }, durMs + (isLast ? 0 : gapMs));
+        renderHeardTape();
+      }
+
+      /**
+       * Play / pause of the replay. Play starts at the selected note. With no earlier note
+       * selected it plays the last phrase; pressed again when a replay has reached the end, it
+       * plays the same stretch once more (so a line can be practised over and over).
+       */
+      function tapeTogglePlay() {
+        const tape = getHeardTape();
+        const n = tape.items.length;
+        if (n === 0 || !isTapeInReach()) return;
+        if (tape.playing) {
+          tapeStopPlayback();
+          return;
+        }
+        tapeTakeOver();
+        let from;
+        if (tape.cursor >= 0 && tape.cursor < n - 1) from = tape.cursor;
+        else if (tape.repeatFrame >= 0) from = tapeIndexAtFrame(tape.items, tape.repeatFrame);
+        else from = tapeLastPhraseStart(tape.items);
+        tape.repeatFrame = tape.items[from].start;
+        tapePlayFrom(from);
+      }
+
+      function tapeCycleSpeed() {
+        const tape = state.tape;
+        tape.speedIdx = (tape.speedIdx + 1) % TAPE_SPEEDS.length;
+        tapeSyncControls();
+      }
+
+      /** Enables, labels and marks the replay buttons for where the cursor is. */
+      function tapeSyncControls() {
+        const tape = state.tape;
+        const n = tape.items.length;
+        const setDisabled = (btn, off) => {
+          if (btn && btn.disabled !== off) btn.disabled = off;
+        };
+        const setLabel = (btn, label) => {
+          if (btn && btn.getAttribute('aria-label') !== label) btn.setAttribute('aria-label', label);
+        };
+        const playBtn = document.getElementById('btnTapePlay');
+        const speedBtn = document.getElementById('btnTapeSpeed');
+        setDisabled(document.getElementById('btnTapePrev'), n === 0 || tape.cursor === 0);
+        setDisabled(document.getElementById('btnTapeNext'), n === 0 || tape.cursor < 0 || tape.cursor >= n - 1);
+        setDisabled(playBtn, n === 0);
+        if (playBtn) {
+          const icon = tape.playing ? 'ic-pause' : 'ic-play';
+          if (playBtn.dataset.icon !== icon) {
+            playBtn.dataset.icon = icon;
+            playBtn.classList.toggle('is-playing', tape.playing);
+            playBtn.setAttribute('aria-pressed', tape.playing ? 'true' : 'false');
+            setSvgIcon(document.getElementById('tapePlayIcon'), icon);
+          }
+          setLabel(playBtn, t(tape.playing ? 'tape_pause_aria' : 'tape_play_aria'));
+        }
+        if (speedBtn) {
+          const label = TAPE_SPEED_LABELS[tape.speedIdx];
+          if (speedBtn.textContent !== label) speedBtn.textContent = label;
+          setLabel(speedBtn, t('tape_speed_aria', { speed: label }));
+        }
+      }
+
+      /**
+       * Draws the strip of heard notes. Only the notes in view are in the page (the strip can hold
+       * thousands); each has the same width, so a note's place is its index times TAPE_TOKEN_W.
+       * While listening the strip follows the newest note; when the cursor moves, the strip brings
+       * it into view (after that it can be scrolled away by hand).
+       */
+      function renderHeardTape() {
+        const strip = document.getElementById('heardTape');
+        const track = document.getElementById('heardTapeTrack');
+        if (!strip || !track) return;
+        const tape = getHeardTape();
+        const items = tape.items;
+        const n = items.length;
+        const emptyEl = document.getElementById('heardTapeEmpty');
+        if (emptyEl && emptyEl.hidden !== (n > 0)) emptyEl.hidden = n > 0;
+        tapeSyncControls();
+        // A pointer is down on the strip: it holds still until the pointer lifts
+        if (tape.held) return;
+
+        const trackW = n > 0 ? n * TAPE_TOKEN_W + 2 * TAPE_PAD : 0;
+        if (tape.trackW !== trackW) {
+          tape.trackW = trackW;
+          track.style.width = `${trackW}px`;
+        }
+        const viewW = strip.clientWidth;
+        if (viewW <= 0) return;
+
+        if (tape.cursor >= 0) {
+          if (tape.shownCursor !== tape.cursor) {
+            tape.shownCursor = tape.cursor;
+            const x = TAPE_PAD + tape.cursor * TAPE_TOKEN_W;
+            if (x < strip.scrollLeft + TAPE_TOKEN_W || x > strip.scrollLeft + viewW - 2 * TAPE_TOKEN_W) {
+              strip.scrollLeft = Math.max(0, x - viewW / 2 + TAPE_TOKEN_W / 2);
+            }
+          }
+        } else {
+          tape.shownCursor = -1;
+          if (tape.followLive) strip.scrollLeft = Math.max(0, trackW - viewW);
+        }
+
+        const scrollX = strip.scrollLeft;
+        const first = Math.max(0, Math.floor((scrollX - TAPE_PAD) / TAPE_TOKEN_W) - 3);
+        const last = Math.min(n - 1, Math.ceil((scrollX + viewW - TAPE_PAD) / TAPE_TOKEN_W) + 3);
+        const clockSlots = getActiveClockSlots();
+        const hasRaga = !!getClockDisplayRaga();
+        const swaras = [];
+        for (let pos = 0; pos < 12; pos++) swaras.push(tapeSwaraAt(pos, clockSlots));
+        const isLive = tape.cursor < 0 && state.transportState === 'recording';
+        const renderKey = [tape.key, first, last, tape.cursor, isLive ? 1 : 0, currentLang, hasRaga ? 1 : 0,
+          swaras.map(s => s.key + (s.inRaga ? '' : '-')).join(',')].join('|');
+        if (tape.renderKey === renderKey) return;
+        tape.renderKey = renderKey;
+        const html = [];
+        for (let i = first; i <= last; i++) {
+          const it = items[i];
+          const swara = swaras[it.pos];
+          let cls = 'tape-note';
+          let current = '';
+          if (i === tape.cursor) {
+            cls += ' is-cursor';
+            current = ' aria-current="true"';
+          }
+          if (isLive && i === n - 1) cls += ' is-newest';
+          if (it.d < TAPE_SHORT_FRAMES) cls += ' is-short';
+          if (it.oct > 0) cls += ' is-tara';
+          if (it.oct < 0) cls += ' is-mandra';
+          if (hasRaga && !swara.inRaga) cls += ' is-foreign';
+          if (it.brk) cls += ' ends-phrase';
+          html.push(`<button type="button" class="${cls}" style="left:${TAPE_PAD + i * TAPE_TOKEN_W}px" data-i="${i}" tabindex="-1"${current}>${getSwaraVariant(swara.key)}</button>`);
+        }
+        track.innerHTML = html.join('');
       }
 
       // =========================================================================
@@ -12154,6 +12656,14 @@
             { target: '#ragaCatList',      titleKey: 'tut_r_explore_s2_t', bodyKey: 'tut_r_explore_s2_b', ensurePane: 'ragas', actionMood: 'tap' },
             { target: '#btnPanePractice',  titleKey: 'tut_r_explore_s3_t', bodyKey: 'tut_r_explore_s3_b', safeAutoPane: 'practice', actionMood: 'tap' },
             { target: '#btnPlaySequence',  titleKey: 'tut_r_explore_s4_t', bodyKey: 'tut_r_explore_s4_b', ensurePane: 'practice', actionMood: 'listen' }
+          ]
+        },
+        learn: {
+          titleKey: 'tut_r_learn_title',
+          steps: [
+            { target: '#btnSourceTab',     titleKey: 'tut_r_learn_s1_t', bodyKey: 'tut_r_learn_s1_b', appTitleKey: 'tut_r_learn_s1_app_t', appBodyKey: 'tut_r_learn_s1_app_b', safeAutoPane: 'detective', actionMood: 'listen' },
+            { target: '#heardTape',        titleKey: 'tut_r_learn_s2_t', bodyKey: 'tut_r_learn_s2_b', ensurePane: 'detective', actionMood: 'idle' },
+            { target: '#tapeControls',     titleKey: 'tut_r_learn_s3_t', bodyKey: 'tut_r_learn_s3_b', ensurePane: 'detective', actionMood: 'tap' }
           ]
         }
       };
@@ -12680,7 +13190,7 @@
             state.recentPitchesHz = [];
             state.smoothedFreqHz = null;
           }
-          processDetectedPitch(state.sustainedNote.freqHz, 0.99, dtSec, nowMs, true);
+          processDetectedPitch(state.sustainedNote.freqHz, 0.99, dtSec, nowMs, true, state.sustainedNote.saHz || null);
         } else {
           state.shownPlayedHz = null;
           if (!detected && !didPlotLead) {
@@ -12860,13 +13370,24 @@
           } else if (e.key === ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
             const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
             if (tag !== 'input' && tag !== 'textarea' && tag !== 'select' && tag !== 'button') {
-              if (state.transportState !== 'stopped') {
+              if (isTapeInReach() && (state.tape.playing || state.tape.cursor >= 0)) {
+                // A replay is on, or a heard note is selected: Space plays and pauses the replay
+                e.preventDefault();
+                tapeTogglePlay();
+              } else if (state.transportState !== 'stopped') {
                 e.preventDefault();
                 transportPause();
               } else if (state.activePane === 'practice') {
                 e.preventDefault();
                 transportPlay();
               }
+            }
+          } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && isTapeInReach()) {
+            // One heard note back or forward (unless a list, a field or another control has the keys)
+            const focused = document.activeElement;
+            if (!focused || focused === document.body || (focused.closest && focused.closest('#tapeBar'))) {
+              e.preventDefault();
+              tapeStep(e.key === 'ArrowLeft' ? -1 : 1);
             }
           } else if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
             const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
@@ -13047,6 +13568,7 @@
         if (btnRdReset) {
           btnRdReset.addEventListener('click', () => {
             stopPhraseAudition();
+            tapeBackToLive();
             const rd = state.ragaDetect;
             const wasPaused = rd.isPaused;
             rd.srutiLock = 'auto';
@@ -13067,6 +13589,61 @@
 
         const btnRdKeepListening = document.getElementById('btnRdKeepListening');
         if (btnRdKeepListening) btnRdKeepListening.addEventListener('click', keepListeningThroughAutoPause);
+
+        // Heard notes: replay buttons, taps on notes, sideways scrolling
+        const bindTapeBtn = (id, handler) => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener('click', handler);
+        };
+        bindTapeBtn('btnTapePrev', () => tapeStep(-1));
+        bindTapeBtn('btnTapeNext', () => tapeStep(1));
+        bindTapeBtn('btnTapePlay', tapeTogglePlay);
+        bindTapeBtn('btnTapeSpeed', tapeCycleSpeed);
+        const tapeStripEl = document.getElementById('heardTape');
+        if (tapeStripEl) {
+          // While a pointer is down on the strip it holds still (no following, no redraw), so that
+          // the note under the finger is still the same one when the finger lifts
+          tapeStripEl.addEventListener('pointerdown', () => {
+            state.tape.held = true;
+          });
+          const releaseTape = () => {
+            if (!state.tape.held) return;
+            // (after the click that this release may complete)
+            setTimeout(() => {
+              if (!state.tape.held) return;
+              state.tape.held = false;
+              renderHeardTape();
+            }, 0);
+          };
+          tapeStripEl.addEventListener('pointerup', releaseTape);
+          tapeStripEl.addEventListener('pointercancel', releaseTape);
+          tapeStripEl.addEventListener('pointerleave', releaseTape);
+          tapeStripEl.addEventListener('click', (e) => {
+            const note = e.target && e.target.closest ? e.target.closest('.tape-note') : null;
+            state.tape.held = false;
+            if (note) tapeGoTo(Number(note.dataset.i));
+          });
+          let tapeScrollFrame = 0;
+          tapeStripEl.addEventListener('scroll', () => {
+            const tape = state.tape;
+            // Scrolled back by hand: stop following the newest note until the strip is at its end again
+            tape.followLive = tapeStripEl.scrollLeft >= tape.trackW - tapeStripEl.clientWidth - TAPE_TOKEN_W;
+            if (!tapeScrollFrame) {
+              tapeScrollFrame = requestAnimationFrame(() => {
+                tapeScrollFrame = 0;
+                renderHeardTape();
+              });
+            }
+          }, { passive: true });
+          // A mouse wheel moves the strip sideways (when it holds more notes than fit)
+          tapeStripEl.addEventListener('wheel', (e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && tapeStripEl.scrollWidth > tapeStripEl.clientWidth) {
+              tapeStripEl.scrollLeft += e.deltaY;
+              e.preventDefault();
+            }
+          }, { passive: false });
+        }
+        window.addEventListener('resize', renderHeardTape);
 
         const rdEngineSelect = document.getElementById('rdEngineSelect');
         if (rdEngineSelect) {

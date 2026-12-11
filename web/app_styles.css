@@ -1239,6 +1239,216 @@
       color: var(--text-secondary);
     }
 
+    /* Heard notes (listening only): every note since the last Reset, replayed note by note.
+       One row under the dial: step back, play, step forward and speed, then the strip of notes. */
+    .tape-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      height: 30px;
+      flex: 0 0 auto;
+      margin-top: 6px;
+    }
+
+    body[data-pane="detective"] .tape-bar,
+    body[data-transport="recording"] .tape-bar,
+    body[data-transport="record_paused"] .tape-bar {
+      display: flex;
+    }
+
+    .tape-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex: 0 0 auto;
+    }
+
+    .tape-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      border: 1px solid var(--border-hairline);
+      border-radius: 50%;
+      background: var(--bg-card);
+      box-shadow: var(--shadow-xs);
+      color: var(--text-secondary);
+      font: inherit;
+      cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .tape-btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .tape-btn:disabled {
+      opacity: 0.34;
+      cursor: not-allowed;
+    }
+
+    .tape-btn-play.is-playing {
+      background: var(--accent-teal-soft);
+      border-color: var(--accent-teal-border);
+      color: var(--accent-teal);
+    }
+
+    .tape-btn-speed {
+      width: auto;
+      min-width: 40px;
+      padding: 0 8px;
+      border-radius: var(--radius-pill);
+      font-size: var(--fs-xs);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* The strip: newest note at the right, the replay cursor filled. Each note is 36px wide
+       (TAPE_TOKEN_W in the script) so that only the notes in view need to be in the page. */
+    .heard-tape {
+      position: relative;
+      flex: 1 1 0;
+      min-width: 0;
+      height: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      border-radius: var(--radius-pill);
+      background: var(--bg-recessed);
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+    }
+
+    .heard-tape::-webkit-scrollbar {
+      display: none;
+    }
+
+    .heard-tape:focus-visible {
+      outline: 2px solid var(--accent-teal-border);
+      outline-offset: 1px;
+    }
+
+    .heard-tape-track {
+      position: relative;
+      height: 100%;
+    }
+
+    .heard-tape-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 16px;
+      font-size: var(--fs-xs);
+      font-weight: 500;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .heard-tape-empty[hidden] {
+      display: none;
+    }
+
+    .tape-note {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      width: 34px;
+      margin: 0 1px;
+      padding: 0;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--text-primary);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .tape-note:hover {
+      background: var(--bg-card);
+    }
+
+    /* A swara that the raga on the dial does not use */
+    .tape-note.is-foreign {
+      color: var(--text-muted);
+    }
+
+    .tape-note.is-short {
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .tape-note.is-short.is-foreign {
+      color: var(--text-muted);
+    }
+
+    .tape-note.is-newest {
+      color: var(--accent-teal);
+      animation: tape-note-in 0.2s ease-out;
+    }
+
+    @keyframes tape-note-in {
+      from { opacity: 0; transform: translateX(6px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .tape-note.is-cursor,
+    .tape-note.is-cursor:hover {
+      background: var(--accent-teal-fill);
+      color: var(--accent-teal-fill-text);
+    }
+
+    /* Octave marks as in notation: a dot above for the upper octave, below for the lower */
+    .tape-note.is-tara::before,
+    .tape-note.is-mandra::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      margin-left: -2px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .tape-note.is-tara::before {
+      top: -1px;
+    }
+
+    .tape-note.is-mandra::before {
+      bottom: -1px;
+    }
+
+    /* End of a phrase */
+    .tape-note.ends-phrase::after {
+      content: '';
+      position: absolute;
+      right: -1.5px;
+      top: 6px;
+      bottom: 6px;
+      width: 1px;
+      background: var(--border-strong);
+    }
+
     /* Identified swara set (listening only), directly above arohanam / avarohanam */
     .rd-family-bar {
       display: none;
@@ -4077,6 +4287,7 @@
       .guide-perch-sparrow .sparrow-body-group,
       .guide-perch-sparrow .sparrow-eye,
       .tut-click-ripple.is-pulsing,
+      .tape-note.is-newest,
       .input-source-switch,
       .rd-eq i,
       .pane-body.active,
@@ -4092,6 +4303,16 @@
     /* =========================================================================
        RESPONSIVE: wide desktop > laptop > tablet (two rows of header) > phone (one column)
        ========================================================================= */
+
+    /* Two-column layout (fixed height): while listening, the download line gives its height to the
+       heard-notes row under the dial, so that the dial keeps its size */
+    @media (min-width: 861px) {
+      body[data-pane="detective"] .app-footer,
+      body[data-transport="recording"] .app-footer,
+      body[data-transport="record_paused"] .app-footer {
+        display: none;
+      }
+    }
 
     /* Wide two-column layout: the 12 sruthi keys become one pitch strip (number only under each key) */
     @media (min-width: 1080px) {
@@ -4294,6 +4515,29 @@
       }
       .app-footer {
         padding-top: 4px;
+      }
+      .clock-well .tape-bar {
+        flex-direction: column-reverse;
+        align-items: stretch;
+        height: auto;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .tape-controls {
+        justify-content: center;
+        gap: 14px;
+      }
+      .tape-bar .tape-btn {
+        width: 40px;
+        height: 40px;
+      }
+      .tape-bar .tape-btn-speed {
+        width: auto;
+        min-width: 54px;
+      }
+      .heard-tape {
+        flex: 0 0 auto;
+        height: 34px;
       }
     }
 
@@ -4601,6 +4845,17 @@
       .clock-session-btns .btn-transport {
         width: 34px;
         height: 34px;
+      }
+      .tape-bar {
+        height: 34px;
+      }
+      .tape-btn {
+        width: 34px;
+        height: 34px;
+      }
+      .tape-btn-speed {
+        width: auto;
+        min-width: 44px;
       }
       .rd-recent-del-btn,
       .speed-step-btn {
