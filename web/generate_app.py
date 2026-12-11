@@ -282,7 +282,8 @@ HTML_TEMPLATE = """<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>എൻ്റെ പാട്ടുടീച്ചർ · കർണ്ണാടക സംഗീത പരിശീലന സഹായി</title>
   <meta name="description" content="എൻ്റെ പാട്ടുടീച്ചർ: കർണ്ണാടക സംഗീത രാഗങ്ങളിലെ സ്വരങ്ങളും (സ, രി, ഗ, മ, പ, ധ, നി) ശ്രുതിയും താളവും പരിശീലിക്കാനും പാട്ടുകളിലെ രാഗം തിരിച്ചറിയാനുമുള്ള സംഗീത സഹായി." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2316213A'/%3E%3Crect x='10' y='9' width='44' height='4.5' rx='2' fill='%23E09F3E'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-family='Noto Serif Malayalam,Malayalam Sangam MN,Georgia,serif' font-size='30' font-weight='700' fill='%23FAF7F2'%3E%E0%B4%B0%3C/text%3E%3C/svg%3E" />
+  <!-- Tab icon: navy tile, amber bar and the letter ര. The letter is an outline (from Noto Serif Malayalam Bold, SIL OFL 1.1) so that it looks the same on every system; web/make_favicon.py draws it. -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2316213A'/%3E%3Crect x='10' y='9' width='44' height='4.5' rx='2' fill='%23E09F3E'/%3E%3Cpath d='M23.15 51.5Q21.69 51.5 20.11 50.43Q18.54 49.37 17.18 47.41Q15.82 45.45 14.97 42.72Q14.13 39.99 14.13 36.63Q14.13 31.28 16.4 27.44Q18.68 23.6 22.59 21.55Q26.5 19.5 31.28 19.5Q36.88 19.5 41.07 21.84Q45.25 24.19 47.56 28.31Q49.87 32.43 49.87 37.69Q49.87 41.83 48.32 44.92Q46.77 48.01 43.93 49.74Q41.09 51.47 37.18 51.47Q33.45 51.47 31.05 49.96Q28.65 48.46 27.5 45.76Q26.35 43.06 26.35 39.46Q26.35 35.43 27.57 32.22Q28.79 29 30.82 26.41Q32.84 23.82 35.27 21.75L37.97 24.04Q35.65 25.81 33.9 28.24Q32.15 30.66 31.18 33.54Q30.21 36.41 30.21 39.6Q30.21 43.23 31.53 45.33Q32.85 47.43 35.34 47.43Q36.97 47.43 38.11 46.46Q39.25 45.49 39.86 43.41Q40.46 41.32 40.46 38.03Q40.46 35.25 39.81 32.68Q39.16 30.1 37.84 28.03Q36.51 25.96 34.5 24.74Q32.48 23.52 29.71 23.52Q26.35 23.52 23.71 25.11Q21.07 26.69 19.54 29.63Q18.01 32.57 18.01 36.65Q18.01 41.3 20.07 44.73Q22.12 48.16 25.55 50.3Q25.19 50.81 24.63 51.15Q24.08 51.5 23.15 51.5Z' fill='%23FAF7F2'/%3E%3C/svg%3E" />
   <script>
     !function(){try{var t=localStorage.getItem('paattu_theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t);var l=localStorage.getItem('paattu_lang');if(l==='en'||l==='ml')document.documentElement.setAttribute('lang',l);}catch(_){}}();
   </script>
@@ -715,10 +716,12 @@ __APP_BODY_HTML__
         inTuneFramesCount: 0,
         totalVoicedFrames: 0,
 
-        // 60fps Live Pitch Point for Single-Ring Swara Clock (instant jump, no comet trail)
+        // 60fps Live Pitch Point for Single-Ring Swara Clock (instant jump; the notes it leaves
+        // behind fade out over the next few notes, see stepClockTrail)
         pitchHistory: [],
         clockSmoothedAngleRad: null,
         livePitchPoint: null,
+        clockTrail: createClockTrail(),
         clockHitNodes: [],
         clockZoom: 1,
         clockActiveTouch: false,
@@ -1330,8 +1333,8 @@ __APP_BODY_HTML__
       }
 
       /**
-       * Evaluates sungHz against the nearest swarasthana of the active Raga across octaves
-       * so any valid swara of the Raga sung in tune yields a green trace and ✅ badge.
+       * Evaluates sungHz against the nearest swarasthana of the raga on the dial across octaves
+       * so any valid swara of that raga sung in tune yields a green trace and ✅ badge.
        */
       function evaluatePitchAgainstRaga(sungHz, baseSaOverrideHz = null) {
         const nominalSaHz = baseSaOverrideHz || getBaseSaHz();
@@ -1350,7 +1353,7 @@ __APP_BODY_HTML__
           };
         }
 
-        const uniqueKeys = getUniqueRagaSwaraKeys().filter(k => k !== 'S_TOP');
+        const uniqueKeys = getClockPitchSwaraKeys();
         const octaveShifts = [-1200, 0, 1200];
         let bestDev = Infinity;
         let bestKey = 'S';
@@ -2923,6 +2926,7 @@ __APP_BODY_HTML__
         }
         state.livePitchPoint = null;
         state.clockSmoothedAngleRad = null;
+        resetClockTrail();
         if (renderAfter) {
           updateTransportUI();
           renderRagaDetectorUI();
@@ -4127,6 +4131,13 @@ __APP_BODY_HTML__
           nearestSwaraKey: evalRes.nearestSwaraKey,
           active: true
         };
+        if (state.phraseAudition && state.phraseAudition.active) {
+          // A phrase being auditioned is shown by its own ribbon on the dial: it leaves no trail
+          state.clockTrail.onNote = false;
+          state.clockTrail.lastAng = null;
+        } else {
+          stepClockTrail(state.clockTrail, nowMs, state.clockSmoothedAngleRad, devCents, normalizeClockSwaraKey(evalRes.nearestSwaraKey));
+        }
       }
 
       // =========================================================================
@@ -4151,6 +4162,29 @@ __APP_BODY_HTML__
 
       function normalizeClockSwaraKey(k) {
         return k === 'S_TOP' ? 'S' : k;
+      }
+
+      // One swara per position of the dial, for judging pitch while the dial shows no raga
+      const CLOCK_NEUTRAL_SWARA_KEYS = ['S', 'R1', 'R2', 'G2', 'G3', 'M1', 'M2', 'P', 'D1', 'D2', 'N2', 'N3'];
+      let clockPitchKeysCache = { ragaId: null, keys: null };
+
+      /**
+       * The swaras a live pitch is judged against: those of the raga on the dial. That is the
+       * selected raga, or the one the dial follows while a song is being identified (see
+       * getClockDisplayRaga). While the dial shows no raga at all, all 12 positions count.
+       */
+      function getClockPitchSwaraKeys() {
+        const raga = getClockDisplayRaga();
+        if (!raga) return CLOCK_NEUTRAL_SWARA_KEYS;
+        if (clockPitchKeysCache.ragaId !== raga.id) {
+          const keys = new Set(['S']);
+          [...raga.arohanam, ...raga.avarohanam].forEach(k => {
+            const key = normalizeClockSwaraKey(k);
+            if (SWARAS[key]) keys.add(key);
+          });
+          clockPitchKeysCache = { ragaId: raga.id, keys: [...keys] };
+        }
+        return clockPitchKeysCache.keys;
       }
 
       function hasDifferingAroAva(raga) {
@@ -4896,6 +4930,193 @@ __APP_BODY_HTML__
       let clockBackdropCanvas = null;
       let clockBackdropKey = '';
 
+      // ---- Note trail -------------------------------------------------------------------------
+      // In a song the pitch moves from swara to swara faster than the eye can follow one jumping
+      // bead. So the swaras it has just left stay on the dial for a while, each one fainter than
+      // the one after it: the note before the current one at 58%, the one before that at 32%,
+      // then 14%, and the fourth one back is gone. With no new note a past one keeps its strength
+      // for CLOCK_TRAIL_KEEP_MS and has faded out after CLOCK_TRAIL_GONE_MS.
+      //
+      // A "note" is one of the 12 positions of the dial that the pitch stays on:
+      //   - for CLOCK_TRAIL_MIN_HOLD_MS when it sits still (within CLOCK_TRAIL_STEADY_RAD) close to
+      //     the swara (within CLOCK_TRAIL_CENTRE_RAD on average), which is what a sung or played
+      //     note does;
+      //   - for CLOCK_TRAIL_UNSETTLED_HOLD_MS otherwise. Pitch that is moving, or sits between two
+      //     swaras, is usually on its way somewhere (a slide, the turn of an oscillation, or the
+      //     pitch tracker catching up after a leap), so it has to stay longer before it counts.
+      // Each note remembers
+      //   - where the pitch rested (its bead on the pitch orbit),
+      //   - how far it swung around that place, which is its gamakam, and how far it slid on the
+      //     way out when the pitch glided on instead of jumping (its arc),
+      //   - how far from the swara it was on average (in tune or not: its colour).
+      // Example: S held, then a slide up to G3, then a jump to P. The dial shows the live bead on
+      // P, a 58% bead on G3, and a 32% bead on S with an arc reaching from S to G3.
+      const CLOCK_TRAIL_MIN_HOLD_MS = 50;
+      const CLOCK_TRAIL_UNSETTLED_HOLD_MS = 120;
+      const CLOCK_TRAIL_CENTRE_RAD = (30 / 1200) * Math.PI * 2;
+      const CLOCK_TRAIL_STEADY_RAD = (40 / 1200) * Math.PI * 2;
+      const CLOCK_TRAIL_MAX_READING_GAP_MS = 34;   // one reading counts for at most this much hold (two frames)
+      const CLOCK_TRAIL_REJOIN_MS = 250;        // back on the same position this soon: still the same note
+      const CLOCK_TRAIL_GRACE_MS = 130;         // away from the note for less than this: an excursion, not yet a departure
+      const CLOCK_TRAIL_ALPHA_BY_AGE = [1, 0.58, 0.32, 0.14, 0];   // opacity 0, 1, 2, 3 and 4 notes ago
+      const CLOCK_TRAIL_STEP_EASE_MS = 90;      // how quickly a note eases one step down
+      const CLOCK_TRAIL_KEEP_MS = 1200;
+      const CLOCK_TRAIL_GONE_MS = 3500;
+      const CLOCK_TRAIL_GLIDE_RAD = (80 / 1200) * Math.PI * 2;   // a smaller move between two readings is a glide, a larger one a jump
+      const CLOCK_TRAIL_SWING_RELAX_MS = 700;   // the swing shown for the current note is that of the last moments
+      const CLOCK_TRAIL_MAX_NOTES = 6;
+
+      function createClockTrail() {
+        return { notes: [], pending: null, onNote: false, gliding: false, glideOff: 0, lastAng: null, lastMs: 0, easedMs: 0, frameKey: '' };
+      }
+
+      function resetClockTrail() {
+        const frameKey = state.clockTrail.frameKey;
+        state.clockTrail = createClockTrail();
+        state.clockTrail.frameKey = frameKey;
+      }
+
+      function wrapAngleDiff(rad) {
+        return Math.atan2(Math.sin(rad), Math.cos(rad));
+      }
+
+      /**
+       * Feeds one live pitch reading into the trail.
+       *   angRad    where the pitch bead is on the dial
+       *   devCents  how far the pitch is from the nearest swara of the raga
+       *   swaraKey  that swara (for example 'G3')
+       */
+      function stepClockTrail(trail, nowMs, angRad, devCents, swaraKey) {
+        const slotStep = (Math.PI * 2) / 12;
+        const slot = ((Math.round((angRad + Math.PI / 2) / slotStep) % 12) + 12) % 12;
+        const slotAng = -Math.PI / 2 + slot * slotStep;
+        const off = wrapAngleDiff(angRad - slotAng);
+        const hadReading = trail.lastAng !== null;
+        const dtMs = hadReading ? nowMs - trail.lastMs : 0;
+        const move = hadReading ? wrapAngleDiff(angRad - trail.lastAng) : 0;
+        const continuous = hadReading && dtMs < 120 && Math.abs(move) <= CLOCK_TRAIL_GLIDE_RAD;
+        trail.lastAng = angRad;
+        trail.lastMs = nowMs;
+
+        const head = trail.notes[0];
+        if (head && head.slot === slot && (nowMs - head.lastMs) <= CLOCK_TRAIL_REJOIN_MS) {
+          // On the current note (or back on it after an excursion)
+          const relax = 1 - Math.exp(-Math.max(0, dtMs) / CLOCK_TRAIL_SWING_RELAX_MS);
+          head.lo = Math.min(off, head.lo + (off - head.lo) * relax);
+          head.hi = Math.max(off, head.hi + (off - head.hi) * relax);
+          head.restSum += off;
+          head.restN++;
+          head.devSum += devCents;
+          head.devN++;
+          head.swaraKey = swaraKey;
+          head.lastMs = nowMs;
+          trail.pending = null;
+          trail.onNote = true;
+          trail.gliding = true;
+          trail.glideOff = off;
+          return;
+        }
+
+        // Somewhere else. A glide away from the note it was on lengthens that note's arc.
+        trail.onNote = false;
+        if (head && trail.gliding && continuous) {
+          trail.glideOff += move;
+          if (Math.abs(trail.glideOff) < Math.PI * 0.95) {
+            head.lo = Math.min(head.lo, trail.glideOff);
+            head.hi = Math.max(head.hi, trail.glideOff);
+          } else {
+            trail.gliding = false;
+          }
+        } else {
+          trail.gliding = false;
+        }
+
+        // How long the pitch has been seen on this position. Each reading adds the time since the
+        // one before it, but no more than two frames' worth: after a stall (a busy page, a gap in
+        // the audio) two readings far apart do not make a held note.
+        let pending = trail.pending;
+        if (!pending || pending.slot !== slot) {
+          pending = trail.pending = { slot, sinceMs: nowMs, heldMs: 0, lo: off, hi: off, offSum: 0, devSum: 0, n: 0, recent: [] };
+        } else {
+          pending.heldMs += Math.min(dtMs, CLOCK_TRAIL_MAX_READING_GAP_MS);
+        }
+        pending.lo = Math.min(pending.lo, off);
+        pending.hi = Math.max(pending.hi, off);
+        pending.offSum += off;
+        pending.devSum += devCents;
+        pending.n++;
+
+        // Settled: the readings of the last CLOCK_TRAIL_MIN_HOLD_MS sit still and close to the swara
+        const recent = pending.recent;
+        recent.push(nowMs, off);
+        while (recent.length > 2 && recent[0] < nowMs - CLOCK_TRAIL_MIN_HOLD_MS - 2) recent.splice(0, 2);
+        let recentLo = off;
+        let recentHi = off;
+        let recentAbsSum = 0;
+        for (let i = 1; i < recent.length; i += 2) {
+          recentLo = Math.min(recentLo, recent[i]);
+          recentHi = Math.max(recentHi, recent[i]);
+          recentAbsSum += Math.abs(recent[i]);
+        }
+        const recentCount = recent.length / 2;
+        const settled = recentCount >= 2
+          && (recentHi - recentLo) <= CLOCK_TRAIL_STEADY_RAD
+          && (recentAbsSum / recentCount) <= CLOCK_TRAIL_CENTRE_RAD;
+        if (pending.heldMs >= (settled ? CLOCK_TRAIL_MIN_HOLD_MS : CLOCK_TRAIL_UNSETTLED_HOLD_MS)) {
+          trail.notes.unshift({
+            slot, slotAng, lo: pending.lo, hi: pending.hi, restSum: pending.offSum, restN: pending.n,
+            devSum: pending.devSum, devN: pending.n, swaraKey, startMs: pending.sinceMs, lastMs: nowMs, shown: 0
+          });
+          if (trail.notes.length > CLOCK_TRAIL_MAX_NOTES) trail.notes.length = CLOCK_TRAIL_MAX_NOTES;
+          trail.pending = null;
+          trail.onNote = true;
+          trail.gliding = true;
+          trail.glideOff = off;
+        }
+      }
+
+      /**
+       * True once the pitch has left the newest note of the trail for good: it has been away for
+       * longer than an excursion (CLOCK_TRAIL_GRACE_MS), or it has stopped. Until then that note is
+       * still the current one.
+       */
+      function hasClockTrailLeftHead(trail, nowMs) {
+        return trail.notes.length > 0 && (nowMs - trail.notes[0].lastMs) > CLOCK_TRAIL_GRACE_MS;
+      }
+
+      /** Opacity of a trail note: stepped down by how many notes ago it was, then faded out by time. */
+      function getClockTrailNoteAlpha(note, nowMs) {
+        const steps = CLOCK_TRAIL_ALPHA_BY_AGE;
+        const pos = Math.max(0, Math.min(steps.length - 1, note.shown));
+        const i = Math.min(steps.length - 2, Math.floor(pos));
+        const byAge = steps[i] + (steps[i + 1] - steps[i]) * (pos - i);
+        const idleMs = nowMs - note.lastMs;
+        if (idleMs <= CLOCK_TRAIL_KEEP_MS) return byAge;
+        if (idleMs >= CLOCK_TRAIL_GONE_MS) return 0;
+        const u = (idleMs - CLOCK_TRAIL_KEEP_MS) / (CLOCK_TRAIL_GONE_MS - CLOCK_TRAIL_KEEP_MS);
+        return byAge * (1 - u * u * (3 - 2 * u));
+      }
+
+      /**
+       * Eases every trail note toward its place in the queue (0 = the current note, 1 = the one
+       * before it, and so on) and drops the notes that have faded out. Once per painted frame.
+       *   instant   no easing (reduced motion)
+       */
+      function easeClockTrail(trail, nowMs, instant) {
+        const dtMs = trail.easedMs ? Math.min(100, Math.max(0, nowMs - trail.easedMs)) : 16;
+        trail.easedMs = nowMs;
+        const k = instant ? 1 : 1 - Math.exp(-dtMs / CLOCK_TRAIL_STEP_EASE_MS);
+        const base = hasClockTrailLeftHead(trail, nowMs) ? 1 : 0;
+        for (let i = 0; i < trail.notes.length; i++) {
+          const n = trail.notes[i];
+          n.shown += (i + base - n.shown) * k;
+        }
+        // (a note fainter than 2% is not painted any more)
+        while (trail.notes.length > 0 && getClockTrailNoteAlpha(trail.notes[trail.notes.length - 1], nowMs) < 0.02) {
+          trail.notes.pop();
+        }
+      }
+
       /** True while something on the dial is moving, so that it needs a repaint on every frame. */
       function isClockInMotion(nowMs) {
         const rd = state.ragaDetect;
@@ -4903,6 +5124,7 @@ __APP_BODY_HTML__
         const pa = state.phraseAudition;
         return !!(
           (lp && lp.active && (nowMs - lp.time) < 180) ||
+          state.clockTrail.notes.length > 0 ||
           state.clockBloomStartMs ||
           Math.abs(state.clockPetalSpinRad || 0) > 0 ||
           (pa && pa.active) ||
@@ -5052,9 +5274,10 @@ __APP_BODY_HTML__
       /**
        * Single-Ring Architectural Swara Chakram (സ്വര ചക്രം):
        *   - One unified circle R carrying all 12 chromatic positions (16 Carnatic swaras)
-       *   - Zero outer bezel, zero watch ticks, zero rotating center clock hand, zero comet trail
+       *   - Zero outer bezel, zero watch ticks, zero rotating center clock hand
        *   - Symmetry axis drawn strictly inside R (the sole place symmetry axis appears)
-       *   - Instant-jump live pitch jewel + directional cent-error arc on inner orbit + live cent pill
+       *   - Instant-jump live pitch jewel + directional cent-error arc on the outer pitch orbit,
+       *     with the last few notes fading out behind it (see stepClockTrail)
        */
       function drawSwaraClockCanvas(nowMs) {
         const canvas = document.getElementById('swaraClockCanvas');
@@ -5235,6 +5458,23 @@ __APP_BODY_HTML__
 
         const lp = state.livePitchPoint;
         const isLiveActive = !!(lp && lp.active && (nowMs - lp.time) < 180);
+
+        // The note trail holds places on the dial: it starts afresh whenever the dial's Sa changes
+        const trail = state.clockTrail;
+        const trailFrameKey = `${getClockDialScale().id}|${state.temperament}`;
+        if (trail.frameKey !== trailFrameKey) {
+          resetClockTrail();
+          state.clockTrail.frameKey = trailFrameKey;
+        }
+        const trailNotes = state.clockTrail.notes;
+        easeClockTrail(state.clockTrail, nowMs, reducedMotion);
+        // The pitch bead is on the newest note of the trail right now
+        const trailOnNote = isLiveActive && state.clockTrail.onNote;
+        // That note shows a bead of its own once the live bead is off it: at once when the pitch
+        // jumped away or stopped. While the pitch glides away (an oscillation, a slide) the arc
+        // shows the way instead, and the bead follows when the pitch has left for good.
+        const trailHeadBead = !trailOnNote
+          && (!isLiveActive || !state.clockTrail.gliding || hasClockTrailLeftHead(state.clockTrail, nowMs));
 
         // Layer 0: Soft contact shadow + matte interior disc + ONE unified neutral circle stroke at R.
         // This backdrop changes only with the dial's size or the theme, so it is painted once into
@@ -5477,6 +5717,17 @@ __APP_BODY_HTML__
           ctx.restore();
         };
 
+        // Note trail on the nodes: a swara that was sung in tune keeps its in-tune look, fading,
+        // for the next few notes. Strength per swara key, 0 to 1. While the pitch is on a note,
+        // that node is drawn live instead (in tune at this very moment or not).
+        const trailGlowByKey = new Map();
+        trailNotes.forEach((n, i) => {
+          if (i === 0 && trailOnNote) return;
+          if (!n.swaraKey || Math.abs(n.devSum / n.devN) > tol) return;
+          const a = getClockTrailNoteAlpha(n, nowMs);
+          if (a >= 0.02 && a > (trailGlowByKey.get(n.swaraKey) || 0)) trailGlowByKey.set(n.swaraKey, a);
+        });
+
         // Layer 5: All 12 Swara Slots (16 Variants) centered directly on single circle R
         const hitNodes = [];
         ctx.textAlign = 'center';
@@ -5490,7 +5741,7 @@ __APP_BODY_HTML__
           if (s.variants.length === 1) {
             const v = s.variants[0];
             const isTonicSa = s.slot === 0;
-            const isHitInTune = (activeHitKey === v.key);
+            const isHitNow = (activeHitKey === v.key);
             const r = v.inRaga ? (isTonicSa ? saNodeR : nodeR) : inactiveR;
 
             hitNodes.push({ shape: 'circle', x: nx, y: ny, r: r + 5, swaraKey: v.key });
@@ -5503,77 +5754,103 @@ __APP_BODY_HTML__
               ctx.stroke();
             }
 
-            if (isHitInTune) {
-              ctx.beginPath();
-              ctx.arc(nx, ny, r + 4.5, 0, Math.PI * 2);
-              ctx.fillStyle = isLight ? 'rgba(21, 111, 75, 0.20)' : 'rgba(77, 212, 154, 0.24)';
-              ctx.fill();
-            }
-
             const circlePath = () => {
               ctx.beginPath();
               ctx.arc(nx, ny, r, 0, Math.PI * 2);
             };
 
-            if (isTonicSa) {
-              // Solid Brass anchor badge for Sa (turns solid Jade when sung in tune)
-              ctx.save();
-              ctx.shadowColor = isLight ? 'rgba(45, 31, 18, 0.14)' : 'rgba(0, 0, 0, 0.36)';
-              ctx.shadowBlur = 5;
-              ctx.shadowOffsetY = 1;
-              circlePath();
-              ctx.fillStyle = isHitInTune ? jadeColor : brassFill;
-              ctx.fill();
-              ctx.restore();
-            } else if (v.inRaga) {
-              ctx.save();
-              ctx.shadowColor = isLight ? 'rgba(45, 31, 18, 0.08)' : 'rgba(0, 0, 0, 0.28)';
-              ctx.shadowBlur = 4;
-              ctx.shadowOffsetY = 1;
-              circlePath();
-              ctx.fillStyle = cardSurface;
-              ctx.fill();
-              ctx.restore();
-
-              circlePath();
-              if (isHitInTune) {
-                ctx.fillStyle = isLight ? 'rgba(21, 111, 75, 0.16)' : 'rgba(77, 212, 154, 0.24)';
+            // Paints the node, either at rest or in its in-tune look. `overlay` is the second,
+            // translucent pass that fades the in-tune look out over a note just left (no shadow twice).
+            const paintNode = (isHitInTune, overlay) => {
+              if (isHitInTune && !(isTonicSa && overlay)) {
+                ctx.beginPath();
+                ctx.arc(nx, ny, r + 4.5, 0, Math.PI * 2);
+                ctx.fillStyle = isLight ? 'rgba(21, 111, 75, 0.20)' : 'rgba(77, 212, 154, 0.24)';
                 ctx.fill();
+              }
+
+              if (isTonicSa && overlay) {
+                // Sa fading out of its in-tune look keeps its brass face inside a jade ring
+                // (blending the solid jade badge into the brass one would pass through a muddy olive)
+                ctx.beginPath();
+                ctx.arc(nx, ny, r + 1.1 * sf, 0, Math.PI * 2);
                 ctx.strokeStyle = jadeColor;
-                ctx.lineWidth = 2.1;
+                ctx.lineWidth = 2.2 * sf;
                 ctx.stroke();
-              } else {
-                if (diffSeq && v.inAro && !v.inAva) {
-                  ctx.fillStyle = aroFill;
-                  ctx.fill();
-                } else if (diffSeq && !v.inAro && v.inAva) {
-                  ctx.fillStyle = avaFill;
-                  ctx.fill();
+                return;
+              }
+
+              if (isTonicSa) {
+                // Solid Brass anchor badge for Sa (turns solid Jade when sung in tune)
+                ctx.save();
+                ctx.shadowColor = isLight ? 'rgba(45, 31, 18, 0.14)' : 'rgba(0, 0, 0, 0.36)';
+                ctx.shadowBlur = 5;
+                ctx.shadowOffsetY = 1;
+                circlePath();
+                ctx.fillStyle = isHitInTune ? jadeColor : brassFill;
+                ctx.fill();
+                ctx.restore();
+              } else if (v.inRaga) {
+                ctx.save();
+                if (!overlay) {
+                  ctx.shadowColor = isLight ? 'rgba(45, 31, 18, 0.08)' : 'rgba(0, 0, 0, 0.28)';
+                  ctx.shadowBlur = 4;
+                  ctx.shadowOffsetY = 1;
                 }
+                circlePath();
+                ctx.fillStyle = cardSurface;
+                ctx.fill();
+                ctx.restore();
+
+                circlePath();
+                if (isHitInTune) {
+                  ctx.fillStyle = isLight ? 'rgba(21, 111, 75, 0.16)' : 'rgba(77, 212, 154, 0.24)';
+                  ctx.fill();
+                  ctx.strokeStyle = jadeColor;
+                  ctx.lineWidth = 2.1;
+                  ctx.stroke();
+                } else {
+                  if (diffSeq && v.inAro && !v.inAva) {
+                    ctx.fillStyle = aroFill;
+                    ctx.fill();
+                  } else if (diffSeq && !v.inAro && v.inAva) {
+                    ctx.fillStyle = avaFill;
+                    ctx.fill();
+                  }
+                  strokeVariantRim(circlePath, v);
+                }
+              } else {
+                circlePath();
+                ctx.fillStyle = inactiveFill;
+                ctx.fill();
                 strokeVariantRim(circlePath, v);
               }
-            } else {
-              circlePath();
-              ctx.fillStyle = inactiveFill;
-              ctx.fill();
-              strokeVariantRim(circlePath, v);
-            }
 
-            const fontSize = v.inRaga
-              ? Math.round((isTonicSa ? 12.6 : 10.6) * sf * nodeShrink * 10) / 10
-              : Math.round(8.8 * sf * nodeShrink * 10) / 10;
-            ctx.font = `${v.inRaga ? 700 : 500} ${fontSize}px ${uiFont}`;
+              const fontSize = v.inRaga
+                ? Math.round((isTonicSa ? 12.6 : 10.6) * sf * nodeShrink * 10) / 10
+                : Math.round(8.8 * sf * nodeShrink * 10) / 10;
+              ctx.font = `${v.inRaga ? 700 : 500} ${fontSize}px ${uiFont}`;
 
-            if (isTonicSa) {
-              ctx.fillStyle = isHitInTune ? jadeFillText : brassFillText;
-            } else {
-              ctx.fillStyle = isHitInTune
-                ? jadeColor
-                : (v.inRaga
-                    ? (isLight ? '#1F1711' : '#F5ECE2')
-                    : (isLight ? 'rgba(92, 79, 67, 0.56)' : 'rgba(190, 176, 162, 0.60)'));
+              if (isTonicSa) {
+                ctx.fillStyle = isHitInTune ? jadeFillText : brassFillText;
+              } else {
+                ctx.fillStyle = isHitInTune
+                  ? jadeColor
+                  : (v.inRaga
+                      ? (isLight ? '#1F1711' : '#F5ECE2')
+                      : (isLight ? 'rgba(92, 79, 67, 0.56)' : 'rgba(190, 176, 162, 0.60)'));
+              }
+              ctx.fillText(getSwaraVariant(v.key), nx, ny + 0.5);
+            };
+
+            paintNode(isHitNow, false);
+            const trailGlow = isHitNow ? 0 : (trailGlowByKey.get(v.key) || 0);
+            if (trailGlow > 0) {
+              ctx.save();
+              ctx.globalAlpha = trailGlow;
+              paintNode(true, true);
+              ctx.restore();
             }
-            ctx.fillText(getSwaraVariant(v.key), nx, ny + 0.5);
           } else {
             const x0 = nx - pillW * 0.5;
             const y0 = ny - pillH * 0.5;
@@ -5602,7 +5879,7 @@ __APP_BODY_HTML__
             s.variants.forEach((v, halfIdx) => {
               const hx0 = halfIdx === 0 ? x0 : nx;
               const hxCenter = hx0 + halfW * 0.5 + (halfIdx === 0 ? 0.6 : -0.6);
-              const isHitInTune = (activeHitKey === v.key);
+              const isHitNow = (activeHitKey === v.key);
 
               hitNodes.push({
                 shape: 'rect',
@@ -5613,51 +5890,63 @@ __APP_BODY_HTML__
                 swaraKey: v.key
               });
 
-              ctx.save();
-              ctx.beginPath();
-              ctx.rect(hx0 - (halfIdx === 0 ? 5 : 0), y0 - 5, halfW + 5, pillH + 10);
-              ctx.clip();
+              // Paints this half, either at rest or in its in-tune look (see paintNode above)
+              const paintHalf = (isHitInTune) => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(hx0 - (halfIdx === 0 ? 5 : 0), y0 - 5, halfW + 5, pillH + 10);
+                ctx.clip();
 
-              if (isHitInTune) {
-                traceRoundedStadiumPath(ctx, x0 - 2.5, y0 - 2.5, pillW + 5, pillH + 5, pillR + 2.5);
-                ctx.fillStyle = isLight ? 'rgba(21, 111, 75, 0.20)' : 'rgba(77, 212, 154, 0.24)';
-                ctx.fill();
-              }
+                if (isHitInTune) {
+                  traceRoundedStadiumPath(ctx, x0 - 2.5, y0 - 2.5, pillW + 5, pillH + 5, pillR + 2.5);
+                  ctx.fillStyle = isLight ? 'rgba(21, 111, 75, 0.20)' : 'rgba(77, 212, 154, 0.24)';
+                  ctx.fill();
+                }
 
-              // Fill each clipped half independently so the unused variant stays visually recessed
-              fullStadiumPath();
-              ctx.fillStyle = v.inRaga ? cardSurface : inactiveFill;
-              ctx.fill();
-
-              if (isHitInTune || (v.inRaga && diffSeq && (v.inAro !== v.inAva))) {
+                // Fill each clipped half independently so the unused variant stays visually recessed
                 fullStadiumPath();
+                ctx.fillStyle = v.inRaga ? cardSurface : inactiveFill;
+                ctx.fill();
+
+                if (isHitInTune || (v.inRaga && diffSeq && (v.inAro !== v.inAva))) {
+                  fullStadiumPath();
+                  ctx.fillStyle = isHitInTune
+                    ? (isLight ? 'rgba(21, 111, 75, 0.16)' : 'rgba(77, 212, 154, 0.24)')
+                    : (v.inAro && !v.inAva ? aroFill : avaFill);
+                  ctx.fill();
+                }
+
+                if (isHitInTune) {
+                  fullStadiumPath();
+                  ctx.strokeStyle = jadeColor;
+                  ctx.lineWidth = 2.0;
+                  ctx.stroke();
+                } else {
+                  strokeVariantRim(fullStadiumPath, v);
+                }
+                ctx.restore();
+
+                ctx.font = v.inRaga
+                  ? `700 ${Math.round(9.4 * sf * nodeShrink * 10) / 10}px ${uiFont}`
+                  : `500 ${Math.round(8.2 * sf * nodeShrink * 10) / 10}px ${uiFont}`;
+
                 ctx.fillStyle = isHitInTune
-                  ? (isLight ? 'rgba(21, 111, 75, 0.16)' : 'rgba(77, 212, 154, 0.24)')
-                  : (v.inAro && !v.inAva ? aroFill : avaFill);
-                ctx.fill();
+                  ? jadeColor
+                  : (v.inRaga
+                      ? (isLight ? '#1F1711' : '#F5ECE2')
+                      : (isLight ? 'rgba(92, 79, 67, 0.56)' : 'rgba(190, 176, 162, 0.60)'));
+
+                ctx.fillText(getSwaraVariant(v.key), hxCenter, ny + 0.5);
+              };
+
+              paintHalf(isHitNow);
+              const trailGlow = isHitNow ? 0 : (trailGlowByKey.get(v.key) || 0);
+              if (trailGlow > 0) {
+                ctx.save();
+                ctx.globalAlpha = trailGlow;
+                paintHalf(true);
+                ctx.restore();
               }
-
-              if (isHitInTune) {
-                fullStadiumPath();
-                ctx.strokeStyle = jadeColor;
-                ctx.lineWidth = 2.0;
-                ctx.stroke();
-              } else {
-                strokeVariantRim(fullStadiumPath, v);
-              }
-              ctx.restore();
-
-              ctx.font = v.inRaga
-                ? `700 ${Math.round(9.4 * sf * nodeShrink * 10) / 10}px ${uiFont}`
-                : `500 ${Math.round(8.2 * sf * nodeShrink * 10) / 10}px ${uiFont}`;
-
-              ctx.fillStyle = isHitInTune
-                ? jadeColor
-                : (v.inRaga
-                    ? (isLight ? '#1F1711' : '#F5ECE2')
-                    : (isLight ? 'rgba(92, 79, 67, 0.56)' : 'rgba(190, 176, 162, 0.60)'));
-
-              ctx.fillText(getSwaraVariant(v.key), hxCenter, ny + 0.5);
             });
 
             const activeSplitVar = (s.variants[0].inRaga !== s.variants[1].inRaga)
@@ -5678,6 +5967,40 @@ __APP_BODY_HTML__
         });
 
         state.clockHitNodes = hitNodes;
+
+        // Layer 6a: Note trail on the pitch orbit (see stepClockTrail). Each of the last few notes
+        // leaves a bead where the pitch rested and an arc over what it swept: its gamakam, or its
+        // slide into the next note. Oldest first, so that the newer ones are painted on top.
+        if (trailNotes.length > 0) {
+          ctx.save();
+          ctx.lineCap = 'round';
+          for (let i = trailNotes.length - 1; i >= 0; i--) {
+            const n = trailNotes[i];
+            const noteAlpha = getClockTrailNoteAlpha(n, nowMs);
+            if (noteAlpha < 0.02) continue;
+            const meanDev = Math.abs(n.devSum / n.devN);
+            const noteColor = meanDev <= tol ? jadeColor : (meanDev <= tol * 1.85 ? ochreColor : terraColor);
+
+            if (n.hi - n.lo > 0.02) {
+              ctx.globalAlpha = noteAlpha * 0.5;
+              ctx.beginPath();
+              ctx.arc(cx, cy, rPitch, n.slotAng + n.lo, n.slotAng + n.hi);
+              ctx.strokeStyle = noteColor;
+              ctx.lineWidth = 2.6;
+              ctx.stroke();
+            }
+            if (i > 0 || trailHeadBead) {
+              const restAng = n.slotAng + n.restSum / n.restN;
+              ctx.globalAlpha = noteAlpha;
+              ctx.beginPath();
+              ctx.arc(cx + Math.cos(restAng) * rPitch, cy + Math.sin(restAng) * rPitch,
+                pitchBeadR * (1 - 0.11 * Math.min(3, n.shown)), 0, Math.PI * 2);
+              ctx.fillStyle = noteColor;
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
 
         // Layer 6: Instant-Jump Live Pitch Jewel + Cent-Error Arc orbiting outside the Swara Chakram (no rotating hand)
         if (isLiveActive && state.clockSmoothedAngleRad !== null) {
