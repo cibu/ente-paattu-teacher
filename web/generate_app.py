@@ -721,6 +721,7 @@ __APP_BODY_HTML__
         pitchHistory: [],
         clockSmoothedAngleRad: null,
         livePitchPoint: null,
+        shownPlayedHz: null,          // pitch of the played note that the dial shows (see tickLoop)
         clockTrail: createClockTrail(),
         clockHitNodes: [],
         clockZoom: 1,
@@ -4932,10 +4933,12 @@ __APP_BODY_HTML__
 
       // ---- Note trail -------------------------------------------------------------------------
       // In a song the pitch moves from swara to swara faster than the eye can follow one jumping
-      // bead. So the swaras it has just left stay on the dial for a while, each one fainter than
-      // the one after it: the note before the current one at 58%, the one before that at 32%,
-      // then 14%, and the fourth one back is gone. With no new note a past one keeps its strength
-      // for CLOCK_TRAIL_KEEP_MS and has faded out after CLOCK_TRAIL_GONE_MS.
+      // bead. So the swaras it has just left stay on the dial for a while, much fainter than the
+      // current one and with a smaller bead, each one fainter and smaller than the one after it:
+      // the note before the current one at 34% strength with a bead 60% as wide, the one before
+      // that at 21% and 50%, then 12% and 42%, and the fourth one back is gone. With no new note
+      // a past one keeps its strength for CLOCK_TRAIL_KEEP_MS and has faded out after
+      // CLOCK_TRAIL_GONE_MS.
       //
       // A "note" is one of the 12 positions of the dial that the pitch stays on:
       //   - for CLOCK_TRAIL_MIN_HOLD_MS when it sits still (within CLOCK_TRAIL_STEADY_RAD) close to
@@ -4950,24 +4953,50 @@ __APP_BODY_HTML__
       //     way out when the pitch glided on instead of jumping (its arc),
       //   - how far from the swara it was on average (in tune or not: its colour).
       // Example: S held, then a slide up to G3, then a jump to P. The dial shows the live bead on
-      // P, a 58% bead on G3, and a 32% bead on S with an arc reaching from S to G3.
+      // P, a small bead at 34% on G3, and a smaller one at 21% on S with an arc reaching from S to G3.
       const CLOCK_TRAIL_MIN_HOLD_MS = 50;
       const CLOCK_TRAIL_UNSETTLED_HOLD_MS = 120;
       const CLOCK_TRAIL_CENTRE_RAD = (30 / 1200) * Math.PI * 2;
       const CLOCK_TRAIL_STEADY_RAD = (40 / 1200) * Math.PI * 2;
-      const CLOCK_TRAIL_MAX_READING_GAP_MS = 34;   // one reading counts for at most this much hold (two frames)
+      // One reading counts for at most CLOCK_TRAIL_MAX_READING_GAP_MS of hold, and "sits still" is
+      // judged over the readings of the last CLOCK_TRAIL_SETTLE_WINDOW_MS. These suit a screen
+      // that updates 20 times a second or more; below that, quick notes drop out of the trail.
+      // Tried and not kept (ui_audit/sim_trail.js): 70 and 72 ms. A steady 15-updates-a-second
+      // screen then keeps 12 of 13 notes of a quick melody instead of 4, but with irregular frame
+      // timing, which is the usual case, notes that were not sung rise from 15 to 26 of about 530
+      // and a slide is drawn whole in 28 of 40 runs instead of 36.
+      const CLOCK_TRAIL_MAX_READING_GAP_MS = 34;
+      const CLOCK_TRAIL_SETTLE_WINDOW_MS = 52;
       const CLOCK_TRAIL_REJOIN_MS = 250;        // back on the same position this soon: still the same note
       const CLOCK_TRAIL_GRACE_MS = 130;         // away from the note for less than this: an excursion, not yet a departure
-      const CLOCK_TRAIL_ALPHA_BY_AGE = [1, 0.58, 0.32, 0.14, 0];   // opacity 0, 1, 2, 3 and 4 notes ago
-      const CLOCK_TRAIL_STEP_EASE_MS = 90;      // how quickly a note eases one step down
+      // Strength (opacity) and bead width 0, 1, 2, 3 and 4 notes ago. Only the current note is
+      // strong: the one before it is a third as strong and its bead 60% as wide.
+      const CLOCK_TRAIL_ALPHA_BY_AGE = [1, 0.34, 0.21, 0.12, 0];
+      const CLOCK_TRAIL_SIZE_BY_AGE = [1, 0.60, 0.50, 0.42, 0.36];
+      const CLOCK_TRAIL_ARC_STRENGTH = 0.6;     // an arc is this strong compared with its note's bead
+      const CLOCK_TRAIL_STEP_EASE_MS = 35;      // how quickly a note eases one step down
       const CLOCK_TRAIL_KEEP_MS = 1200;
       const CLOCK_TRAIL_GONE_MS = 3500;
-      const CLOCK_TRAIL_GLIDE_RAD = (80 / 1200) * Math.PI * 2;   // a smaller move between two readings is a glide, a larger one a jump
+      // A glide or a jump? A move of up to 80 cents between two readings is a glide. A larger step
+      // is a jump, unless the readings on the way show a slide all the same: at least two
+      // different pitches between the two notes, each further along than the one before, and
+      // none of them held (see isClockTrailTransitSlide). That second test keeps slides whole when
+      // frames are dropped: the smoothed pitch then moves in a few large steps instead of many
+      // small ones. (ui_audit/sim_trail.js --seeds=40, a 300-cent slide under irregular frame
+      // timing: by the step size alone 26 of 40 runs took it for a jump, with this test 4 of 40.)
+      const CLOCK_TRAIL_GLIDE_RAD = (80 / 1200) * Math.PI * 2;
+      const CLOCK_TRAIL_SLIDE_STEP_RAD = (15 / 1200) * Math.PI * 2;   // two pitches on the way differ by more than this
+      const CLOCK_TRAIL_SLIDE_DWELL_MS = 60;    // a pitch on the way held this long is a stop, so not a slide
+      const CLOCK_TRAIL_MAX_TRANSIT = 48;       // readings remembered between two notes
       const CLOCK_TRAIL_SWING_RELAX_MS = 700;   // the swing shown for the current note is that of the last moments
       const CLOCK_TRAIL_MAX_NOTES = 6;
 
       function createClockTrail() {
-        return { notes: [], pending: null, onNote: false, gliding: false, glideOff: 0, lastAng: null, lastMs: 0, easedMs: 0, frameKey: '' };
+        // gliding: the pitch has not jumped since it was last on the newest note
+        // glideOff: where it is now, measured from that note's place along the way it went
+        // transit: the same, with the time, for every reading since it left that note, as a flat
+        //          list [where, when, where, when, ...] (null when that is not known)
+        return { notes: [], pending: null, onNote: false, gliding: false, glideOff: 0, transit: null, lastAng: null, lastMs: 0, easedMs: 0, frameKey: '' };
       }
 
       function resetClockTrail() {
@@ -4994,7 +5023,7 @@ __APP_BODY_HTML__
         const hadReading = trail.lastAng !== null;
         const dtMs = hadReading ? nowMs - trail.lastMs : 0;
         const move = hadReading ? wrapAngleDiff(angRad - trail.lastAng) : 0;
-        const continuous = hadReading && dtMs < 120 && Math.abs(move) <= CLOCK_TRAIL_GLIDE_RAD;
+        const chained = hadReading && dtMs < 120;    // this reading follows straight on the one before
         trail.lastAng = angRad;
         trail.lastMs = nowMs;
 
@@ -5014,26 +5043,29 @@ __APP_BODY_HTML__
           trail.onNote = true;
           trail.gliding = true;
           trail.glideOff = off;
+          trail.transit = [];
           return;
         }
 
-        // Somewhere else. A glide away from the note it was on lengthens that note's arc.
+        // Somewhere else: on the way from the newest note to wherever the pitch settles next.
+        // While it glides, or once the way it went shows a slide, that note's arc follows it.
         trail.onNote = false;
-        if (head && trail.gliding && continuous) {
+        if (head && trail.transit && chained && Math.abs(trail.glideOff + move) < Math.PI * 0.95) {
           trail.glideOff += move;
-          if (Math.abs(trail.glideOff) < Math.PI * 0.95) {
+          if (Math.abs(move) > CLOCK_TRAIL_GLIDE_RAD) trail.gliding = false;
+          if (trail.gliding || isClockTrailTransitSlide(trail.transit, trail.glideOff)) {
             head.lo = Math.min(head.lo, trail.glideOff);
             head.hi = Math.max(head.hi, trail.glideOff);
-          } else {
-            trail.gliding = false;
           }
+          if (trail.transit.length < CLOCK_TRAIL_MAX_TRANSIT * 2) trail.transit.push(trail.glideOff, nowMs);
         } else {
           trail.gliding = false;
+          trail.transit = null;
         }
 
         // How long the pitch has been seen on this position. Each reading adds the time since the
-        // one before it, but no more than two frames' worth: after a stall (a busy page, a gap in
-        // the audio) two readings far apart do not make a held note.
+        // one before it, but no more than CLOCK_TRAIL_MAX_READING_GAP_MS: after a stall (a busy
+        // page, a gap in the audio) two readings far apart do not make a held note.
         let pending = trail.pending;
         if (!pending || pending.slot !== slot) {
           pending = trail.pending = { slot, sinceMs: nowMs, heldMs: 0, lo: off, hi: off, offSum: 0, devSum: 0, n: 0, recent: [] };
@@ -5046,10 +5078,11 @@ __APP_BODY_HTML__
         pending.devSum += devCents;
         pending.n++;
 
-        // Settled: the readings of the last CLOCK_TRAIL_MIN_HOLD_MS sit still and close to the swara
+        // Settled: the readings of the last CLOCK_TRAIL_SETTLE_WINDOW_MS (two of them at least)
+        // sit still and close to the swara
         const recent = pending.recent;
         recent.push(nowMs, off);
-        while (recent.length > 2 && recent[0] < nowMs - CLOCK_TRAIL_MIN_HOLD_MS - 2) recent.splice(0, 2);
+        while (recent.length > 2 && recent[0] < nowMs - CLOCK_TRAIL_SETTLE_WINDOW_MS) recent.splice(0, 2);
         let recentLo = off;
         let recentHi = off;
         let recentAbsSum = 0;
@@ -5072,24 +5105,82 @@ __APP_BODY_HTML__
           trail.onNote = true;
           trail.gliding = true;
           trail.glideOff = off;
+          trail.transit = [];
         }
       }
 
       /**
-       * True once the pitch has left the newest note of the trail for good: it has been away for
-       * longer than an excursion (CLOCK_TRAIL_GRACE_MS), or it has stopped. Until then that note is
-       * still the current one.
+       * True when the readings since the pitch left a note show a slide rather than a jump: at
+       * least two different pitches on the way to where it is now, each further along than the
+       * one before, and none of them held.
+       *   transit  where and when the earlier readings were: [where, when, where, when, ...],
+       *            "where" measured from the note's place, oldest first
+       *   nowOff   where the pitch is now, measured the same way
+       * Examples, from G3 (0) on the way to P (300 cents):
+       *   155, 173, 230 a frame or two apart          a slide
+       *   58, 58, 58                                  a jump (after a jump the pitch reading may hang
+       *                                               on one in-between value for a few frames)
+       *   200 held for 160 ms, then 300               a jump from a note in between that was too
+       *                                               short to be kept (here D2), not a slide from G3
+       */
+      function isClockTrailTransitSlide(transit, nowOff) {
+        const dir = Math.sign(nowOff);
+        const reach = Math.abs(nowOff);
+        let last = Math.PI / 12;      // the pitches on the way lie outside the note's own position
+        let onTheWay = 0;
+        let runStart = null;          // first of the readings that stayed on one pitch on the way
+        let runSinceMs = 0;
+        for (let i = 0; i < transit.length; i += 2) {
+          const along = transit[i] * dir;
+          const atMs = transit[i + 1];
+          if (along < last - CLOCK_TRAIL_SLIDE_STEP_RAD) return false;                 // it turned back
+          if (along <= Math.PI / 12 || along >= reach - CLOCK_TRAIL_SLIDE_STEP_RAD) continue;   // not on the way
+          if (runStart !== null && Math.abs(along - runStart) <= CLOCK_TRAIL_SLIDE_STEP_RAD) {
+            if (atMs - runSinceMs >= CLOCK_TRAIL_SLIDE_DWELL_MS) return false;          // it stopped there
+          } else {
+            runStart = along;
+            runSinceMs = atMs;
+          }
+          if (along > last + CLOCK_TRAIL_SLIDE_STEP_RAD) {
+            onTheWay++;
+            last = along;
+          }
+        }
+        return onTheWay >= 2;
+      }
+
+      /**
+       * True once the pitch has left the newest note of the trail for good: there has been no
+       * reading on it for longer than an excursion takes (CLOCK_TRAIL_GRACE_MS). Until then the
+       * notes before it keep their places.
        */
       function hasClockTrailLeftHead(trail, nowMs) {
         return trail.notes.length > 0 && (nowMs - trail.notes[0].lastMs) > CLOCK_TRAIL_GRACE_MS;
       }
 
+      /**
+       * True when the newest note of the trail is drawn as a past note, with a bead of its own:
+       * the pitch has left it for good, or has stopped, or has jumped away from it. While the
+       * pitch only glides away (an oscillation, a slide) the note stays the current one: its arc
+       * shows the way, and its bead follows when the pitch has left for good.
+       *   live   the live pitch bead is showing
+       */
+      function isClockTrailHeadReleased(trail, nowMs, live) {
+        if (trail.notes.length === 0) return false;
+        if (hasClockTrailLeftHead(trail, nowMs) || !live) return true;
+        return !trail.onNote && !trail.gliding;
+      }
+
+      /** Value of a by-age table (strength or bead width) at a note's eased place in the queue. */
+      function clockTrailByAge(table, place) {
+        const pos = Math.max(0, Math.min(table.length - 1, place));
+        const i = Math.min(table.length - 2, Math.floor(pos));
+        return table[i] + (table[i + 1] - table[i]) * (pos - i);
+      }
+
       /** Opacity of a trail note: stepped down by how many notes ago it was, then faded out by time. */
       function getClockTrailNoteAlpha(note, nowMs) {
-        const steps = CLOCK_TRAIL_ALPHA_BY_AGE;
-        const pos = Math.max(0, Math.min(steps.length - 1, note.shown));
-        const i = Math.min(steps.length - 2, Math.floor(pos));
-        const byAge = steps[i] + (steps[i + 1] - steps[i]) * (pos - i);
+        const byAge = clockTrailByAge(CLOCK_TRAIL_ALPHA_BY_AGE, note.shown);
         const idleMs = nowMs - note.lastMs;
         if (idleMs <= CLOCK_TRAIL_KEEP_MS) return byAge;
         if (idleMs >= CLOCK_TRAIL_GONE_MS) return 0;
@@ -5097,19 +5188,29 @@ __APP_BODY_HTML__
         return byAge * (1 - u * u * (3 - 2 * u));
       }
 
+      /** Width of a trail note's bead as a share of the live bead's, by how many notes ago it was. */
+      function getClockTrailNoteSize(note) {
+        return clockTrailByAge(CLOCK_TRAIL_SIZE_BY_AGE, note.shown);
+      }
+
       /**
        * Eases every trail note toward its place in the queue (0 = the current note, 1 = the one
        * before it, and so on) and drops the notes that have faded out. Once per painted frame.
+       * The newest note takes place 1 as soon as it is drawn as a past note (so it turns faint and
+       * small at once when the pitch jumps away); the older ones move down one place when the
+       * pitch has left it for good, or when the next note has been made.
+       *   live      the live pitch bead is showing
        *   instant   no easing (reduced motion)
        */
-      function easeClockTrail(trail, nowMs, instant) {
+      function easeClockTrail(trail, nowMs, live, instant) {
         const dtMs = trail.easedMs ? Math.min(100, Math.max(0, nowMs - trail.easedMs)) : 16;
         trail.easedMs = nowMs;
         const k = instant ? 1 : 1 - Math.exp(-dtMs / CLOCK_TRAIL_STEP_EASE_MS);
         const base = hasClockTrailLeftHead(trail, nowMs) ? 1 : 0;
+        const headPlace = isClockTrailHeadReleased(trail, nowMs, live) ? 1 : 0;
         for (let i = 0; i < trail.notes.length; i++) {
           const n = trail.notes[i];
-          n.shown += (i + base - n.shown) * k;
+          n.shown += ((i === 0 ? headPlace : i + base) - n.shown) * k;
         }
         // (a note fainter than 2% is not painted any more)
         while (trail.notes.length > 0 && getClockTrailNoteAlpha(trail.notes[trail.notes.length - 1], nowMs) < 0.02) {
@@ -5467,14 +5568,11 @@ __APP_BODY_HTML__
           state.clockTrail.frameKey = trailFrameKey;
         }
         const trailNotes = state.clockTrail.notes;
-        easeClockTrail(state.clockTrail, nowMs, reducedMotion);
+        easeClockTrail(state.clockTrail, nowMs, isLiveActive, reducedMotion);
         // The pitch bead is on the newest note of the trail right now
         const trailOnNote = isLiveActive && state.clockTrail.onNote;
-        // That note shows a bead of its own once the live bead is off it: at once when the pitch
-        // jumped away or stopped. While the pitch glides away (an oscillation, a slide) the arc
-        // shows the way instead, and the bead follows when the pitch has left for good.
-        const trailHeadBead = !trailOnNote
-          && (!isLiveActive || !state.clockTrail.gliding || hasClockTrailLeftHead(state.clockTrail, nowMs));
+        // That note is drawn as a past note, with a bead of its own
+        const trailHeadBead = isClockTrailHeadReleased(state.clockTrail, nowMs, isLiveActive);
 
         // Layer 0: Soft contact shadow + matte interior disc + ONE unified neutral circle stroke at R.
         // This backdrop changes only with the dial's size or the theme, so it is painted once into
@@ -5981,12 +6079,14 @@ __APP_BODY_HTML__
             const meanDev = Math.abs(n.devSum / n.devN);
             const noteColor = meanDev <= tol ? jadeColor : (meanDev <= tol * 1.85 ? ochreColor : terraColor);
 
+            // A past note is drawn smaller as well as fainter: its bead, and its arc a little thinner
+            const noteSize = getClockTrailNoteSize(n);
             if (n.hi - n.lo > 0.02) {
-              ctx.globalAlpha = noteAlpha * 0.5;
+              ctx.globalAlpha = noteAlpha * CLOCK_TRAIL_ARC_STRENGTH;
               ctx.beginPath();
               ctx.arc(cx, cy, rPitch, n.slotAng + n.lo, n.slotAng + n.hi);
               ctx.strokeStyle = noteColor;
-              ctx.lineWidth = 2.6;
+              ctx.lineWidth = 2.6 * (0.55 + 0.45 * noteSize);
               ctx.stroke();
             }
             if (i > 0 || trailHeadBead) {
@@ -5994,7 +6094,7 @@ __APP_BODY_HTML__
               ctx.globalAlpha = noteAlpha;
               ctx.beginPath();
               ctx.arc(cx + Math.cos(restAng) * rPitch, cy + Math.sin(restAng) * rPitch,
-                pitchBeadR * (1 - 0.11 * Math.min(3, n.shown)), 0, Math.PI * 2);
+                pitchBeadR * noteSize, 0, Math.PI * 2);
               ctx.fillStyle = noteColor;
               ctx.fill();
             }
@@ -8958,11 +9058,25 @@ __RD_ENGINE_JS__
           didPlotLead = !!stepRagaDetectorLive(nowMs, dtSec, !detected && rd.isOpen);
         }
 
-        if (!detected && !didPlotLead && state.sustainedNote) {
+        // A played note (Varisai, a tapped swara) is exact, so it is shown without the smoothing
+        // that detected pitch gets: the bead, its colour and the swara it is judged against all
+        // change on the same frame. (With the smoothing, the first two frames of every new note
+        // showed the old pitch judged against the new swara: a red flash of the bead, and in the
+        // note trail the old note took over the new swara's name.)
+        const showsPlayedNote = !detected && !didPlotLead && !!state.sustainedNote;
+        if (showsPlayedNote) {
+          if (state.shownPlayedHz !== state.sustainedNote.freqHz) {
+            state.shownPlayedHz = state.sustainedNote.freqHz;
+            state.recentPitchesHz = [];
+            state.smoothedFreqHz = null;
+          }
           processDetectedPitch(state.sustainedNote.freqHz, 0.99, dtSec, nowMs, true);
-        } else if (!detected && !didPlotLead) {
-          state.livePitchPoint = null;
-          state.clockSmoothedAngleRad = null;
+        } else {
+          state.shownPlayedHz = null;
+          if (!detected && !didPlotLead) {
+            state.livePitchPoint = null;
+            state.clockSmoothedAngleRad = null;
+          }
         }
 
         if (
