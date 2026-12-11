@@ -546,7 +546,7 @@
       opacity: 0.8;
     }
 
-    /* Pause appears beside Mic / Tab only while listening (its slot is always reserved) */
+    /* Round transport button: Pause, shown beside Reset at the dial only while listening */
     .btn-transport {
       width: var(--ctl-h);
       height: var(--ctl-h);
@@ -1208,25 +1208,35 @@
       flex-shrink: 0;
     }
 
-    /* Reset sits in the dial's empty bottom-right corner while listening */
-    .rd-mini-btn.clock-reset-btn {
+    /* Pause and Reset sit side by side in the dial's empty bottom-right corner while listening */
+    .clock-session-btns {
       display: none;
       position: absolute;
       right: 0;
       bottom: 0;
       z-index: 3;
+      align-items: center;
+      gap: 6px;
+    }
+
+    body[data-pane="detective"] .clock-session-btns,
+    body[data-transport="recording"] .clock-session-btns,
+    body[data-transport="record_paused"] .clock-session-btns {
+      display: inline-flex;
+    }
+
+    .clock-session-btns .btn-transport {
+      width: 30px;
+      height: 30px;
+    }
+
+    .rd-mini-btn.clock-reset-btn {
       height: 30px;
       padding: 0 10px;
       border-color: var(--border-hairline);
       border-radius: var(--radius-pill);
       box-shadow: var(--shadow-xs);
       color: var(--text-secondary);
-    }
-
-    body[data-pane="detective"] .rd-mini-btn.clock-reset-btn,
-    body[data-transport="recording"] .rd-mini-btn.clock-reset-btn,
-    body[data-transport="record_paused"] .rd-mini-btn.clock-reset-btn {
-      display: inline-flex;
     }
 
     /* Identified swara set (listening only), directly above arohanam / avarohanam */
@@ -2810,7 +2820,10 @@
 
     .rd-autopause-banner {
       position: absolute;
-      inset: 0;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      max-width: 100%;
       display: flex;
       align-items: center;
       gap: 7px;
@@ -2837,6 +2850,42 @@
 
     .rd-autopause-ic {
       flex-shrink: 0;
+    }
+
+    /* "Keep listening": ends the automatic pause and switches it off until Reset */
+    .rd-autopause-keep {
+      position: relative;
+      flex-shrink: 0;
+      margin-left: 3px;
+      margin-right: -7px;
+      height: 22px;
+      padding: 0 10px;
+      border: 1px solid var(--warn-ochre);
+      border-radius: var(--radius-pill);
+      background: var(--bg-card);
+      color: var(--warn-ochre);
+      font: inherit;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    /* (a taller touch area than the one-line notice it sits in) */
+    .rd-autopause-keep::after {
+      content: '';
+      position: absolute;
+      inset: -9px -4px;
+    }
+
+    .rd-autopause-keep:hover {
+      background: var(--warn-ochre);
+      color: var(--bg-card);
+    }
+
+    .rd-autopause-keep[hidden] {
+      display: none;
     }
 
     /* Deduced possibilities (left, wider) | previously selected (right) */
@@ -4131,7 +4180,6 @@
         justify-content: space-between;
       }
       .header-audio .input-source-switch,
-      .header-audio .btn-transport-pause,
       .header-audio .drone-split-wrap {
         order: 1;
       }
@@ -4549,6 +4597,10 @@
       .rd-mini-btn,
       .rd-mini-btn.clock-reset-btn {
         min-height: 34px;
+      }
+      .clock-session-btns .btn-transport {
+        width: 34px;
+        height: 34px;
       }
       .rd-recent-del-btn,
       .speed-step-btn {

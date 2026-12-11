@@ -48,10 +48,22 @@
        * accumulation after 2 s of consecutive agreement (`'silence'`, `'speech'`, or `'non_music'`)
        * so expressive singing and brief instrumental interludes stay uninterrupted. Resumes
        * automatically once 1.5 s of steady melody returns.
+       *
+       * The neural engine reports only the singing voice, so an instrumental interlude reaches
+       * this monitor as loud and unvoiced. That is music, not an advert: with that engine such a
+       * stretch neither pauses the listening nor keeps a pause going.
+       *
+       * `rd.autoPauseOff` (the "Keep listening" button) switches the pausing off altogether.
        */
       function rdEvaluateMusicMonitor(rd, slotFrames, hopSec) {
         const mon = rd.musicMon;
         if (!mon || rd.sourceMode === 'file') return false;
+        if (rd.autoPauseOff) {
+          rd.autoPauseReason = null;
+          mon.badStreak = 0;
+          return false;
+        }
+        const vocalOnly = rd.activeFrontEnd === 'neural';
         const slots = mon.slots;
         let totF = 0, loudF = 0, voicedF = 0, qSum = 0, heldF = 0;
         let noteCnt = 0, noteDur = 0, maxNote = 0, jumpCnt = 0, jumpSum = 0;
@@ -85,7 +97,7 @@
           nextReason = 'speech';
         } else if (
           loudRatio >= 0.25 &&
-          ((voicedRatio < 0.05 && heldRatio < 0.04) || (voicedF >= 80 && avgQ < 0.30 && heldRatio < 0.08))
+          ((!vocalOnly && voicedRatio < 0.05 && heldRatio < 0.04) || (voicedF >= 80 && avgQ < 0.30 && heldRatio < 0.08))
         ) {
           nextReason = 'non_music';
         }
@@ -104,10 +116,11 @@
           return false;
         }
 
-        let rF = 0, rVoiced = 0, rQ = 0, rHeld = 0, rNotes = 0, rNoteDur = 0, rJumps = 0, rJumpSum = 0;
+        let rF = 0, rLoud = 0, rVoiced = 0, rQ = 0, rHeld = 0, rNotes = 0, rNoteDur = 0, rJumps = 0, rJumpSum = 0;
         for (let k = 0; k < RD_MON_RESUME_SLOTS; k++) {
           const s = slots[(mon.idx - k + RD_MON_SLOTS) % RD_MON_SLOTS];
           rF += s.frames;
+          rLoud += s.loud;
           rVoiced += s.voiced;
           rQ += s.qSum;
           rHeld += s.held;
@@ -120,12 +133,16 @@
         const rAvgQ = rVoiced > 0 ? rQ / rVoiced : 0;
         const rIsSpeech = rNotes >= 3 && (rNoteDur / rNotes) < shortNote
           && rJumps >= 2 && (rJumpSum / rJumps) > 55;
+        const rEnough = rF >= slotFrames * (RD_MON_RESUME_SLOTS - 1);
+        // Vocal-only engine: 1.5 s of sound with (almost) no voice in it is instrumental music
+        const rInstrumental = vocalOnly && rEnough && rLoud >= 0.6 * rF && rVoiced < 0.10 * rF;
         if (
-          rF >= slotFrames * (RD_MON_RESUME_SLOTS - 1) &&
+          rInstrumental ||
+          (rEnough &&
           rHeldRatio >= 0.34 &&
           rAvgQ >= 0.48 &&
           (rNotes >= 1 || rHeldRatio >= 0.60) &&
-          !rIsSpeech
+          !rIsSpeech)
         ) {
           rd.autoPauseReason = null;
         } else if (nextReason) {
@@ -167,6 +184,8 @@
         rd.thalaWindow = null;
         rd.talkSec = 0;
         rd.autoPausedTalkSec = 0;
+        rd.autoPauseOff = false;
+        rd.startedOnSelection = false;
         rd._lastBlockLoud = null;
         rdResetMusicMonitor(rd);
         rd.glideFrames = 0;
@@ -365,7 +384,6 @@
           rd.liveWinnerKey = null;
           rd.liveSwitchKey = null;
           rd.liveSwitchSec = 0;
-          rd.viewSyncedToSelection = false;
           rd.sigPrep = null;
           rd.sancharaLedger = null;
           rd.checkpoints = {};
@@ -736,7 +754,6 @@
           rd.liveWinnerKey = null;
           rd.liveSwitchKey = null;
           rd.liveSwitchSec = 0;
-          rd.viewSyncedToSelection = false;
           rd.sigPrep = null;
           rd.sancharaLedger = null;
           rd.checkpoints = {};

@@ -735,6 +735,8 @@ __APP_BODY_HTML__
           isRunning: false,
           isPaused: false,
           autoPauseReason: null,      // 'silence' | 'speech' | 'non_music' while live monitor auto-pauses
+          autoPauseOff: false,        // True after "Keep listening": no automatic pauses until Reset or the end of the session
+          startedOnSelection: false,  // Mic started with the Tambura on: the session stays on the selected raga and sruthi
           lastRenderedAutoPause: null,
           _lastBlockLoud: null,
           _resumeBreakNext: false,
@@ -3006,6 +3008,10 @@ __APP_BODY_HTML__
           const rd = state.ragaDetect;
           rd.srutiLock = 'auto';
           rdStartSession(ctx.sampleRate, false, rdCreateDefaultFrontEnd);
+          // With the Tambura on the singer has set Sa (and the detector is not fed while it sounds):
+          // the session stays on the selected raga and sruthi instead of starting in Auto
+          rd.startedOnSelection = !!state.isDroneOn;
+          rdHoldSelectionIfStartedOnIt();
           rd.stream = null; // Owned by state.micStream
           rd.sourceNode = source;
           rd.sourceMode = 'mic';
@@ -3044,6 +3050,15 @@ __APP_BODY_HTML__
           state.transportState = 'stopped';
           setActivePane('ragas');
           updateTransportUI();
+        }
+      }
+
+      /** Keeps a Mic session that began with the Tambura on (see startMicrophoneCapture) out of Auto. */
+      function rdHoldSelectionIfStartedOnIt() {
+        const rd = state.ragaDetect;
+        if (rd && rd.startedOnSelection) {
+          rd.viewSyncedToSelection = true;
+          rd.chosenRagaLocked = true;
         }
       }
 
@@ -3831,20 +3846,24 @@ __APP_BODY_HTML__
 
       function selectRagaById(newRagaId, syncDropdown = true, recordRecent = true) {
         stopSequencePreview();
-        state.ragaId = newRagaId;
         const rd = state.ragaDetect;
         const inRecSession = isRecordSessionActive();
+        // The sruthi the dial shows now (the tonic found in the audio while the dial follows it)
+        const dialScaleId = inRecSession ? getClockDialScale().id : state.scaleId;
+        state.ragaId = newRagaId;
         if (inRecSession && rd) {
-          // Lock signature subsequences to the manually searched/selected raga during live sessions
+          // A raga picked while listening ends Auto: the dial stays on this raga at the sruthi it
+          // showed, and the signature phrases are those of this raga
+          if (!rd.viewSyncedToSelection) {
+            state.scaleId = dialScaleId;
+            rd.viewSyncedToSelection = true;
+            renderScalePills();
+            if (state.isDroneOn) startTamburaDrone();
+          }
           rd.chosenRagaLocked = true;
         }
         if (recordRecent) {
-          const hasDetectedTonic = inRecSession && rd && !rd.viewSyncedToSelection
-            && Number.isInteger(rd.detectedTonicPc) && SCALES[rd.detectedTonicPc];
-          const recentScaleId = hasDetectedTonic
-            ? SCALES[rd.detectedTonicPc].id
-            : (inRecSession ? getClockDialScale().id : state.scaleId);
-          rdRecordRecentSelection(state.ragaId, recentScaleId, 'manual');
+          rdRecordRecentSelection(state.ragaId, dialScaleId, 'manual');
         }
         updateRagaMetadataUI();
         renderVarisaiSelector();
@@ -3879,11 +3898,11 @@ __APP_BODY_HTML__
         renderRagaDetectorUI();
       }
 
-      /** The sruthi key to mark on the rail: none while Tab / App listening has not found the tonic yet. */
+      /** The sruthi key to mark on the rail: none while listening has not found the tonic yet. */
       function getSruthiRailActiveId() {
         if (!isRecordSessionActive()) return state.scaleId;
         const rd = state.ragaDetect;
-        const tonicPending = !!rd && rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && !Number.isInteger(rd.detectedTonicPc);
+        const tonicPending = isLiveDetectSource(rd) && !rd.viewSyncedToSelection && !Number.isInteger(rd.detectedTonicPc);
         return tonicPending ? '' : getClockDialScale().id;
       }
 
@@ -5259,21 +5278,50 @@ __APP_BODY_HTML__
         ].join('|');
       }
 
+      /** True for what is heard live: the Mic or Tab / App audio (not an analysed file). */
+      function isLiveDetectSource(rd) {
+        return !!rd && (rd.sourceMode === 'tab' || rd.sourceMode === 'mic');
+      }
+
       /**
-       * True while the dial shows what is being identified from Tab / App audio instead of the
-       * selected raga: from the start of listening until the user picks a raga.
+       * True while the dial shows what is being identified from the Mic or from Tab / App audio
+       * instead of the selected raga: from the start of listening until the user picks a raga.
        */
       function isClockFollowingDetection() {
         const rd = state.ragaDetect;
-        if (!rd || rd.sourceMode !== 'tab' || rd.chosenRagaLocked) return false;
+        if (!isLiveDetectSource(rd) || rd.chosenRagaLocked) return false;
         const live = rd.isRunning || isRecordSessionActive();
         const hasData = !!(rd.chroma12Absolute || rd.chroma12Relative);
         return live || (rd.isOpen && hasData);
       }
 
       /**
-       * The raga the dial shows. Normally this is the selected raga. While Tab / App audio is being
-       * identified and the user has not picked a raga, the dial follows the top deduced possibility
+       * True while the dial is drawn on the tonic found in the audio instead of the selected
+       * sruthi: a listening session in which the user has picked neither a sruthi nor a raga.
+       */
+      function isClockOnDetectedTonic() {
+        const rd = state.ragaDetect;
+        return isLiveDetectSource(rd) && (rd.isRunning || rd.isOpen || isRecordSessionActive())
+          && !rd.viewSyncedToSelection && Number.isInteger(rd.detectedTonicPc);
+      }
+
+      /**
+       * Auto: the app chooses both the sruthi and the raga, and the dial shows the top raga found
+       * so far. It ends when the user picks a sruthi (a key or a Sa rotation) or a raga (a
+       * possibility, a recent choice, or one from the Ragas list), and returns with the Auto button
+       * or Reset.
+       */
+      function isRdAutoMode() {
+        const rd = state.ragaDetect;
+        if (!rd || !isRecordSessionActive()) return false;
+        const isLocked = rd.srutiLock !== 'auto' && Number.isInteger(Number(rd.srutiLock)) && !!SCALES[Number(rd.srutiLock)];
+        return !isLocked && !rd.rotationFilterActive && !rd.chosenRagaLocked && !rd.viewSyncedToSelection;
+      }
+
+      /**
+       * The raga the dial shows. Normally this is the selected raga. While the Mic or Tab / App
+       * audio is being identified and the user has not picked a raga, the dial follows the top
+       * deduced possibility
        * instead, held for CLOCK_FOLLOW_HOLD_MS so that it does not flip on every analysis pass.
        * Returns null while there is no possibility to show: the dial is then drawn neutral.
        * The selected raga (state.ragaId) itself only ever changes when the user picks one.
@@ -5318,13 +5366,11 @@ __APP_BODY_HTML__
       }
 
       /**
-       * The sruthi the dial is drawn in: the tonic detected from live Tab / App audio until the
-       * user picks a sruthi, otherwise the selected sruthi.
+       * The sruthi the dial is drawn in: the tonic detected from the live audio until the user
+       * picks a sruthi or a raga, otherwise the selected sruthi.
        */
       function getClockDialScale() {
-        const rd = state.ragaDetect;
-        const followsDetectedTonic = !!rd && (rd.isRunning || rd.isOpen || isRecordSessionActive()) && rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && Number.isInteger(rd.detectedTonicPc);
-        return followsDetectedTonic ? SCALES[rd.detectedTonicPc] : getSelectedScale();
+        return isClockOnDetectedTonic() ? SCALES[state.ragaDetect.detectedTonicPc] : getSelectedScale();
       }
 
       /**
@@ -5617,8 +5663,7 @@ __APP_BODY_HTML__
 
         // Layer 1: Conical Radial Chroma Wedges (annular sectors tapering inward from R toward center)
         if (inDetectiveCtx && (rd.chroma12Absolute || rd.chroma12Relative)) {
-          const liveTabAuto = rd.sourceMode === 'tab' && !rd.viewSyncedToSelection && Number.isInteger(rd.detectedTonicPc);
-          const clockTonicPc = liveTabAuto ? rd.detectedTonicPc : rdGetSelectedScalePc();
+          const clockTonicPc = isClockOnDetectedTonic() ? rd.detectedTonicPc : rdGetSelectedScalePc();
           const rel12 = rdGetChromaForTonic(clockTonicPc);
           if (rel12) {
             const ragaMask = new Uint8Array(12);
@@ -7841,7 +7886,18 @@ __RD_ENGINE_JS__
           else if (captureErrMsg) autoPauseBanner.dataset.reason = 'error';
           else delete autoPauseBanner.dataset.reason;
           if (showBanner && autoPauseText) {
-            autoPauseText.textContent = autoPauseReason ? t(`rd_autopause_${autoPauseReason}`) : captureErrMsg;
+            // One short line (it shares the row with its button, also on a phone); the full
+            // explanation is the hover title
+            const noticeText = autoPauseReason ? t(`rd_autopause_${autoPauseReason}`) : captureErrMsg;
+            const noticeTitle = autoPauseReason ? t(`rd_autopause_${autoPauseReason}_title`) : captureErrMsg;
+            if (autoPauseText.textContent !== noticeText) autoPauseText.textContent = noticeText;
+            if (autoPauseText.title !== noticeTitle) autoPauseText.title = noticeTitle;
+          }
+          const keepBtn = document.getElementById('btnRdKeepListening');
+          if (keepBtn) {
+            if (keepBtn.hidden !== !autoPauseReason) keepBtn.hidden = !autoPauseReason;
+            const keepTitle = t('rd_autopause_keep_title');
+            if (keepBtn.title !== keepTitle) keepBtn.title = keepTitle;
           }
         }
 
@@ -8176,9 +8232,7 @@ __RD_ENGINE_JS__
       }
 
       function syncSruthiAutoState() {
-        const rd = state.ragaDetect;
-        const isLocked = !!(rd && rd.srutiLock !== 'auto' && Number.isInteger(Number(rd.srutiLock)) && SCALES[Number(rd.srutiLock)]);
-        const isAutoPitch = !!(rd && isRecordSessionActive() && !isLocked && !rd.rotationFilterActive);
+        const isAutoPitch = isRdAutoMode();
         const sruthiRailEl = document.querySelector('.sruthi-rail');
         if (sruthiRailEl) sruthiRailEl.classList.toggle('is-auto-pitch', isAutoPitch);
         const activeScaleId = getSruthiRailActiveId();
@@ -8197,11 +8251,12 @@ __RD_ENGINE_JS__
       function toggleAutoPitchLock() {
         const rd = state.ragaDetect;
         if (!rd) return;
-        const isLocked = rd.srutiLock !== 'auto' && Number.isInteger(Number(rd.srutiLock)) && SCALES[Number(rd.srutiLock)];
-        if (rd.rotationFilterActive || isLocked) {
+        // Off (a sruthi or a raga has been picked): one tap brings Auto back
+        if (!isRdAutoMode()) {
           clearClockRotationFilter();
           return;
         }
+        // On: keep the sruthi the dial shows now
         const dialScale = getClockDialScale();
         state.scaleId = dialScale.id;
         renderScalePills();
@@ -8219,6 +8274,7 @@ __RD_ENGINE_JS__
         rd.srutiLock = 'auto';
         rd.viewSyncedToSelection = false;
         rd.chosenRagaLocked = false;
+        rd.startedOnSelection = false;
         rd.liveSmooth = null;
         rd.liveWinnerKey = null;
         rd.followRagaId = null;
@@ -8354,6 +8410,41 @@ __RD_ENGINE_JS__
         }
       }
 
+      /**
+       * "Keep listening" on the auto-pause notice: ends the automatic pause at once and switches
+       * automatic pausing off until Reset or the end of this listening session.
+       */
+      function keepListeningThroughAutoPause() {
+        const rd = state.ragaDetect;
+        if (!rd) return;
+        rd.autoPauseOff = true;
+        rd.autoPauseReason = null;
+        rd.lastRenderedAutoPause = null;
+        if (rd.musicMon) rd.musicMon.badStreak = 0;
+        updateTransportUI();
+        renderRagaDetectorUI();
+      }
+
+      /**
+       * The Sa (Hz) that live pitch is judged against, or null for the selected sruthi as it is.
+       * Tab / App audio: the dial's Sa at the tuning of the song. Mic: the Sa found in the singing
+       * while the dial follows it; the exact selected sruthi once the singer has picked one, so
+       * that practice against a chosen sruthi is judged strictly.
+       */
+      function getLivePitchSaHz() {
+        const rd = state.ragaDetect;
+        if (!rd) return null;
+        const tuneRatio = Math.pow(2, (rd.tuningOffsetCents || 0) / 1200);
+        if (rd.sourceMode === 'tab') {
+          const pc = rd.viewSyncedToSelection ? rdGetSelectedScalePc() : rd.detectedTonicPc;
+          return (pc !== null && SCALES[pc]) ? SCALES[pc].freq3 * tuneRatio : null;
+        }
+        if (rd.sourceMode === 'mic' && isClockOnDetectedTonic()) {
+          return SCALES[rd.detectedTonicPc].freq3 * tuneRatio;
+        }
+        return null;
+      }
+
       function stepRagaDetectorLive(nowMs, dtSec, plotPitch = true) {
         const rd = state.ragaDetect;
         if (!rd.isRunning || rd.isPaused || !rd.frontEnd) return false;
@@ -8374,13 +8465,7 @@ __RD_ENGINE_JS__
         let didPlotLead = false;
         const lead = rd.liveLead;
         if (plotPitch && lead && (performance.now() - lead.atMs) < 120) {
-          const liveTonicPc = (rd.sourceMode === 'tab')
-            ? (rd.viewSyncedToSelection ? rdGetSelectedScalePc() : rd.detectedTonicPc)
-            : null;
-          const detectedSaHz = (liveTonicPc !== null && SCALES[liveTonicPc])
-            ? SCALES[liveTonicPc].freq3 * Math.pow(2, (rd.tuningOffsetCents || 0) / 1200)
-            : null;
-          processDetectedPitch(lead.hz, lead.clarity, dtSec, nowMs, true, detectedSaHz);
+          processDetectedPitch(lead.hz, lead.clarity, dtSec, nowMs, true, getLivePitchSaHz());
           didPlotLead = true;
         }
 
@@ -9028,7 +9113,7 @@ __RD_ENGINE_JS__
         }
 
         if (detected) {
-          processDetectedPitch(detected.frequency, detected.clarity, dtSec, nowMs, false);
+          processDetectedPitch(detected.frequency, detected.clarity, dtSec, nowMs, false, getLivePitchSaHz());
 
           if (state.isDroneOn) {
             if (!state.droneVoiceConfirmed && state.droneLastVoiceMs > 0 && (nowMs - state.droneLastVoiceMs) > 450) {
@@ -9425,7 +9510,6 @@ __RD_ENGINE_JS__
           rdRagaPool.addEventListener('change', (e) => {
             const rd = state.ragaDetect;
             rd.ragaPool = e.target.value === 'all' ? 'all' : 'film50';
-            rd.chosenRagaLocked = false;
             rd.liveSmooth = null;
             rd.liveWinnerKey = null;
             rd.followRagaId = null;
@@ -9443,15 +9527,21 @@ __RD_ENGINE_JS__
             rd.srutiLock = 'auto';
             rd.rotationFilterActive = false;
             rd.chosenRagaLocked = false;
+            const startedOnSelection = rd.startedOnSelection;
             if (rd.isRunning) {
               rdStartSession(rd.inputRate, rd.inputStereo, rdCreateDefaultFrontEnd);
               rd.isPaused = wasPaused;
             } else {
               resetRagaDetectorAccumulators();
             }
+            rd.startedOnSelection = startedOnSelection;
+            rdHoldSelectionIfStartedOnIt();
             renderRagaDetectorUI();
           });
         }
+
+        const btnRdKeepListening = document.getElementById('btnRdKeepListening');
+        if (btnRdKeepListening) btnRdKeepListening.addEventListener('click', keepListeningThroughAutoPause);
 
         const rdEngineSelect = document.getElementById('rdEngineSelect');
         if (rdEngineSelect) {

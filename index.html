@@ -179,7 +179,7 @@
       </div>
 
       <div class="header-audio">
-        <!-- Direct Mic / Tab (App) Listening Toggles + Shared Pause Button -->
+        <!-- Direct Mic / Tab (App) Listening Toggles (Pause sits beside Reset at the dial) -->
         <div id="inputSourceSwitch" class="input-source-switch" role="group" data-i18n-aria="input_source_aria">
           <button
             id="btnSourceMic"
@@ -205,21 +205,7 @@
           </button>
         </div>
 
-        <button
-          id="btnTransportPause"
-          class="btn-transport btn-transport-pause btn-pause-solo is-hidden"
-          type="button"
-          aria-pressed="false"
-          aria-hidden="true"
-          tabindex="-1"
-          disabled
-          data-i18n-aria="transport_pause_aria"
-          data-bubble-key="tip_transport_pause"
-        >
-          <svg class="ic" aria-hidden="true"><use href="#ic-pause"/></svg>
-        </button>
-
-        <!-- Primary Mode Tabs: Ragas | Varisai (placed after Pause, before Tambura) -->
+        <!-- Primary Mode Tabs: Ragas | Varisai (placed after Mic / Tab, before Tambura) -->
         <nav id="paneModeSwitch" class="pane-mode-switch" role="tablist" data-i18n-aria="mode_tabs_aria">
           <button id="btnPaneRagas" class="pane-mode-btn active" type="button" role="tab" aria-selected="true" aria-controls="paneRagas" data-pane="ragas">
             <svg class="ic ic-sm" aria-hidden="true"><use id="paneRagasIcon" href="#ic-catalog"/></svg>
@@ -501,10 +487,26 @@
                 </span>
               </div>
             </div>
-            <button id="btnRdReset" class="rd-mini-btn clock-reset-btn" type="button" data-bubble-key="tip_rd_reset">
-              <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-reset"/></svg>
-              <span data-i18n="rd_reset_btn">റീസെറ്റ്</span>
-            </button>
+            <!-- Listening controls in the dial's empty bottom-right corner: Pause next to Reset -->
+            <div id="clockSessionBtns" class="clock-session-btns">
+              <button
+                id="btnTransportPause"
+                class="btn-transport btn-transport-pause btn-pause-solo is-hidden"
+                type="button"
+                aria-pressed="false"
+                aria-hidden="true"
+                tabindex="-1"
+                disabled
+                data-i18n-aria="transport_pause_aria"
+                data-bubble-key="tip_transport_pause"
+              >
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-pause"/></svg>
+              </button>
+              <button id="btnRdReset" class="rd-mini-btn clock-reset-btn" type="button" data-bubble-key="tip_rd_reset">
+                <svg class="ic ic-sm" aria-hidden="true"><use href="#ic-reset"/></svg>
+                <span data-i18n="rd_reset_btn">റീസെറ്റ്</span>
+              </button>
+            </div>
           </div>
 
           <!-- Identified Swara Set (shown during live listening directly above arohanam/avarohanam) -->
@@ -712,6 +714,7 @@
               <div id="rdAutoPauseBanner" class="rd-autopause-banner" role="status" aria-live="polite" hidden>
                 <svg class="ic ic-sm rd-autopause-ic" aria-hidden="true"><use href="#ic-pause"/></svg>
                 <span id="rdAutoPauseText" class="rd-autopause-text"></span>
+                <button id="btnRdKeepListening" class="rd-autopause-keep" type="button" data-i18n="rd_autopause_keep" data-i18n-aria="rd_autopause_keep_title" hidden>തുടർന്ന് കേൾക്കുക</button>
               </div>
             </div>
 
