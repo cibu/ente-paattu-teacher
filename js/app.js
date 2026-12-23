@@ -385,6 +385,7 @@
         isListening: false,
         isDroneOn: false,
         droneMode: 'sa-only',         // Default: 'sa-only' (മദ്ധ്യസ്ഥായി സ മാത്രം) or 'pa-sa' (പ – സ)
+        droneNoteKey: null,           // Non-null when Tambura drones on one Swara Chakram note alone (e.g. 'G3')
         droneTimer: null,
         droneMasterGain: null,
         droneOscs: [],
@@ -432,7 +433,6 @@
         clockTrail: createClockTrail(),
         clockHitNodes: [],
         clockZoom: 1,
-        clockActiveTouch: false,
         clockPetalSpinRad: 0,
         clockSpinLastMs: 0,
 
@@ -1213,7 +1213,8 @@
         }
 
         const N = buffer.length;
-        const saHz = getBaseSaHz();
+        const singleNoteDrone = !!state.droneNoteKey;
+        const saHz = getActiveDroneFreqHz();
         let sumSq = 0;
         let diffSq = 0;
         for (let i = 1; i < N; i++) {
@@ -1238,7 +1239,7 @@
         // 1. Comb-cancel Tambura fundamental(s) to expose any sung note outside exact drone pitch
         let combLen = 0;
         let combBuf = state.combBufA;
-        if (state.droneMode === 'sa-only') {
+        if (singleNoteDrone || state.droneMode === 'sa-only') {
           combLen = applyPeriodicCombNotch(buffer, N, state.combBufA, sampleRate, saHz, 0.99);
         } else {
           // 0.5 * saHz period cancels both mandra Sa (0.5*saHz) and madhya Sa (1.0*saHz)
@@ -1257,7 +1258,7 @@
           const cents = 1200 * Math.log2(freqHz / saHz);
           const modSa = Math.abs((((cents % 1200) + 1800) % 1200) - 600);
           if (modSa < 42) return true;
-          if (state.droneMode === 'pa-sa') {
+          if (!singleNoteDrone && state.droneMode === 'pa-sa') {
             const centsPa = 1200 * Math.log2(freqHz / (saHz * 0.75));
             const modPa = Math.abs((((centsPa % 1200) + 1800) % 1200) - 600);
             if (modPa < 42) return true;
@@ -1315,7 +1316,7 @@
         }
 
         // Distinguish human voice singing Sa / സ̇ vs quiet crystal-locked speaker bleed!
-        const nearestDroneCents = state.droneMode === 'pa-sa'
+        const nearestDroneCents = (!singleNoteDrone && state.droneMode === 'pa-sa')
           ? [ -1200, -498.045, 0, 701.955, 1200 ].reduce((best, c) => (Math.abs(centsFromSa - c) < Math.abs(centsFromSa - best) ? c : best), 0)
           : Math.round(centsFromSa / 1200) * 1200;
         const centsErrFromCrystalDrone = centsFromSa - nearestDroneCents;
@@ -1444,6 +1445,11 @@
         });
       }
 
+      /** Active Tambura reference frequency: the clicked Swara Chakram note when pinned, else base Sa. */
+      function getActiveDroneFreqHz() {
+        return state.droneNoteKey ? getClockNodeTargetHz(state.droneNoteKey) : getBaseSaHz();
+      }
+
       function startTamburaLoop() {
         if (state.droneTimer) {
           clearTimeout(state.droneTimer);
@@ -1452,30 +1458,35 @@
         let stringIdx = 0;
         const playCycleStep = () => {
           if (!state.isDroneOn) return;
+          const singleKey = state.droneNoteKey;
           const saHz = getBaseSaHz();
           const paHz = saHz * 1.5;
           const maHz = saHz * (4 / 3);
-          const cycleStrings = state.droneMode === 'sa-only'
+          const cycleStrings = singleKey
             ? [
-                { freq: saHz, dur: 2.6, gain: 0.052 }
+                { freq: getClockNodeTargetHz(singleKey), dur: 2.6, gain: 0.052 }
               ]
-            : state.droneMode === 'ma-sa'
+            : state.droneMode === 'sa-only'
               ? [
-                  { freq: maHz * 0.5, dur: 3.0, gain: 0.048 },
-                  { freq: saHz,       dur: 2.8, gain: 0.052 },
-                  { freq: saHz,       dur: 2.8, gain: 0.052 },
-                  { freq: saHz * 0.5, dur: 3.2, gain: 0.058 }
+                  { freq: saHz, dur: 2.6, gain: 0.052 }
                 ]
-              : [
-                  { freq: paHz * 0.5, dur: 3.0, gain: 0.048 },
-                  { freq: saHz,       dur: 2.8, gain: 0.052 },
-                  { freq: saHz,       dur: 2.8, gain: 0.052 },
-                  { freq: saHz * 0.5, dur: 3.2, gain: 0.058 }
-                ];
+              : state.droneMode === 'ma-sa'
+                ? [
+                    { freq: maHz * 0.5, dur: 3.0, gain: 0.048 },
+                    { freq: saHz,       dur: 2.8, gain: 0.052 },
+                    { freq: saHz,       dur: 2.8, gain: 0.052 },
+                    { freq: saHz * 0.5, dur: 3.2, gain: 0.058 }
+                  ]
+                : [
+                    { freq: paHz * 0.5, dur: 3.0, gain: 0.048 },
+                    { freq: saHz,       dur: 2.8, gain: 0.052 },
+                    { freq: saHz,       dur: 2.8, gain: 0.052 },
+                    { freq: saHz * 0.5, dur: 3.2, gain: 0.058 }
+                  ];
           const st = cycleStrings[stringIdx % cycleStrings.length];
           pluckTamburaString(st.freq, st.dur, st.gain);
           stringIdx++;
-          const nextDelayMs = state.droneMode === 'sa-only'
+          const nextDelayMs = (singleKey || state.droneMode === 'sa-only')
             ? 920
             : (stringIdx % 4 === 1 ? 1100 : 820);
           state.droneTimer = setTimeout(playCycleStep, nextDelayMs);
@@ -1495,17 +1506,26 @@
         }
         if (label) label.textContent = t('tambura_off');
         if (mode) {
-          // While it plays, wide screens also name the tuning ("തമ്പുരു · പ · സ"); phones keep the
-          // button short and show the tuning in its menu (.label-wide in the stylesheet).
-          const modeKey = state.droneMode === 'pa-sa'
-            ? 'drone_pa_sa'
-            : (state.droneMode === 'ma-sa' ? 'drone_ma_sa' : 'drone_sa_only');
-          mode.textContent = state.isDroneOn ? `· ${t(modeKey)}` : '';
+          // While it plays, wide screens also name the tuning ("തമ്പുരു · പ · സ" or "തമ്പുരു · ഗ3");
+          // phones keep the button short and show the tuning in its menu (.label-wide in the stylesheet).
+          if (!state.isDroneOn) {
+            mode.textContent = '';
+          } else if (state.droneNoteKey) {
+            mode.textContent = `· ${getSwaraVariant(state.droneNoteKey)}`;
+          } else {
+            const modeKey = state.droneMode === 'pa-sa'
+              ? 'drone_pa_sa'
+              : (state.droneMode === 'ma-sa' ? 'drone_ma_sa' : 'drone_sa_only');
+            mode.textContent = `· ${t(modeKey)}`;
+          }
         }
         syncAndroidKeepScreenOn();
       }
 
-      function startTamburaDrone() {
+      function startTamburaDrone(noteKey) {
+        if (noteKey !== undefined) {
+          state.droneNoteKey = noteKey || null;
+        }
         ensureAudioContext();
         // Silence any previous ringing strings cleanly before starting fresh cycle
         if (state.droneOscs && state.droneOscs.length > 0 && state.audioCtx) {
@@ -1517,12 +1537,13 @@
         }
         state.isDroneOn = true;
         resetDroneSingTracker(performance.now());
-        updateDroneButtonUI();
+        updateDroneModePillsUI();
         startTamburaLoop();
       }
 
       function stopTamburaDrone() {
         state.isDroneOn = false;
+        state.droneNoteKey = null;
         resetDroneSingTracker(performance.now());
         if (state.droneTimer) {
           clearTimeout(state.droneTimer);
@@ -1542,14 +1563,14 @@
             state.droneOscs = [];
           }
         }
-        updateDroneButtonUI();
+        updateDroneModePillsUI();
       }
 
       function toggleTamburaDrone() {
         if (state.isDroneOn) {
           stopTamburaDrone();
         } else {
-          startTamburaDrone();
+          startTamburaDrone(null);
         }
       }
 
@@ -2463,6 +2484,9 @@
         stopPhraseAudition();
         stopSequencePreview(false);
         stopSustainedSwaraTone();
+        if (state.isDroneOn && state.droneNoteKey && state.droneNoteKey !== 'S') {
+          stopTamburaDrone();
+        }
         const steps = getActiveLessonSteps();
         if (!steps || steps.length === 0) return;
 
@@ -3504,7 +3528,7 @@
 
       function updateDroneModePillsUI() {
         document.querySelectorAll('.drone-mode-option').forEach(opt => {
-          const isAct = opt.getAttribute('data-drone-mode') === state.droneMode;
+          const isAct = !state.droneNoteKey && opt.getAttribute('data-drone-mode') === state.droneMode;
           opt.classList.toggle('active', isAct);
           opt.setAttribute('aria-checked', isAct ? 'true' : 'false');
         });
@@ -4998,7 +5022,8 @@
           state.hoveredSancharaKey || '',
           (pa && pa.active) ? `${pa.phraseKey}:${pa.activeStepIdx}` : '',
           (lp && lp.active && (nowMs - lp.time) < 180) ? 1 : 0,
-          state.sustainedNote ? state.sustainedNote.swaraKey : ''
+          state.sustainedNote ? state.sustainedNote.swaraKey : '',
+          state.isDroneOn ? (state.droneNoteKey || state.droneMode) : ''
         ].join('|');
       }
 
@@ -5596,6 +5621,9 @@
         });
 
         // Layer 5: All 12 Swara Slots (16 Variants) centered directly on single circle R
+        const activeDroneKey = (state.isDroneOn && state.droneNoteKey) ? state.droneNoteKey : null;
+        const droneHaloFill = isLight ? 'rgba(150, 82, 6, 0.20)' : 'rgba(219, 164, 67, 0.25)';
+        const droneTintFill = isLight ? 'rgba(150, 82, 6, 0.14)' : 'rgba(219, 164, 67, 0.22)';
         const hitNodes = [];
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -5609,6 +5637,7 @@
             const v = s.variants[0];
             const isTonicSa = s.slot === 0;
             const isHitNow = (activeHitKey === v.key);
+            const isDroneNode = (activeDroneKey === v.key);
             const r = v.inRaga ? (isTonicSa ? saNodeR : nodeR) : inactiveR;
 
             hitNodes.push({ shape: 'circle', x: nx, y: ny, r: r + 5, swaraKey: v.key });
@@ -5617,6 +5646,18 @@
               ctx.beginPath();
               ctx.arc(nx, ny, r + 3.2 * sf, 0, Math.PI * 2);
               ctx.strokeStyle = auditionRingColor;
+              ctx.lineWidth = 2.2 * sf;
+              ctx.stroke();
+            }
+
+            if (isDroneNode) {
+              ctx.beginPath();
+              ctx.arc(nx, ny, r + 5.2 * sf, 0, Math.PI * 2);
+              ctx.fillStyle = droneHaloFill;
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(nx, ny, r + 2.6 * sf, 0, Math.PI * 2);
+              ctx.strokeStyle = brassFill;
               ctx.lineWidth = 2.2 * sf;
               ctx.stroke();
             }
@@ -5688,24 +5729,35 @@
                 }
               } else {
                 circlePath();
-                ctx.fillStyle = inactiveFill;
+                ctx.fillStyle = isDroneNode ? cardSurface : inactiveFill;
                 ctx.fill();
-                strokeVariantRim(circlePath, v);
+                if (isDroneNode) {
+                  circlePath();
+                  ctx.fillStyle = droneTintFill;
+                  ctx.fill();
+                  ctx.strokeStyle = brassFill;
+                  ctx.lineWidth = 2.0;
+                  ctx.stroke();
+                } else {
+                  strokeVariantRim(circlePath, v);
+                }
               }
 
-              const fontSize = v.inRaga
+              const fontSize = (v.inRaga || isDroneNode)
                 ? Math.round((isTonicSa ? 12.6 : 10.6) * sf * nodeShrink * 10) / 10
                 : Math.round(8.8 * sf * nodeShrink * 10) / 10;
-              ctx.font = `${v.inRaga ? 700 : 500} ${fontSize}px ${uiFont}`;
+              ctx.font = `${(v.inRaga || isDroneNode) ? 700 : 500} ${fontSize}px ${uiFont}`;
 
               if (isTonicSa) {
                 ctx.fillStyle = isHitInTune ? jadeFillText : brassFillText;
               } else {
                 ctx.fillStyle = isHitInTune
                   ? jadeColor
-                  : (v.inRaga
-                      ? (isLight ? '#1F1711' : '#F5ECE2')
-                      : (isLight ? 'rgba(92, 79, 67, 0.56)' : 'rgba(190, 176, 162, 0.60)'));
+                  : (isDroneNode
+                      ? brassFill
+                      : (v.inRaga
+                          ? (isLight ? '#1F1711' : '#F5ECE2')
+                          : (isLight ? 'rgba(92, 79, 67, 0.56)' : 'rgba(190, 176, 162, 0.60)')));
               }
               ctx.fillText(getSwaraVariant(v.key), nx, ny + 0.5);
             };
@@ -5747,6 +5799,7 @@
               const hx0 = halfIdx === 0 ? x0 : nx;
               const hxCenter = hx0 + halfW * 0.5 + (halfIdx === 0 ? 0.6 : -0.6);
               const isHitNow = (activeHitKey === v.key);
+              const isDroneHalf = (activeDroneKey === v.key);
 
               hitNodes.push({
                 shape: 'rect',
@@ -5764,28 +5817,32 @@
                 ctx.rect(hx0 - (halfIdx === 0 ? 5 : 0), y0 - 5, halfW + 5, pillH + 10);
                 ctx.clip();
 
-                if (isHitInTune) {
+                if (isHitInTune || isDroneHalf) {
                   traceRoundedStadiumPath(ctx, x0 - 2.5, y0 - 2.5, pillW + 5, pillH + 5, pillR + 2.5);
-                  ctx.fillStyle = isLight ? 'rgba(21, 111, 75, 0.20)' : 'rgba(77, 212, 154, 0.24)';
+                  ctx.fillStyle = isHitInTune
+                    ? (isLight ? 'rgba(21, 111, 75, 0.20)' : 'rgba(77, 212, 154, 0.24)')
+                    : droneHaloFill;
                   ctx.fill();
                 }
 
                 // Fill each clipped half independently so the unused variant stays visually recessed
                 fullStadiumPath();
-                ctx.fillStyle = v.inRaga ? cardSurface : inactiveFill;
+                ctx.fillStyle = (v.inRaga || isDroneHalf) ? cardSurface : inactiveFill;
                 ctx.fill();
 
-                if (isHitInTune || (v.inRaga && diffSeq && (v.inAro !== v.inAva))) {
+                if (isHitInTune || isDroneHalf || (v.inRaga && diffSeq && (v.inAro !== v.inAva))) {
                   fullStadiumPath();
                   ctx.fillStyle = isHitInTune
                     ? (isLight ? 'rgba(21, 111, 75, 0.16)' : 'rgba(77, 212, 154, 0.24)')
-                    : (v.inAro && !v.inAva ? aroFill : avaFill);
+                    : (isDroneHalf
+                        ? droneTintFill
+                        : (v.inAro && !v.inAva ? aroFill : avaFill));
                   ctx.fill();
                 }
 
-                if (isHitInTune) {
+                if (isHitInTune || isDroneHalf) {
                   fullStadiumPath();
-                  ctx.strokeStyle = jadeColor;
+                  ctx.strokeStyle = isHitInTune ? jadeColor : brassFill;
                   ctx.lineWidth = 2.0;
                   ctx.stroke();
                 } else {
@@ -5793,15 +5850,17 @@
                 }
                 ctx.restore();
 
-                ctx.font = v.inRaga
+                ctx.font = (v.inRaga || isDroneHalf)
                   ? `700 ${Math.round(9.4 * sf * nodeShrink * 10) / 10}px ${uiFont}`
                   : `500 ${Math.round(8.2 * sf * nodeShrink * 10) / 10}px ${uiFont}`;
 
                 ctx.fillStyle = isHitInTune
                   ? jadeColor
-                  : (v.inRaga
-                      ? (isLight ? '#1F1711' : '#F5ECE2')
-                      : (isLight ? 'rgba(92, 79, 67, 0.56)' : 'rgba(190, 176, 162, 0.60)'));
+                  : (isDroneHalf
+                      ? brassFill
+                      : (v.inRaga
+                          ? (isLight ? '#1F1711' : '#F5ECE2')
+                          : (isLight ? 'rgba(92, 79, 67, 0.56)' : 'rgba(190, 176, 162, 0.60)')));
 
                 ctx.fillText(getSwaraVariant(v.key), hxCenter, ny + 0.5);
               };
@@ -5969,66 +6028,42 @@
 
       const swaraClockCanvasEl = document.getElementById('swaraClockCanvas');
       if (swaraClockCanvasEl) {
-        // A touch that starts on a swara node plays it (and may slide on to its neighbours), so it
-        // must not scroll the page. A touch anywhere else on the dial scrolls as usual, which
-        // matters on phones, where the dial fills the width of the screen.
+        // Clicking any swara on the dial toggles a single-note Tambura drone on that note alone.
+        // Touching a node prevents page scroll; touching elsewhere on the dial scrolls normally.
         swaraClockCanvasEl.addEventListener('touchstart', (e) => {
           const touch = e.touches[0];
-          const isActivelyListeningMic = state.transportState === 'recording' && state.ragaDetect.sourceMode === 'mic';
           if (touch && findClockNodeAtClientPoint(touch.clientX, touch.clientY)) {
-            if (isActivelyListeningMic) transportPause();
             e.preventDefault();
           }
         }, { passive: false });
 
         swaraClockCanvasEl.addEventListener('pointermove', (e) => {
-          const isActivelyListeningMic = state.transportState === 'recording' && state.ragaDetect.sourceMode === 'mic';
-          if (isActivelyListeningMic) return;
-          if (isTapeSounding() && !state.clockActiveTouch) return;
-          const isHoverPointer = e.pointerType === 'mouse' || e.pointerType === 'pen';
-          const hit = (isHoverPointer || state.clockActiveTouch)
-            ? findClockNodeAtClientPoint(e.clientX, e.clientY)
-            : null;
-          if (isHoverPointer || state.clockActiveTouch) {
-            if (hit) {
-              stopPhraseAudition();
-              stopSequencePreview(true);
-              startSustainedSwaraTone(hit.swaraKey, getClockNodeTargetHz(hit.swaraKey), null, false, getClockToneSaHz());
-            } else if (!state.isPlayingSequence && !state.phraseAudition.active) {
-              scheduleStopSustainedSwaraToneOnHoverLeave();
-            }
+          if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
+            const hit = findClockNodeAtClientPoint(e.clientX, e.clientY);
+            swaraClockCanvasEl.style.cursor = hit ? 'pointer' : '';
           }
         });
 
-        swaraClockCanvasEl.addEventListener('pointerleave', (e) => {
-          if (e.pointerType === 'mouse' || e.pointerType === 'pen') {
-            scheduleStopSustainedSwaraToneOnHoverLeave();
-          }
+        swaraClockCanvasEl.addEventListener('pointerleave', () => {
+          swaraClockCanvasEl.style.cursor = '';
         });
 
         swaraClockCanvasEl.addEventListener('pointerdown', (e) => {
           const hit = findClockNodeAtClientPoint(e.clientX, e.clientY);
-          if (hit) {
-            e.preventDefault();
-            if (state.transportState === 'recording' && state.ragaDetect.sourceMode === 'mic') {
-              transportPause();
-            }
-            state.clockActiveTouch = true;
-            stopPhraseAudition();
-            stopSequencePreview(true);
-            tapeStopPlayback();
-            startSustainedSwaraTone(hit.swaraKey, getClockNodeTargetHz(hit.swaraKey), null, false, getClockToneSaHz());
+          if (!hit) return;
+          e.preventDefault();
+          stopPhraseAudition();
+          stopSequencePreview(true);
+          tapeStopPlayback();
+          stopSustainedSwaraTone();
+          if (state.isDroneOn && state.droneNoteKey === hit.swaraKey) {
+            stopTamburaDrone();
+            return;
           }
-        });
-
-        swaraClockCanvasEl.addEventListener('pointerup', () => {
-          state.clockActiveTouch = false;
-          if (!state.isPlayingSequence && !state.phraseAudition.active && !isTapeSounding()) stopSustainedSwaraTone();
-        });
-
-        swaraClockCanvasEl.addEventListener('pointercancel', () => {
-          state.clockActiveTouch = false;
-          if (!state.isPlayingSequence && !state.phraseAudition.active && !isTapeSounding()) stopSustainedSwaraTone();
+          if (state.transportState === 'recording' && state.ragaDetect.sourceMode === 'mic' && !state.ragaDetect.startedOnSelection) {
+            transportPause();
+          }
+          startTamburaDrone(hit.swaraKey);
         });
       }
 
@@ -11238,6 +11273,9 @@
         stopPhraseAudition();
         stopSequencePreview(true);
         tapeStopPlayback();
+        if (state.isDroneOn && state.droneNoteKey) {
+          stopTamburaDrone();
+        }
         if (state.transportState === 'recording' && state.ragaDetect.sourceMode === 'mic') {
           transportPause();
         }
@@ -12471,6 +12509,7 @@
       function tapeTakeOver() {
         if (state.transportState === 'recording') transportPause();
         stopPhraseAudition();
+        if (state.isDroneOn && state.droneNoteKey) stopTamburaDrone();
         if (state.isPlayingSequence || state.transportState === 'play_paused') stopSequencePreview(true);
       }
 
@@ -13504,8 +13543,7 @@
         document.querySelectorAll('.drone-mode-option').forEach(opt => {
           opt.addEventListener('click', () => {
             state.droneMode = opt.getAttribute('data-drone-mode') || 'sa-only';
-            updateDroneModePillsUI();
-            startTamburaDrone();
+            startTamburaDrone(null);
             closeDroneMenu();
           });
         });
@@ -13538,6 +13576,8 @@
             }
             if (state.transportState !== 'stopped') {
               transportStop();
+            } else if (state.isDroneOn && state.droneNoteKey) {
+              stopTamburaDrone();
             }
           } else if (tutState.active) {
             const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
